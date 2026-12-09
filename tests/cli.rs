@@ -1,0 +1,417 @@
+use serde_json::Value;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+use tempfile::TempDir;
+
+struct Fixture {
+    _temp: TempDir,
+    parent: PathBuf,
+    home: PathBuf,
+}
+
+impl Fixture {
+    fn new() -> Self {
+        let temp = tempfile::tempdir().unwrap();
+        let parent = temp.path().join("parent");
+        let home = temp.path().join("home");
+        fs::create_dir_all(&parent).unwrap();
+        fs::create_dir_all(&home).unwrap();
+        Fixture {
+            _temp: temp,
+            parent,
+            home,
+        }
+    }
+
+    fn repo(&self, name: &str) -> PathBuf {
+        let path = self.parent.join(name);
+        fs::create_dir_all(&path).unwrap();
+        let output = Command::new("git")
+            .args(["init", "-q", "-b", "main"])
+            .arg(&path)
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_CONFIG_SYSTEM", "/dev/null")
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        commit_file(
+            &path,
+            "base.txt",
+            &format!("{name} base\n"),
+            &format!("base {name}"),
+        );
+        path
+    }
+
+    fn branch(&self, repo: &Path, name: &str, file: &str) {
+        git(repo, &["checkout", "-q", "-b", name]);
+        commit_file(repo, file, &format!("{name}\n"), name);
+        git(repo, &["checkout", "-q", "main"]);
+    }
+}
+
+fn git(path: &Path, args: &[&str]) -> Output {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(args)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .env("GIT_AUTHOR_NAME", "Test Author")
+        .env("GIT_AUTHOR_EMAIL", "author@example.com")
+        .env("GIT_COMMITTER_NAME", "Test Author")
+        .env("GIT_COMMITTER_EMAIL", "author@example.com")
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "git {:?} failed: {}",
+        args,
+        String::from_utf8_lossy(&output.stderr)
+    );
+    output
+}
+
+fn git_text(path: &Path, args: &[&str]) -> String {
+    String::from_utf8_lossy(&git(path, args).stdout)
+        .trim()
+        .to_string()
+}
+
+fn commit_file(repo: &Path, file: &str, contents: &str, message: &str) {
+    fs::write(repo.join(file), contents).unwrap();
+    git(repo, &["add", "-A"]);
+    git(repo, &["commit", "-q", "-m", message]);
+}
+
+fn grazing(home: &Path) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_grazing"));
+    command
+        .env("HOME", home)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .env("GIT_AUTHOR_NAME", "Test Author")
+        .env("GIT_AUTHOR_EMAIL", "author@example.com")
+        .env("GIT_COMMITTER_NAME", "Test Author")
+        .env("GIT_COMMITTER_EMAIL", "author@example.com");
+    command
+}
+
+fn assert_success(output: &Output) {
+    assert!(
+        output.status.success(),
+        "status {:?}\nstdout: {}\nstderr: {}",
+        output.status,
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn doctor_reports_only_git_projects() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    fixture.repo("C");
+    fs::create_dir_all(fixture.parent.join("B")).unwrap();
+    let empty = fixture.parent.join("D");
+    fs::create_dir_all(&empty).unwrap();
+    let output = Command::new("git")
+        .args(["init", "-q", "-b", "main"])
+        .arg(&empty)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+
+    let output = grazing(&fixture.home)
+        .args(["doctor", "--json", "--dir"])
+        .arg(&fixture.parent)
+        .output()
+        .unwrap();
+    assert_success(&output);
+
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let projects = json["projects"].as_array().unwrap();
+    assert_eq!(projects.len(), 3);
+    assert_eq!(projects[0]["name"], "A");
+    assert_eq!(projects[1]["name"], "C");
+    assert_eq!(projects[2]["name"], "D");
+    assert_eq!(projects[0]["branch"], "main");
+    assert_eq!(projects[0]["changes"], 0);
+    assert_eq!(projects[0]["has_commits"], true);
+    assert_eq!(projects[2]["has_commits"], false);
+    assert!(projects.iter().all(|project| project["name"] != "B"));
+}
+
+#[test]
+fn create_builds_workspace_with_per_project_bases() {
+    let fixture = Fixture::new();
+    let a = fixture.repo("A");
+    let c = fixture.repo("C");
+    fixture.branch(&a, "dev", "dev.txt");
+    fixture.branch(&c, "release", "release.txt");
+    fs::write(fixture.parent.join("AGENTS.md"), "root instructions\n").unwrap();
+
+    let output = grazing(&fixture.home)
+        .args(["create", "uo-work-tree", "--dir"])
+        .arg(&fixture.parent)
+        .args([
+            "--project",
+            "A",
+            "--project",
+            "C",
+            "--base",
+            "A=dev",
+            "--base",
+            "C=release",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert_success(&output);
+
+    let workspace = fixture.home.join(".grazing/workspace/uo-work-tree");
+    assert!(workspace.is_dir());
+    assert_eq!(
+        fs::read_to_string(workspace.join("AGENTS.md")).unwrap(),
+        "root instructions\n"
+    );
+    assert!(workspace.join("A/base.txt").is_file());
+    assert!(workspace.join("A/dev.txt").is_file());
+    assert!(workspace.join("C/base.txt").is_file());
+    assert!(workspace.join("C/release.txt").is_file());
+    assert!(!a.join("dev.txt").exists());
+    assert!(!c.join("release.txt").exists());
+
+    let worktree_a = workspace.join("A");
+    let worktree_c = workspace.join("C");
+    assert_eq!(
+        git_text(&worktree_a, &["symbolic-ref", "--short", "HEAD"]),
+        "uo-work-tree"
+    );
+    assert_eq!(
+        git_text(&worktree_c, &["symbolic-ref", "--short", "HEAD"]),
+        "uo-work-tree"
+    );
+    assert!(git_text(&a, &["branch", "--list", "uo-work-tree"]).contains("uo-work-tree"));
+    assert!(git_text(&c, &["branch", "--list", "uo-work-tree"]).contains("uo-work-tree"));
+
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        json["workspace"].as_str().unwrap(),
+        workspace.to_string_lossy()
+    );
+    assert_eq!(json["projects"][0]["name"], "A");
+    assert_eq!(json["projects"][0]["base"], "dev");
+    assert_eq!(json["projects"][0]["branch"], "uo-work-tree");
+    assert_eq!(json["projects"][1]["name"], "C");
+    assert_eq!(json["projects"][1]["base"], "release");
+}
+
+#[test]
+fn create_defaults_to_each_current_branch() {
+    let fixture = Fixture::new();
+    let a = fixture.repo("A");
+    let c = fixture.repo("C");
+    fixture.branch(&a, "dev", "dev.txt");
+    fixture.branch(&c, "release", "release.txt");
+
+    let output = grazing(&fixture.home)
+        .args(["create", "default-base", "--dir"])
+        .arg(&fixture.parent)
+        .args(["--project", "A", "--project", "C"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+
+    let workspace = fixture.home.join(".grazing/workspace/default-base");
+    assert_eq!(
+        git_text(&workspace.join("A"), &["rev-parse", "HEAD"]),
+        git_text(&a, &["rev-parse", "main"])
+    );
+    assert_eq!(
+        git_text(&workspace.join("C"), &["rev-parse", "HEAD"]),
+        git_text(&c, &["rev-parse", "main"])
+    );
+    assert!(!workspace.join("A/dev.txt").exists());
+    assert!(!workspace.join("C/release.txt").exists());
+}
+
+#[test]
+fn create_rejects_existing_branch_without_partial_changes() {
+    let fixture = Fixture::new();
+    let a = fixture.repo("A");
+    let c = fixture.repo("C");
+    git(&a, &["branch", "taken"]);
+
+    let output = grazing(&fixture.home)
+        .args(["create", "taken", "--dir"])
+        .arg(&fixture.parent)
+        .args(["--project", "A", "--project", "C"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("branch taken already exists in A"),
+        "{stderr}"
+    );
+    assert!(!fixture.home.join(".grazing/workspace/taken").exists());
+    assert!(!git_text(&c, &["branch", "--list", "taken"]).contains("taken"));
+}
+
+#[cfg(unix)]
+#[test]
+fn create_rolls_back_when_a_worktree_fails() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let fixture = Fixture::new();
+    let a = fixture.repo("A");
+    let c = fixture.repo("C");
+    fixture.branch(&a, "dev", "dev.txt");
+    fixture.branch(&c, "release", "release.txt");
+    let hook = c.join(".git/hooks/post-checkout");
+    fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let output = grazing(&fixture.home)
+        .args(["create", "rolled-back", "--dir"])
+        .arg(&fixture.parent)
+        .args([
+            "--project",
+            "A",
+            "--project",
+            "C",
+            "--base",
+            "A=dev",
+            "--base",
+            "C=release",
+        ])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("cannot create worktree"), "{stderr}");
+    assert!(!fixture.home.join(".grazing/workspace/rolled-back").exists());
+    assert!(!git_text(&a, &["branch", "--list", "rolled-back"]).contains("rolled-back"));
+    assert!(!git_text(&c, &["branch", "--list", "rolled-back"]).contains("rolled-back"));
+    assert!(!git_text(&a, &["worktree", "list"]).contains("rolled-back"));
+}
+
+#[test]
+fn create_requires_name_and_projects_without_a_terminal() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+
+    let output = grazing(&fixture.home)
+        .args(["create", "--dir"])
+        .arg(&fixture.parent)
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("no projects selected"));
+
+    let output = grazing(&fixture.home)
+        .args(["create", "--dir"])
+        .arg(&fixture.parent)
+        .args(["--project", "A"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("missing workspace name"));
+    assert!(!fixture.home.join(".grazing").exists());
+}
+
+#[test]
+fn create_finds_agents_file_case_insensitively() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    fs::write(fixture.parent.join("agents.md"), "lowercase instructions\n").unwrap();
+
+    let output = grazing(&fixture.home)
+        .args(["create", "lower", "--dir"])
+        .arg(&fixture.parent)
+        .args(["--project", "A", "--skip-agents"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    assert!(
+        !fixture
+            .home
+            .join(".grazing/workspace/lower/AGENTS.md")
+            .exists()
+    );
+
+    let output = grazing(&fixture.home)
+        .args(["create", "lower-copy", "--dir"])
+        .arg(&fixture.parent)
+        .args(["--project", "A"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    assert_eq!(
+        fs::read_to_string(fixture.home.join(".grazing/workspace/lower-copy/AGENTS.md")).unwrap(),
+        "lowercase instructions\n"
+    );
+}
+
+#[test]
+fn create_rejects_empty_repositories_and_invalid_names() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    let empty = fixture.parent.join("D");
+    fs::create_dir_all(&empty).unwrap();
+    let output = Command::new("git")
+        .args(["init", "-q", "-b", "main"])
+        .arg(&empty)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+
+    let output = grazing(&fixture.home)
+        .args(["create", "empty-repo", "--dir"])
+        .arg(&fixture.parent)
+        .args(["--project", "D"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("has no commits"));
+
+    let output = grazing(&fixture.home)
+        .args(["create", "../escape", "--dir"])
+        .arg(&fixture.parent)
+        .args(["--project", "A"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("path separators"));
+    assert!(!fixture.home.join(".grazing/escape").exists());
+}
+
+#[test]
+fn create_rejects_an_existing_workspace() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    let workspace = fixture.home.join(".grazing/workspace/twice");
+    fs::create_dir_all(&workspace).unwrap();
+
+    let output = grazing(&fixture.home)
+        .args(["create", "twice", "--dir"])
+        .arg(&fixture.parent)
+        .args(["--project", "A"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("already exists"), "{stderr}");
+    assert!(!git_text(&fixture.parent.join("A"), &["branch", "--list", "twice"]).contains("twice"));
+}
