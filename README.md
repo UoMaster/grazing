@@ -7,7 +7,7 @@ want, and creates a workspace under `~/.grazing/workspace/<name>`. Every selecte
 a new branch named `<name>`, based on the branch you choose for that project, checked out in
 its own worktree inside the workspace. An `AGENTS.md` (or `agents.md`) in the parent directory
 is copied to the workspace root. Later, `grazing add` puts more projects into an existing
-workspace.
+workspace, and `grazing ws` lists the workspaces you have.
 
 ```
 ~/Code/apps
@@ -124,6 +124,26 @@ that are not in the workspace yet.
 If a project is already in the workspace, has no commits, or already has a branch with the
 workspace branch name, `add` aborts before changing anything. If creating a worktree fails,
 only the worktrees created by that run are rolled back.
+
+### ws
+
+List the workspaces under `~/.grazing/workspace`, each with a stable ID.
+
+```bash
+grazing ws
+grazing ws ls
+grazing ws ls --json
+grazing workspace
+```
+
+```
+ID            WORKSPACE  BRANCH  PROJECTS
+8ac625bb85ed  alpha      alpha   api
+7627619b9546  beta       beta    api, web
+```
+
+The ID is derived from the workspace name, so it stays the same between runs. A workspace
+whose worktrees are on different branches shows all of them in the `BRANCH` column.
 
 ## Development
 

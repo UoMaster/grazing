@@ -53,15 +53,36 @@ pub fn current_branch(path: &Path) -> Option<String> {
     }
 }
 
-pub fn common_dir(path: &Path) -> Result<PathBuf> {
-    let output = run_checked(path, &["rev-parse", "--git-common-dir"])?;
-    let raw = PathBuf::from(output);
-    let absolute = if raw.is_absolute() {
-        raw
+pub struct WorktreeInfo {
+    pub branch: Option<String>,
+    pub common_dir: PathBuf,
+}
+
+pub fn worktree_info(path: &Path) -> Result<WorktreeInfo> {
+    let output = run_checked(
+        path,
+        &["rev-parse", "--abbrev-ref", "HEAD", "--git-common-dir"],
+    )?;
+    let mut lines = output.lines();
+    let branch = lines.next().unwrap_or("").trim().to_string();
+    let common = lines
+        .next()
+        .context("git did not report a common directory")?
+        .trim();
+    let common = PathBuf::from(common);
+    let common_dir = if common.is_absolute() {
+        common
     } else {
-        path.join(raw)
+        path.join(common)
     };
-    Ok(std::fs::canonicalize(&absolute).unwrap_or(absolute))
+    Ok(WorktreeInfo {
+        branch: if branch.is_empty() || branch == "HEAD" {
+            None
+        } else {
+            Some(branch)
+        },
+        common_dir: std::fs::canonicalize(&common_dir).unwrap_or(common_dir),
+    })
 }
 
 pub fn change_count(path: &Path) -> usize {

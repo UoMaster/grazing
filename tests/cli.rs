@@ -640,3 +640,124 @@ fn add_infers_the_workspace_from_the_current_directory() {
     );
     assert!(a.join("base.txt").is_file());
 }
+
+#[test]
+fn ws_lists_workspaces_with_stable_ids() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    fixture.repo("B");
+    fixture.repo("C");
+    assert_success(&run_create(&fixture, "alpha", &["--project", "A"]));
+    assert_success(&run_create(
+        &fixture,
+        "beta",
+        &["--project", "B", "--project", "C"],
+    ));
+    fs::create_dir_all(fixture.home.join(".grazing/workspace/not-a-workspace")).unwrap();
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let workspaces = json["workspaces"].as_array().unwrap();
+    assert_eq!(workspaces.len(), 2);
+    assert_eq!(workspaces[0]["name"], "alpha");
+    assert_eq!(
+        workspaces[0]["path"].as_str().unwrap(),
+        fixture
+            .home
+            .join(".grazing/workspace/alpha")
+            .to_string_lossy()
+            .as_ref()
+    );
+    assert_eq!(workspaces[0]["branches"][0], "alpha");
+    assert_eq!(workspaces[0]["projects"][0], "A");
+    assert_eq!(workspaces[1]["name"], "beta");
+    assert_eq!(workspaces[1]["branches"][0], "beta");
+    assert_eq!(workspaces[1]["projects"][0], "B");
+    assert_eq!(workspaces[1]["projects"][1], "C");
+    let alpha_id = workspaces[0]["id"].as_str().unwrap();
+    let beta_id = workspaces[1]["id"].as_str().unwrap();
+    assert_eq!(alpha_id.len(), 12);
+    assert_eq!(beta_id.len(), 12);
+    assert_ne!(alpha_id, beta_id);
+    assert!(
+        workspaces
+            .iter()
+            .all(|workspace| workspace["name"] != "not-a-workspace")
+    );
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "ls", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["workspaces"][0]["id"], alpha_id);
+    assert_eq!(json["workspaces"][1]["id"], beta_id);
+
+    let output = grazing(&fixture.home)
+        .args(["workspace", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["workspaces"].as_array().unwrap().len(), 2);
+
+    let output = grazing(&fixture.home).arg("ws").output().unwrap();
+    assert_success(&output);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("WORKSPACE"));
+    assert!(stdout.contains("alpha"));
+    assert!(stdout.contains(alpha_id));
+    assert!(stdout.contains("beta"));
+    assert!(!stdout.contains("not-a-workspace"));
+}
+
+#[test]
+fn ws_reports_an_empty_workspace_root() {
+    let fixture = Fixture::new();
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["workspaces"].as_array().unwrap().len(), 0);
+
+    let output = grazing(&fixture.home).arg("ws").output().unwrap();
+    assert_success(&output);
+    assert!(String::from_utf8_lossy(&output.stdout).contains("no workspaces found"));
+}
+
+#[test]
+fn ws_reports_mixed_branches() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    fixture.repo("B");
+    assert_success(&run_create(
+        &fixture,
+        "mixed",
+        &["--project", "A", "--project", "B"],
+    ));
+
+    let worktree = fixture.home.join(".grazing/workspace/mixed/B");
+    git(&worktree, &["checkout", "-q", "-b", "other"]);
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let workspace = &json["workspaces"][0];
+    let branches = workspace["branches"].as_array().unwrap();
+    assert_eq!(branches.len(), 2);
+    assert_eq!(branches[0], "mixed");
+    assert_eq!(branches[1], "other");
+    assert_eq!(workspace["projects"][0], "A");
+    assert_eq!(workspace["projects"][1], "B");
+}

@@ -261,7 +261,8 @@ fn inspect_workspace(workspace: &Path, dir: Option<&Path>) -> Result<WorkspaceIn
         if !worktree.is_dir() || !git::is_repo(&worktree) {
             continue;
         }
-        let current = git::current_branch(&worktree).ok_or_else(|| {
+        let info = git::worktree_info(&worktree)?;
+        let current = info.branch.ok_or_else(|| {
             anyhow!(
                 "cannot read the branch checked out in {}; the worktree may have a detached HEAD",
                 worktree.display()
@@ -278,8 +279,8 @@ fn inspect_workspace(workspace: &Path, dir: Option<&Path>) -> Result<WorkspaceIn
             branch = Some(current);
         }
 
-        let common = git::common_dir(&worktree)?;
-        let project = common
+        let project = info
+            .common_dir
             .parent()
             .with_context(|| format!("cannot locate the project for {}", worktree.display()))?;
         let name = project
