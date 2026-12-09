@@ -113,6 +113,35 @@ fn assert_success(output: &Output) {
     );
 }
 
+fn run_create(fixture: &Fixture, name: &str, extra: &[&str]) -> Output {
+    let mut command = grazing(&fixture.home);
+    command
+        .arg("create")
+        .arg(name)
+        .arg("--dir")
+        .arg(&fixture.parent)
+        .args(extra);
+    command.output().unwrap()
+}
+
+fn run_add(
+    fixture: &Fixture,
+    workspace: Option<&str>,
+    extra: &[&str],
+    cwd: Option<&Path>,
+) -> Output {
+    let mut command = grazing(&fixture.home);
+    command.arg("add");
+    if let Some(workspace) = workspace {
+        command.args(["--workspace", workspace]);
+    }
+    command.args(extra);
+    if let Some(cwd) = cwd {
+        command.current_dir(cwd);
+    }
+    command.output().unwrap()
+}
+
 #[test]
 fn doctor_reports_only_git_projects() {
     let fixture = Fixture::new();
@@ -414,4 +443,200 @@ fn create_rejects_an_existing_workspace() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("already exists"), "{stderr}");
     assert!(!git_text(&fixture.parent.join("A"), &["branch", "--list", "twice"]).contains("twice"));
+}
+
+#[test]
+fn add_creates_a_worktree_in_an_existing_workspace() {
+    let fixture = Fixture::new();
+    let a = fixture.repo("A");
+    let b = fixture.repo("B");
+    let c = fixture.repo("C");
+    fixture.branch(&a, "dev", "dev.txt");
+    fixture.branch(&b, "feature", "feature.txt");
+    fixture.branch(&c, "release", "release.txt");
+
+    let output = run_create(
+        &fixture,
+        "uo-work-tree",
+        &[
+            "--project",
+            "A",
+            "--project",
+            "C",
+            "--base",
+            "A=dev",
+            "--base",
+            "C=release",
+        ],
+    );
+    assert_success(&output);
+
+    let output = run_add(
+        &fixture,
+        Some("uo-work-tree"),
+        &["--project", "B", "--base", "feature", "--json"],
+        None,
+    );
+    assert_success(&output);
+
+    let workspace = fs::canonicalize(fixture.home.join(".grazing/workspace/uo-work-tree")).unwrap();
+    assert!(workspace.join("A/dev.txt").is_file());
+    assert!(workspace.join("C/release.txt").is_file());
+    assert!(workspace.join("B/base.txt").is_file());
+    assert!(workspace.join("B/feature.txt").is_file());
+    assert!(!b.join("feature.txt").exists());
+    assert_eq!(
+        git_text(&workspace.join("B"), &["symbolic-ref", "--short", "HEAD"]),
+        "uo-work-tree"
+    );
+    assert!(git_text(&b, &["branch", "--list", "uo-work-tree"]).contains("uo-work-tree"));
+
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        json["workspace"].as_str().unwrap(),
+        workspace.to_string_lossy()
+    );
+    assert_eq!(json["branch"], "uo-work-tree");
+    assert_eq!(json["projects"][0]["name"], "B");
+    assert_eq!(json["projects"][0]["base"], "feature");
+    assert_eq!(json["projects"][0]["branch"], "uo-work-tree");
+}
+
+#[test]
+fn add_supports_several_projects_and_per_project_bases() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    let b = fixture.repo("B");
+    let c = fixture.repo("C");
+    fixture.branch(&b, "feature/b", "feature-b.txt");
+    fixture.branch(&c, "feature/c", "feature-c.txt");
+
+    let output = run_create(&fixture, "multi", &["--project", "A", "--base", "main"]);
+    assert_success(&output);
+
+    let output = run_add(
+        &fixture,
+        Some("multi"),
+        &[
+            "--project",
+            "B",
+            "--project",
+            "C",
+            "--base",
+            "B=feature/b",
+            "--base",
+            "C=feature/c",
+        ],
+        None,
+    );
+    assert_success(&output);
+
+    let workspace = fixture.home.join(".grazing/workspace/multi");
+    assert!(workspace.join("A/base.txt").is_file());
+    assert!(workspace.join("B/feature-b.txt").is_file());
+    assert!(workspace.join("C/feature-c.txt").is_file());
+    assert_eq!(
+        git_text(&workspace.join("B"), &["symbolic-ref", "--short", "HEAD"]),
+        "multi"
+    );
+    assert_eq!(
+        git_text(&workspace.join("C"), &["symbolic-ref", "--short", "HEAD"]),
+        "multi"
+    );
+    assert!(!b.join("feature-b.txt").exists());
+    assert!(!c.join("feature-c.txt").exists());
+}
+
+#[test]
+fn add_rejects_existing_unknown_and_empty_projects() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    fixture.repo("B");
+    let empty = fixture.parent.join("D");
+    fs::create_dir_all(&empty).unwrap();
+    let output = Command::new("git")
+        .args(["init", "-q", "-b", "main"])
+        .arg(&empty)
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+
+    let output = run_create(&fixture, "existing", &["--project", "A"]);
+    assert_success(&output);
+
+    let output = run_add(&fixture, Some("existing"), &["--project", "A"], None);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("already in the workspace"));
+
+    let output = run_add(&fixture, Some("existing"), &["--project", "Z"], None);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("not a Git project"));
+
+    let output = run_add(&fixture, Some("existing"), &["--project", "D"], None);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("has no commits"));
+
+    let output = run_add(&fixture, None, &["--project", "B"], None);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("missing --workspace"));
+}
+
+#[cfg(unix)]
+#[test]
+fn add_rolls_back_when_worktree_creation_fails() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let fixture = Fixture::new();
+    let a = fixture.repo("A");
+    let b = fixture.repo("B");
+
+    let output = run_create(&fixture, "rollback-add", &["--project", "A"]);
+    assert_success(&output);
+
+    let hook = b.join(".git/hooks/post-checkout");
+    fs::write(&hook, "#!/bin/sh\nexit 1\n").unwrap();
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let output = run_add(
+        &fixture,
+        Some("rollback-add"),
+        &["--project", "B", "--base", "main"],
+        None,
+    );
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("cannot create worktree"));
+
+    let workspace = fixture.home.join(".grazing/workspace/rollback-add");
+    assert!(workspace.join("A/base.txt").is_file());
+    assert!(!workspace.join("B").exists());
+    assert!(!git_text(&b, &["branch", "--list", "rollback-add"]).contains("rollback-add"));
+    assert!(!git_text(&b, &["worktree", "list"]).contains("rollback-add"));
+    assert!(a.join("base.txt").is_file());
+}
+
+#[test]
+fn add_infers_the_workspace_from_the_current_directory() {
+    let fixture = Fixture::new();
+    let a = fixture.repo("A");
+    fixture.repo("B");
+
+    let output = run_create(&fixture, "inferred", &["--project", "A"]);
+    assert_success(&output);
+
+    let workspace = fixture.home.join(".grazing/workspace/inferred");
+    let output = run_add(
+        &fixture,
+        None,
+        &["--project", "B", "--base", "main"],
+        Some(&workspace.join("A")),
+    );
+    assert_success(&output);
+    assert!(workspace.join("B/base.txt").is_file());
+    assert_eq!(
+        git_text(&workspace.join("B"), &["symbolic-ref", "--short", "HEAD"]),
+        "inferred"
+    );
+    assert!(a.join("base.txt").is_file());
 }

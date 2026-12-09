@@ -6,7 +6,8 @@ Multi-project Git worktree workspaces.
 want, and creates a workspace under `~/.grazing/workspace/<name>`. Every selected project gets
 a new branch named `<name>`, based on the branch you choose for that project, checked out in
 its own worktree inside the workspace. An `AGENTS.md` (or `agents.md`) in the parent directory
-is copied to the workspace root.
+is copied to the workspace root. Later, `grazing add` puts more projects into an existing
+workspace.
 
 ```
 ~/Code/apps
@@ -90,6 +91,39 @@ Only Git projects are listed. Repositories without commits cannot be selected; m
 commit first. If a selected project already has a branch with the workspace name, `create`
 aborts before changing anything. If creating a worktree fails, worktrees and branches created
 by that run are rolled back.
+
+### add
+
+Add one or more projects to an existing workspace. The new worktrees use the workspace's
+existing branch, and each project can use a different base branch.
+
+```bash
+grazing add --workspace uo-work-tree --project db --base origin/main
+```
+
+Run it from inside the workspace to omit `--workspace`:
+
+```bash
+cd ~/.grazing/workspace/uo-work-tree
+grazing add --project db
+```
+
+The projects directory is inferred from the existing worktrees, so `--dir` is only needed when
+the source projects moved. Without `--project`, an interactive picker lists the Git projects
+that are not in the workspace yet.
+
+| Option | Description |
+| --- | --- |
+| `-w, --workspace <NAME\|PATH>` | Workspace name under `~/.grazing/workspace`, or a workspace path. Omitted inside a workspace. |
+| `--dir <DIR>` | Directory that contains the projects. Inferred from the workspace by default. |
+| `-p, --project <NAME>` | Project to add. Repeat for several projects. |
+| `-b, --base [PROJECT=]BRANCH` | Base branch for all projects, or `PROJECT=BRANCH` for one project. Repeatable. |
+| `-y, --yes` | Skip the confirmation prompt. |
+| `--json` | Print the result as JSON. |
+
+If a project is already in the workspace, has no commits, or already has a branch with the
+workspace branch name, `add` aborts before changing anything. If creating a worktree fails,
+only the worktrees created by that run are rolled back.
 
 ## Development
 

@@ -1,8 +1,11 @@
+mod add;
+mod base;
 mod create;
 mod doctor;
 mod git;
 mod project;
 mod util;
+mod worktree;
 
 use clap::{Parser, Subcommand};
 use std::process::ExitCode;
@@ -13,7 +16,7 @@ use std::process::ExitCode;
     version,
     about = "Multi-project Git worktree workspaces",
     propagate_version = true,
-    after_help = "Examples:\n  grazing doctor\n  grazing doctor --json\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release"
+    after_help = "Examples:\n  grazing doctor\n  grazing doctor --json\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing add --workspace uo-work-tree --project B --base dev"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -26,6 +29,8 @@ enum Command {
     Doctor(doctor::DoctorArgs),
     #[command(about = "Create a workspace with worktrees of selected projects")]
     Create(create::CreateArgs),
+    #[command(about = "Add projects to an existing workspace")]
+    Add(add::AddArgs),
 }
 
 fn main() -> ExitCode {
@@ -36,6 +41,9 @@ fn main() -> ExitCode {
         Cli {
             command: Command::Create(args),
         } => finish(create::run(args)),
+        Cli {
+            command: Command::Add(args),
+        } => finish(add::run(args)),
     }
 }
 

@@ -1,10 +1,11 @@
-use crate::git;
+use crate::base;
 use crate::project::{self, Project};
 use crate::util;
+use crate::worktree::{self, Spec};
 use anyhow::{Context, Result, anyhow, bail};
-use dialoguer::{Confirm, FuzzySelect, Input, MultiSelect, theme::ColorfulTheme};
+use dialoguer::{Confirm, Input, MultiSelect, theme::ColorfulTheme};
 use serde::Serialize;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -43,19 +44,6 @@ pub struct CreateArgs {
     pub json: bool,
 }
 
-struct BaseArgs {
-    default: Option<String>,
-    per_project: HashMap<String, String>,
-}
-
-struct PlanEntry {
-    name: String,
-    path: PathBuf,
-    base: String,
-    branch: String,
-    dest: PathBuf,
-}
-
 #[derive(Serialize)]
 struct JsonOutput {
     workspace: String,
@@ -81,7 +69,7 @@ pub fn run(args: CreateArgs) -> Result<()> {
 
     let selected = select_projects(&available, &args.projects, &theme)?;
     let name = resolve_name(&args.name, &theme)?;
-    let base_args = parse_bases(&args.bases)?;
+    let base_args = base::parse_bases(&args.bases)?;
     for project_name in base_args.per_project.keys() {
         if !selected.iter().any(|project| &project.name == project_name) {
             bail!("--base {project_name}=... refers to a project that is not selected");
@@ -92,18 +80,19 @@ pub fn run(args: CreateArgs) -> Result<()> {
         bail!("workspace {} already exists", workspace.display());
     }
 
-    let bases = resolve_bases(&selected, &base_args, &name, &theme)?;
+    let bases = base::resolve_bases(&selected, &base_args, &name, &theme)
+        .with_context(|| format!("cannot create workspace {name}"))?;
 
     let agents = if args.skip_agents {
         None
     } else {
         find_agents_file(&parent)?
     };
-    let entries: Vec<PlanEntry> = selected
+    let entries: Vec<Spec> = selected
         .iter()
-        .map(|project| PlanEntry {
+        .map(|project| Spec {
             name: project.name.clone(),
-            path: project.path.clone(),
+            project: project.path.clone(),
             base: bases[&project.name].clone(),
             branch: name.clone(),
             dest: workspace.join(&project.name),
@@ -262,146 +251,6 @@ fn validate_name(name: &str) -> Result<()> {
     Ok(())
 }
 
-fn parse_bases(values: &[String]) -> Result<BaseArgs> {
-    let mut parsed = BaseArgs {
-        default: None,
-        per_project: HashMap::new(),
-    };
-    for value in values {
-        let value = value.trim();
-        if value.is_empty() {
-            bail!("--base cannot be empty");
-        }
-        match value.split_once('=') {
-            Some((project, branch)) => {
-                let project = project.trim();
-                let branch = branch.trim();
-                if project.is_empty() || branch.is_empty() {
-                    bail!("invalid --base value {value:?}; expected [PROJECT=]BRANCH");
-                }
-                if parsed
-                    .per_project
-                    .insert(project.to_string(), branch.to_string())
-                    .is_some()
-                {
-                    bail!("duplicate --base for project {project}");
-                }
-            }
-            None => {
-                if parsed.default.replace(value.to_string()).is_some() {
-                    bail!("global --base given more than once");
-                }
-            }
-        }
-    }
-    Ok(parsed)
-}
-
-fn resolve_bases(
-    projects: &[Project],
-    bases: &BaseArgs,
-    branch_name: &str,
-    theme: &ColorfulTheme,
-) -> Result<HashMap<String, String>> {
-    let interactive = util::is_interactive();
-    let mut branch_lists = HashMap::new();
-    for project in projects {
-        branch_lists.insert(project.name.clone(), git::branches(&project.path)?);
-    }
-
-    let conflicts: Vec<&str> = projects
-        .iter()
-        .filter(|project| {
-            branch_lists[&project.name]
-                .iter()
-                .any(|branch| branch == branch_name)
-        })
-        .map(|project| project.name.as_str())
-        .collect();
-    if !conflicts.is_empty() {
-        bail!(
-            "branch {branch_name} already exists in {}; choose another workspace name",
-            conflicts.join(", ")
-        );
-    }
-
-    let mut resolved = HashMap::new();
-    for project in projects {
-        let branches = &branch_lists[&project.name];
-        let explicit = bases
-            .per_project
-            .get(&project.name)
-            .or(bases.default.as_ref());
-        if let Some(base) = explicit {
-            ensure_branch(&project.name, base, branches)?;
-            resolved.insert(project.name.clone(), base.clone());
-        } else if !interactive {
-            let base = project.branch.clone().with_context(|| {
-                format!(
-                    "cannot determine a base branch for {}; pass --base",
-                    project.name
-                )
-            })?;
-            ensure_branch(&project.name, &base, branches)?;
-            resolved.insert(project.name.clone(), base);
-        }
-    }
-
-    if interactive {
-        for project in projects {
-            if resolved.contains_key(&project.name) {
-                continue;
-            }
-            let branches = &branch_lists[&project.name];
-            if branches.is_empty() {
-                bail!("{} has no branches", project.name);
-            }
-            let ordered = ordered_branches(branches, project.branch.as_deref());
-            let labels: Vec<String> = ordered
-                .iter()
-                .map(|branch| {
-                    if project.branch.as_deref() == Some(branch.as_str()) {
-                        format!("* {branch}")
-                    } else {
-                        format!("  {branch}")
-                    }
-                })
-                .collect();
-            let index = FuzzySelect::with_theme(theme)
-                .with_prompt(format!("{} · base branch", project.name))
-                .items(&labels)
-                .default(0)
-                .interact()?;
-            resolved.insert(project.name.clone(), ordered[index].clone());
-        }
-    }
-
-    Ok(resolved)
-}
-
-fn ensure_branch(project: &str, base: &str, branches: &[String]) -> Result<()> {
-    if branches.iter().any(|branch| branch == base) {
-        return Ok(());
-    }
-    let available = if branches.is_empty() {
-        "no branches found".to_string()
-    } else {
-        format!("available branches: {}", branches.join(", "))
-    };
-    bail!("branch {base} does not exist in {project}; {available}")
-}
-
-fn ordered_branches(branches: &[String], current: Option<&str>) -> Vec<String> {
-    let mut ordered = branches.to_vec();
-    if let Some(current) = current
-        && let Some(index) = ordered.iter().position(|branch| branch == current)
-    {
-        let branch = ordered.remove(index);
-        ordered.insert(0, branch);
-    }
-    ordered
-}
-
 fn find_agents_file(parent: &Path) -> Result<Option<PathBuf>> {
     let mut fallback = None;
     for entry in fs::read_dir(parent)
@@ -424,7 +273,7 @@ fn find_agents_file(parent: &Path) -> Result<Option<PathBuf>> {
     Ok(fallback)
 }
 
-fn print_plan(workspace: &Path, agents: Option<&Path>, entries: &[PlanEntry]) {
+fn print_plan(workspace: &Path, agents: Option<&Path>, entries: &[Spec]) {
     println!("workspace  {}", workspace.display());
     match agents {
         Some(agents) => println!("agents     copy {}", agents.display()),
@@ -460,7 +309,7 @@ fn print_plan(workspace: &Path, agents: Option<&Path>, entries: &[PlanEntry]) {
     }
 }
 
-fn print_success(workspace: &Path, agents: Option<&Path>, entries: &[PlanEntry]) {
+fn print_success(workspace: &Path, agents: Option<&Path>, entries: &[Spec]) {
     println!("created {}", workspace.display());
     match agents {
         Some(agents) => println!("  AGENTS.md copied from {}", agents.display()),
@@ -477,7 +326,7 @@ fn print_success(workspace: &Path, agents: Option<&Path>, entries: &[PlanEntry])
     }
 }
 
-fn print_json(workspace: &Path, agents: Option<&Path>, entries: &[PlanEntry]) -> Result<()> {
+fn print_json(workspace: &Path, agents: Option<&Path>, entries: &[Spec]) -> Result<()> {
     let output = JsonOutput {
         workspace: workspace.display().to_string(),
         agents: agents.map(|path| path.display().to_string()),
@@ -495,7 +344,7 @@ fn print_json(workspace: &Path, agents: Option<&Path>, entries: &[PlanEntry]) ->
     Ok(())
 }
 
-fn execute(workspace: &Path, agents: Option<&Path>, entries: &[PlanEntry]) -> Result<()> {
+fn execute(workspace: &Path, agents: Option<&Path>, entries: &[Spec]) -> Result<()> {
     if let Some(parent) = workspace.parent() {
         fs::create_dir_all(parent)
             .with_context(|| format!("cannot create directory {}", parent.display()))?;
@@ -509,25 +358,9 @@ fn execute(workspace: &Path, agents: Option<&Path>, entries: &[PlanEntry]) -> Re
         return Err(error).with_context(|| format!("cannot copy {}", agents.display()));
     }
 
-    let mut created: Vec<&PlanEntry> = Vec::new();
-    for entry in entries {
-        match git::create_worktree(&entry.path, &entry.dest, &entry.branch, &entry.base) {
-            Ok(()) => created.push(entry),
-            Err(error) => {
-                let _ = git::remove_worktree(&entry.path, &entry.dest);
-                let _ = git::delete_branch(&entry.path, &entry.branch);
-                rollback(&created, workspace);
-                return Err(error);
-            }
-        }
+    if let Err(error) = worktree::create_all(entries) {
+        let _ = fs::remove_dir_all(workspace);
+        return Err(error);
     }
     Ok(())
-}
-
-fn rollback(created: &[&PlanEntry], workspace: &Path) {
-    for entry in created.iter().rev() {
-        let _ = git::remove_worktree(&entry.path, &entry.dest);
-        let _ = git::delete_branch(&entry.path, &entry.branch);
-    }
-    let _ = fs::remove_dir_all(workspace);
 }

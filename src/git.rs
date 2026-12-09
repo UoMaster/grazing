@@ -1,5 +1,5 @@
 use anyhow::{Context, Result, bail};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 pub fn is_repo(path: &Path) -> bool {
@@ -51,6 +51,17 @@ pub fn current_branch(path: &Path) -> Option<String> {
     } else {
         Some(branch)
     }
+}
+
+pub fn common_dir(path: &Path) -> Result<PathBuf> {
+    let output = run_checked(path, &["rev-parse", "--git-common-dir"])?;
+    let raw = PathBuf::from(output);
+    let absolute = if raw.is_absolute() {
+        raw
+    } else {
+        path.join(raw)
+    };
+    Ok(std::fs::canonicalize(&absolute).unwrap_or(absolute))
 }
 
 pub fn change_count(path: &Path) -> usize {
