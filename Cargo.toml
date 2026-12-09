@@ -1,0 +1,16 @@
+[package]
+name = "grazing"
+version = "0.1.0"
+edition = "2024"
+description = "A command-line tool written in Rust"
+readme = "README.md"
+keywords = ["cli"]
+categories = ["command-line-utilities"]
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+
+[profile.release]
+lto = true
+strip = true
+codegen-units = 1
