@@ -7,7 +7,21 @@ struct Report {
     hint: Option<String>,
 }
 
+#[derive(Debug)]
+pub struct SilentFailure;
+
+impl std::fmt::Display for SilentFailure {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("command failed")
+    }
+}
+
+impl std::error::Error for SilentFailure {}
+
 pub fn error(error: &Error) {
+    if error.downcast_ref::<SilentFailure>().is_some() {
+        return;
+    }
     let summary = error.to_string();
     let detail = format!("{error:#}");
     let lower = detail.to_lowercase();
@@ -226,6 +240,30 @@ fn classify(summary: &str, detail: &str, lower: &str) -> Report {
         return Report::new("Not a Git project")
             .line(summary)
             .hint("Check the project name or choose another directory.");
+    }
+    if lower.contains("is not in workspace") {
+        return Report::new("Project not in workspace")
+            .line(summary)
+            .hint("Run `grazing ws show` to list the projects in this workspace.");
+    }
+    if lower.contains("has no projects") {
+        return Report::new("No projects").line(summary);
+    }
+    if lower.contains("worktree is missing") || lower.contains("is missing from disk") {
+        return Report::new("Worktree missing")
+            .line(summary)
+            .hint("Run `grazing ws show` to inspect the workspace.");
+    }
+    if lower.contains("could not be diffed") {
+        return Report::new("Diff incomplete").line(summary);
+    }
+    if lower.contains("previous sync is still in progress") {
+        return Report::new("Sync in progress")
+            .line(summary)
+            .hint("Resolve the conflicts and run `grazing sync --continue`, or run `grazing sync --abort`.");
+    }
+    if lower.contains("no sync in progress") {
+        return Report::new("No sync in progress").line(summary);
     }
     if lower.contains("not a valid git branch name") || lower.contains("workspace name cannot") {
         return Report::new("Invalid workspace name")

@@ -5,11 +5,14 @@ mod clipboard;
 mod create;
 mod deepseek;
 mod details;
+mod diff;
 mod doctor;
+mod exec;
 mod git;
 mod input;
 mod model;
 mod name;
+mod path;
 mod picker;
 mod project;
 mod projects;
@@ -18,6 +21,8 @@ mod removal;
 mod remove;
 mod report;
 mod show;
+mod status;
+mod sync;
 mod util;
 mod workspace;
 mod worktree;
@@ -32,7 +37,7 @@ use std::process::ExitCode;
     version,
     about = "Multi-project Git worktree workspaces",
     propagate_version = true,
-    after_help = "Examples:\n  grazing doctor\n  grazing doctor --json\n  grazing model login\n  grazing create --describe \"add passkey login\" --project web --project api\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing add --workspace apps/uo-work-tree --project B --base dev\n  grazing remove --workspace apps/uo-work-tree --project B --yes\n  grazing projects api\n  grazing ws\n  grazing ws show apps/uo-work-tree\n  grazing ws rm apps/uo-work-tree --yes\n  grazing ws ls --json"
+    after_help = "Examples:\n  grazing doctor\n  grazing doctor --json\n  grazing model login\n  grazing create --describe \"add passkey login\" --project web --project api\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing status\n  grazing status --fetch --json\n  grazing diff --stat\n  grazing path apps/uo-work-tree\n  grazing exec -- cargo test\n  grazing exec -p api -p web --jobs 4 -- npm run lint\n  grazing sync\n  grazing sync --dry-run\n  grazing sync --continue\n  grazing add --workspace apps/uo-work-tree --project B --base dev\n  grazing remove --workspace apps/uo-work-tree --project B --yes\n  grazing projects api\n  grazing ws\n  grazing ws show apps/uo-work-tree\n  grazing ws rm apps/uo-work-tree --yes\n  grazing ws ls --json"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -45,6 +50,16 @@ enum Command {
     Doctor(doctor::DoctorArgs),
     #[command(about = "Create a workspace with worktrees of selected projects")]
     Create(create::CreateArgs),
+    #[command(about = "Show the status of every project in a workspace")]
+    Status(status::StatusArgs),
+    #[command(about = "Show changes across the projects in a workspace")]
+    Diff(diff::DiffArgs),
+    #[command(about = "Run a command in every project of a workspace")]
+    Exec(exec::ExecArgs),
+    #[command(about = "Sync workspace branches with their recorded base branches")]
+    Sync(sync::SyncArgs),
+    #[command(about = "Print a workspace or project path")]
+    Path(path::PathArgs),
     #[command(about = "Configure the model used for AI branch names")]
     Model(model::ModelArgs),
     #[command(about = "Add projects to an existing workspace")]
@@ -82,6 +97,11 @@ fn main() -> ExitCode {
         Command::Model(args) => model::run(args),
         Command::Doctor(args) => with_registry(|_| doctor::run(args)),
         Command::Create(args) => with_registry(|registry| create::run(args, registry)),
+        Command::Status(args) => with_registry(|registry| status::run(args, registry)),
+        Command::Diff(args) => with_registry(|registry| diff::run(args, registry)),
+        Command::Exec(args) => with_registry(|registry| exec::run(args, registry)),
+        Command::Sync(args) => with_registry(|registry| sync::run(args, registry)),
+        Command::Path(args) => with_registry(|registry| path::run(args, registry)),
         Command::Add(args) => with_registry(|registry| add::run(args, registry)),
         Command::Remove(args) => with_registry(|registry| remove::project(args, registry)),
         Command::Projects(args) => with_registry(|registry| projects::run(args, registry)),

@@ -9,9 +9,11 @@ project gets a new branch named `<name>`, based on the branch you choose for tha
 checked out in its own worktree inside the workspace. An `AGENTS.md` (or `agents.md`) in the
 parent directory is copied to the workspace root. Later, `grazing add` puts more projects into
 an existing workspace, `grazing remove` takes one out, `grazing projects` shows every project
-across workspaces, and `grazing ws` lists the workspaces you have. All workspace metadata is
-kept in a single `~/.grazing/workspace.json` registry, created automatically by the first
-command.
+across workspaces, `grazing status` shows the state of one workspace, `grazing diff` shows its
+changes, `grazing exec` runs a command in every project, `grazing sync` updates every workspace
+branch from its base, `grazing path` prints workspace or project paths, and `grazing ws` lists
+the workspaces you have. All workspace metadata is kept in a single `~/.grazing/workspace.json`
+registry, created automatically by the first command.
 
 ```
 ~/Code/apps
@@ -277,6 +279,173 @@ apps/hotfix        7627619b9546  api      hotfix        2 changes ~/.grazing/wor
 The positional filter matches project names case-insensitively as a substring. `--dirty` keeps
 only projects with uncommitted changes, and `--missing` keeps only worktrees that disappeared
 from disk.
+
+### status
+
+Show one workspace with the state of every project: branch, recorded base, dirty files, commits
+ahead of and behind the base, unpushed commits, conflicts, and the latest commit.
+
+```bash
+grazing status
+grazing status apps/uo-work-tree
+grazing status apps/uo-work-tree --fetch --json
+```
+
+```
+workspace  apps/uo-work-tree
+id         8ac625bb85ed
+branch     uo-work-tree
+intent     add passkey login
+source     ~/Code/apps
+path       ~/.grazing/workspace/apps/uo-work-tree
+
+PROJECT  BRANCH        BASE  DIRTY  AHEAD  BEHIND  UNPUSHED  CONFLICT  LAST
+api      uo-work-tree  main      2      3       1         2         -  1h ago  5f2c1ab  add /auth
+web      uo-work-tree  main  clean      1       0         1         -  3h ago  8d0b4c2  passkey button
+
+2 projects  ·  2 dirty  ·  0 conflicts  ·  4 ahead  ·  1 behind  ·  3 unpushed
+```
+
+The target can be an ID, `GROUP/NAME`, a bare name when it is unique, or a path. Inside a
+workspace, the target can be omitted. `--fetch` fetches each project's remote first; it is the
+only network access and failures are reported as warnings. `--json` includes staged, unstaged,
+and untracked counts per project, the latest commit, and a summary.
+
+### diff
+
+Show changes across the projects in a workspace. By default it shows unstaged changes; use
+`--staged` for the index and `--base` for everything since the recorded base branch.
+
+```bash
+grazing diff
+grazing diff --stat
+grazing diff --staged
+grazing diff --base -p api
+grazing diff apps/uo-work-tree --name-only --json
+```
+
+Patches are grouped by project. `--stat` shows a diffstat, `--name-only` lists changed files,
+and `-p/--project` limits the output to selected projects. Like `git diff`, untracked files are
+not part of the patch; `grazing status` counts them.
+
+| Option | Description |
+| --- | --- |
+| `-p, --project <NAME>` | Only diff this project; repeatable. |
+| `--staged` | Diff the index instead of the working tree. |
+| `--base` | Diff from each project's recorded base branch to the working tree. |
+| `--stat` | Show a diffstat instead of patches. |
+| `--name-only` | Show only changed file names. |
+| `--json` | Print the result as JSON. |
+
+### exec
+
+Run a command in every project of a workspace, in parallel.
+
+```bash
+grazing exec -- cargo test
+grazing exec -p api -p web --jobs 4 -- npm run lint
+grazing exec --changed -- cargo test
+grazing exec --json -- git status --short
+grazing exec --jsonl -- cargo test
+grazing exec --shell -- 'npm test 2>&1 | tail -20'
+grazing exec --timeout 900 -- cargo test
+```
+
+By default each project runs in its own worktree, with up to the CPU count (capped at 8)
+in parallel. Output from several projects is streamed with `[project]` prefixes; a single
+project runs with its output passed through directly. `--changed` limits the run to projects
+with uncommitted changes or commits ahead of their recorded base.
+
+The command gets `GRAZING_WORKSPACE`, `GRAZING_WORKSPACE_PATH`, `GRAZING_PROJECT`,
+`GRAZING_PROJECT_PATH`, `GRAZING_BRANCH`, and `GRAZING_BASE` (when a base is recorded). Exit
+status is 0 only when every project succeeds; a failed command prints a summary and exits 1
+without an extra error panel.
+
+| Option | Description |
+| --- | --- |
+| `-w, --workspace <ID\|GROUP/NAME\|PATH>` | Workspace to run in; inferred from the current directory when omitted. |
+| `-p, --project <NAME>` | Only run in this project; repeatable. |
+| `-j, --jobs <N>` | Maximum parallel projects. |
+| `--fail-fast` | Stop starting new projects after the first failure. |
+| `--timeout <SECONDS>` | Kill a project's command after N seconds. |
+| `--shell` | Run the command through `sh -c`. |
+| `--changed` | Only run in projects with changes relative to their base. |
+| `--json` | Print one JSON result with captured stdout and stderr. |
+| `--jsonl` | Stream one JSON object per project as it finishes. |
+
+### sync
+
+Bring each project's workspace branch up to date with its recorded base branch. Each project
+fetches the remote behind its base when there is one, then rebases the workspace branch onto the
+base; `--merge` uses a merge commit instead. When the recorded base is a local branch with an
+upstream, the upstream is used, so a workspace based on `main` follows `origin/main`.
+
+```bash
+grazing sync
+grazing sync --dry-run
+grazing sync --merge
+grazing sync -p api -p web
+grazing sync --autostash
+grazing sync --continue
+grazing sync --abort
+```
+
+`--dry-run` reports what would happen without touching a branch. `--no-fetch` skips the remote
+fetch, and `--local-base` uses the recorded base literally instead of resolving its upstream.
+Uncommitted tracked changes block a project that needs syncing unless `--autostash` is given.
+If the local base has commits that are not on its upstream, use `--local-base` so those commits
+stay in the base.
+
+A conflict stops only that project; other projects keep syncing. The command keeps a
+`.grazing/sync.json` state file and prints the worktree to enter. Resolve the files with normal
+Git, then either continue:
+
+```bash
+cd ~/.grazing/workspace/apps/checkout/web
+git status
+git add <files>
+grazing sync --continue
+```
+
+`grazing sync --continue` runs `git rebase --continue` or `git merge --continue` for every
+paused project, stopping again if a new conflict appears. You can also run the Git command
+yourself and then use `grazing sync --continue` to clear the state. To give up, abort the paused
+rebases or merges:
+
+```bash
+grazing sync --abort
+```
+
+`--stop-on-conflict` stops after the first conflict instead of continuing with other projects.
+A sync never pushes branches or merges a workspace branch back into its base.
+
+| Option | Description |
+| --- | --- |
+| `-w, --workspace <ID\|GROUP/NAME\|PATH>` | Workspace to sync; inferred from the current directory when omitted. |
+| `-p, --project <NAME>` | Only sync this project; repeatable. |
+| `--merge` | Merge the base instead of rebasing. |
+| `--autostash` | Stash tracked changes and reapply them after the sync. |
+| `--local-base` | Use the recorded base branch literally instead of its upstream. |
+| `--no-fetch` | Do not fetch remotes before syncing. |
+| `--dry-run` | Show what would happen without changing any branch. |
+| `--stop-on-conflict` | Stop after the first conflict. |
+| `--continue` | Continue syncs left in a conflicted state. |
+| `--abort` | Abort syncs left in a conflicted state. |
+| `--json` | Print the result as JSON. |
+
+### path
+
+Print a workspace or project path, for `cd`, scripts, and editor integrations.
+
+```bash
+cd "$(grazing path apps/uo-work-tree)"
+cd "$(grazing path -p api)"
+grazing path --json
+```
+
+Without a target, the workspace is inferred from the current directory, or selected from a
+fuzzy list in a terminal. `--json` prints the path with the workspace reference, ID, and whether
+it exists on disk.
 
 ### ws
 

@@ -16,18 +16,32 @@ fn run(dir: &Path, args: &[&str]) -> Result<Output> {
 }
 
 fn run_checked(dir: &Path, args: &[&str]) -> Result<String> {
-    let output = run(dir, args)?;
+    checked_text(run(dir, args)?, dir, &args.join(" "))
+}
+
+fn run_read(dir: &Path, args: &[&str]) -> Result<Output> {
+    Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .env("GIT_OPTIONAL_LOCKS", "0")
+        .env("GIT_PAGER", "cat")
+        .output()
+        .with_context(|| format!("failed to run git in {}", dir.display()))
+}
+
+fn run_read_checked(dir: &Path, args: &[&str]) -> Result<String> {
+    checked_text(run_read(dir, args)?, dir, &args.join(" "))
+}
+
+fn checked_text(output: Output, dir: &Path, command: &str) -> Result<String> {
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         let message = stderr.trim();
         if message.is_empty() {
-            bail!("git {} failed in {}", args.join(" "), dir.display());
+            bail!("git {command} failed in {}", dir.display());
         }
-        bail!(
-            "git {} failed in {}: {message}",
-            args.join(" "),
-            dir.display()
-        );
+        bail!("git {command} failed in {}: {message}", dir.display());
     }
     Ok(String::from_utf8_lossy(&output.stdout)
         .trim_end()
@@ -208,4 +222,249 @@ pub fn branch_worktree_paths(project: &Path, branch: &str) -> Result<Vec<PathBuf
 
 pub fn prune_worktrees(project: &Path) -> Result<()> {
     run_checked(project, &["worktree", "prune"]).map(|_| ())
+}
+
+pub struct CommitInfo {
+    pub hash: String,
+    pub timestamp: u64,
+    pub subject: String,
+}
+
+pub struct Divergence {
+    pub ahead: usize,
+    pub behind: usize,
+}
+
+pub struct DiffFile {
+    pub path: String,
+    pub additions: usize,
+    pub deletions: usize,
+    pub binary: bool,
+}
+
+pub fn status_porcelain_v2(path: &Path) -> Result<String> {
+    run_read_checked(
+        path,
+        &[
+            "status",
+            "--porcelain=v2",
+            "--branch",
+            "--untracked-files=normal",
+        ],
+    )
+}
+
+pub fn last_commit(path: &Path) -> Result<Option<CommitInfo>> {
+    let output = run_read(path, &["log", "-1", "--format=%h%x00%ct%x00%s", "HEAD"])?;
+    if !output.status.success() {
+        return Ok(None);
+    }
+    Ok(parse_commit(&String::from_utf8_lossy(&output.stdout)))
+}
+
+pub fn divergence(path: &Path, base: &str) -> Result<Divergence> {
+    let text = run_read_checked(
+        path,
+        &[
+            "rev-list",
+            "--left-right",
+            "--count",
+            &format!("{base}...HEAD"),
+        ],
+    )?;
+    Ok(parse_divergence(&text))
+}
+
+pub fn unpushed_count(path: &Path) -> Result<usize> {
+    if remotes(path)?.is_empty() {
+        return Ok(0);
+    }
+    let text = run_read_checked(path, &["rev-list", "--count", "HEAD", "--not", "--remotes"])?;
+    Ok(text.trim().parse().unwrap_or(0))
+}
+
+pub fn remotes(path: &Path) -> Result<Vec<String>> {
+    let text = run_read_checked(path, &["remote"])?;
+    Ok(text
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .map(str::to_string)
+        .collect())
+}
+
+pub fn upstream(path: &Path) -> Option<String> {
+    let output = run_read(
+        path,
+        &["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
+    )
+    .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    if text.is_empty() { None } else { Some(text) }
+}
+
+pub fn fetch(path: &Path, remote: &str) -> Result<()> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(["fetch", "--quiet", remote])
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .output()
+        .with_context(|| format!("failed to run git fetch in {}", path.display()))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let message = stderr.trim();
+        if message.is_empty() {
+            bail!("git fetch {remote} failed in {}", path.display());
+        }
+        bail!("git fetch {remote} failed in {}: {message}", path.display());
+    }
+    Ok(())
+}
+
+pub fn diff_numstat(path: &Path, extra: &[&str]) -> Result<Vec<DiffFile>> {
+    let mut args = vec!["--numstat", "--no-color"];
+    args.extend_from_slice(extra);
+    let output = run_diff(path, &args)?;
+    Ok(parse_numstat(&diff_checked(output, path, &args)?))
+}
+
+pub fn diff_text(path: &Path, extra: &[&str], color: bool) -> Result<String> {
+    let color = if color {
+        "--color=always"
+    } else {
+        "--color=never"
+    };
+    let mut args = vec![color];
+    args.extend_from_slice(extra);
+    let output = run_diff(path, &args)?;
+    diff_checked(output, path, &args)
+}
+
+pub fn diff_stat(path: &Path, extra: &[&str], color: bool) -> Result<String> {
+    let color = if color {
+        "--color=always"
+    } else {
+        "--color=never"
+    };
+    let mut args = vec!["--stat", color];
+    args.extend_from_slice(extra);
+    let output = run_diff(path, &args)?;
+    diff_checked(output, path, &args)
+}
+
+fn run_diff(dir: &Path, args: &[&str]) -> Result<Output> {
+    Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(["-c", "core.quotePath=false", "diff", "--no-ext-diff"])
+        .args(args)
+        .env("GIT_OPTIONAL_LOCKS", "0")
+        .env("GIT_PAGER", "cat")
+        .output()
+        .with_context(|| format!("failed to run git diff in {}", dir.display()))
+}
+
+fn diff_checked(output: Output, dir: &Path, args: &[&str]) -> Result<String> {
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let message = stderr.trim();
+        if message.is_empty() {
+            bail!("git diff {} failed in {}", args.join(" "), dir.display());
+        }
+        bail!(
+            "git diff {} failed in {}: {message}",
+            args.join(" "),
+            dir.display()
+        );
+    }
+    Ok(String::from_utf8_lossy(&output.stdout)
+        .trim_end()
+        .to_string())
+}
+
+fn parse_commit(text: &str) -> Option<CommitInfo> {
+    let mut fields = text.trim_end().split('\0');
+    let hash = fields.next().unwrap_or("").to_string();
+    if hash.is_empty() {
+        return None;
+    }
+    let timestamp = fields
+        .next()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0);
+    let subject = fields.next().unwrap_or("").to_string();
+    Some(CommitInfo {
+        hash,
+        timestamp,
+        subject,
+    })
+}
+
+fn parse_divergence(text: &str) -> Divergence {
+    let mut parts = text.split_whitespace();
+    let behind = parts
+        .next()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0);
+    let ahead = parts
+        .next()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(0);
+    Divergence { ahead, behind }
+}
+
+fn parse_numstat(text: &str) -> Vec<DiffFile> {
+    text.lines().filter_map(parse_numstat_line).collect()
+}
+
+fn parse_numstat_line(line: &str) -> Option<DiffFile> {
+    let mut fields = line.splitn(3, '\t');
+    let additions = fields.next()?;
+    let deletions = fields.next()?;
+    let path = fields.next()?.to_string();
+    if path.is_empty() {
+        return None;
+    }
+    let binary = additions == "-" || deletions == "-";
+    Some(DiffFile {
+        path,
+        additions: additions.parse().unwrap_or(0),
+        deletions: deletions.parse().unwrap_or(0),
+        binary,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{parse_commit, parse_divergence, parse_numstat};
+
+    #[test]
+    fn parses_numstat_output() {
+        let files = parse_numstat("12\t3\tsrc/auth.ts\n-\t-\tassets/logo.png\n");
+        assert_eq!(files.len(), 2);
+        assert_eq!(files[0].path, "src/auth.ts");
+        assert_eq!(files[0].additions, 12);
+        assert_eq!(files[0].deletions, 3);
+        assert!(!files[0].binary);
+        assert!(files[1].binary);
+    }
+
+    #[test]
+    fn parses_divergence_counts() {
+        let divergence = parse_divergence("2\t5\n");
+        assert_eq!(divergence.behind, 2);
+        assert_eq!(divergence.ahead, 5);
+    }
+
+    #[test]
+    fn parses_latest_commit() {
+        let commit = parse_commit("abc1234\u{0}1700000000\u{0}add passkey login\n").unwrap();
+        assert_eq!(commit.hash, "abc1234");
+        assert_eq!(commit.timestamp, 1_700_000_000);
+        assert_eq!(commit.subject, "add passkey login");
+    }
 }

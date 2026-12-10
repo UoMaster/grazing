@@ -365,13 +365,14 @@ dependencies = [
 
 [[package]]
 name = "grazing"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "clap",
  "console",
  "dialoguer",
  "fuzzy-matcher",
+ "libc",
  "serde",
  "serde_json",
  "tempfile",
