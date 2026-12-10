@@ -3,6 +3,7 @@ mod base;
 mod create;
 mod doctor;
 mod git;
+mod picker;
 mod project;
 mod registry;
 mod show;

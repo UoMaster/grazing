@@ -1,8 +1,9 @@
 use crate::git;
+use crate::picker;
 use crate::project::Project;
 use crate::util;
 use anyhow::{Context, Result, bail};
-use dialoguer::{FuzzySelect, theme::ColorfulTheme};
+use dialoguer::theme::ColorfulTheme;
 use std::collections::HashMap;
 
 pub struct BaseArgs {
@@ -105,21 +106,14 @@ pub fn resolve_bases(
                 bail!("{} has no branches", project.name);
             }
             let ordered = ordered_branches(branches, project.branch.as_deref());
-            let labels: Vec<String> = ordered
-                .iter()
-                .map(|branch| {
-                    if project.branch.as_deref() == Some(branch.as_str()) {
-                        format!("* {branch}")
-                    } else {
-                        format!("  {branch}")
-                    }
-                })
-                .collect();
-            let index = FuzzySelect::with_theme(theme)
-                .with_prompt(format!("{} · base branch", project.name))
-                .items(&labels)
-                .default(0)
-                .interact()?;
+            let index = picker::select(
+                &format!("{} · base branch", project.name),
+                &ordered,
+                project.branch.as_deref(),
+                0,
+                theme,
+            )?;
+            let index = index.context("base branch selection cancelled")?;
             resolved.insert(project.name.clone(), ordered[index].clone());
         }
     }

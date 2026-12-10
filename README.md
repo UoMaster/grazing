@@ -74,7 +74,8 @@ grazing create uo-work-tree --dir ~/Code/apps
 ```
 
 `grazing` asks which projects to include, then asks for the base branch of each project with
-fuzzy search.
+fuzzy search. The base branch list shows five branches at a time and scrolls with the arrow
+keys; the footer shows how many branches are above and below the visible window.
 
 Fully non-interactive:
 

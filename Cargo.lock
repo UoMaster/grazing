@@ -189,6 +189,7 @@ dependencies = [
  "clap",
  "console",
  "dialoguer",
+ "fuzzy-matcher",
  "serde",
  "serde_json",
  "tempfile",
