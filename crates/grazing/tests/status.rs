@@ -121,7 +121,14 @@ fn status_fetches_the_recorded_remote() {
     assert!(output.status.success());
     let remote_url = remote.to_string_lossy().to_string();
     git(&repo, &["remote", "add", "origin", &remote_url]);
-    git(&repo, &["push", "-q", "-u", "origin", "main"]);
+    git(&repo, &["push", "-q", "origin", "HEAD:main"]);
+    let output = std::process::Command::new("git")
+        .args(["--git-dir"])
+        .arg(&remote)
+        .args(["symbolic-ref", "HEAD", "refs/heads/main"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
     assert_success(&run_create(
         &fixture,
         "behind",
@@ -130,7 +137,7 @@ fn status_fetches_the_recorded_remote() {
 
     let clone = fixture.temp().join("clone");
     let output = std::process::Command::new("git")
-        .args(["clone", "-q"])
+        .args(["clone", "-q", "-b", "main"])
         .arg(&remote)
         .arg(&clone)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
