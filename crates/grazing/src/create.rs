@@ -384,13 +384,13 @@ fn print_plan(
     agents: Option<&Path>,
     entries: &[Spec],
 ) {
-    println!("workspace  {}", workspace.display());
+    println!("workspace  {}", util::display_path(workspace));
     println!("id         {id}");
     if let Some(intent) = intent {
         println!("intent     {intent}");
     }
     match agents {
-        Some(agents) => println!("agents     copy {}", agents.display()),
+        Some(agents) => println!("agents     copy {}", util::display_path(agents)),
         None => println!("agents     none"),
     }
     if let Some(entry) = entries.first() {
@@ -418,7 +418,7 @@ fn print_plan(
             "{:<name_width$}  {:<base_width$}  {}",
             entry.name,
             entry.base,
-            entry.dest.display()
+            util::display_path(&entry.dest)
         );
     }
 }
@@ -430,13 +430,13 @@ fn print_success(
     agents: Option<&Path>,
     entries: &[Spec],
 ) {
-    println!("created {}", workspace.display());
+    println!("created {}", util::display_path(workspace));
     println!("  id {id}");
     if let Some(intent) = intent {
         println!("  intent {intent}");
     }
     match agents {
-        Some(agents) => println!("  AGENTS.md copied from {}", agents.display()),
+        Some(agents) => println!("  AGENTS.md copied from {}", util::display_path(agents)),
         None => println!("  AGENTS.md not copied"),
     }
     for entry in entries {
@@ -445,7 +445,7 @@ fn print_success(
             entry.name,
             entry.branch,
             entry.base,
-            entry.dest.display()
+            util::display_path(&entry.dest)
         );
     }
 }
