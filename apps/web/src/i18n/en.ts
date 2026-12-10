@@ -2,7 +2,7 @@ export const en = {
   meta: {
     title: 'grazing — one branch across every Git project',
     description:
-      'grazing turns a directory of Git repositories into one workspace, with the same branch checked out in every project. Inspect status, diff across repos, run commands in parallel, and sync every branch with its base. AI branch names, one JSON registry, no daemon.'
+      'grazing turns a directory of Git repositories into one workspace, with the same branch checked out in every project. Inspect status, diff across repos, run commands in parallel, and sync every branch with its base. AI branch names, one JSON registry, no daemon. Run grazing with no arguments for the interactive TUI dashboard.'
   },
   common: {
     skip: 'Skip to content',
@@ -29,7 +29,7 @@ export const en = {
     details: 'Details',
     agents: 'Agents',
     quickstart: 'Quickstart',
-    version: 'v0.2.0'
+    version: 'v0.3.0'
   },
   hero: {
     eyebrow: 'Multi-project Git worktree workspaces',
@@ -40,7 +40,7 @@ export const en = {
     ledeAfter:
       ', with the same branch checked out in every project. Pick the projects, pick each base branch, and get back to the code.',
     watch: 'Watch the commands',
-    meta: ['Rust binary', 'No daemon', 'One JSON registry', 'AI branch names', '--json everywhere'],
+    meta: ['Rust binary', 'Interactive TUI', 'No daemon', 'One JSON registry', 'AI branch names', '--json everywhere'],
     chrome: 'grazing — create · ~/Code/apps',
     workspace: 'workspace',
     worktrees: 'worktrees',

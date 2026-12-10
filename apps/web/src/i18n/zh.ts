@@ -4,7 +4,7 @@ export const zh: Dictionary = {
   meta: {
     title: 'grazing — 一个分支，覆盖所有 Git 项目',
     description:
-      'grazing 把一个包含多个 Git 仓库的目录变成一个工作区，每个项目都检出同一个分支。查看状态、跨仓 diff、并行执行命令、把每个分支同步到基础分支；AI 分支命名，一个 JSON 注册表，无需守护进程。'
+      'grazing 把一个包含多个 Git 仓库的目录变成一个工作区，每个项目都检出同一个分支。查看状态、跨仓 diff、并行执行命令、把每个分支同步到基础分支；AI 分支命名，一个 JSON 注册表，无需守护进程。直接运行 grazing 即可打开交互式 TUI 面板。'
   },
   common: {
     skip: '跳到正文',
@@ -31,7 +31,7 @@ export const zh: Dictionary = {
     details: '细节',
     agents: '智能体',
     quickstart: '快速开始',
-    version: 'v0.2.0'
+    version: 'v0.3.0'
   },
   hero: {
     eyebrow: '多项目 Git Worktree 工作区',
@@ -41,7 +41,7 @@ export const zh: Dictionary = {
     ledeStrong: '工作区',
     ledeAfter: '，每个项目都检出同一个分支。选好项目，为每个项目选好基础分支，然后回到代码。',
     watch: '观看命令演示',
-    meta: ['Rust 单文件二进制', '无守护进程', '一个 JSON 注册表', 'AI 分支名', '所有命令支持 --json'],
+    meta: ['Rust 单文件二进制', '交互式 TUI', '无守护进程', '一个 JSON 注册表', 'AI 分支名', '所有命令支持 --json'],
     chrome: 'grazing — create · ~/Code/apps',
     workspace: '工作区',
     worktrees: '个工作树',
