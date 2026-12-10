@@ -3,10 +3,10 @@ import { useInView } from '../hooks/useInView';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useI18n } from '../i18n';
 import { countTo, q, qa, Run, sleep, typeText } from '../lib/anim';
+import { INSTALL_COMMAND } from '../lib/install';
 import { ArrowRight, GitHubIcon } from './Icons';
 import { InstallBar } from './InstallBar';
 
-const install = 'cargo install --git https://github.com/UoMaster/grazing --locked';
 const command =
   'grazing create checkout --dir ~/Code/apps \\\n  --project api --project web --project db \\\n  --base web=dev';
 
@@ -110,7 +110,7 @@ export function Hero() {
               {t.hero.ledeAfter}
             </p>
             <div className="hero-install">
-              <InstallBar command={install} />
+              <InstallBar command={INSTALL_COMMAND} />
             </div>
             <div className="hero-actions">
               <a className="btn btn-accent cut" href="#commands">

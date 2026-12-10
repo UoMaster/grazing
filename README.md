@@ -39,6 +39,18 @@ separate and is only created by `grazing model login`.
 
 ## Install
 
+macOS and Linux, without a Rust toolchain:
+
+```bash
+curl -fsSL https://uomaster.github.io/grazing/install.sh | sh
+```
+
+The installer downloads the latest release from GitHub, verifies its SHA-256 checksum, and
+puts `grazing` in `~/.local/bin`. Set `GRAZING_INSTALL_DIR` to install somewhere else. When
+`~/.local/bin` is not on your `PATH`, the installer prints the line to add.
+
+From source:
+
 ```bash
 cargo install --path crates/grazing --locked
 ```
@@ -409,10 +421,10 @@ cargo install --path crates/grazing --locked
 
 ## Distribution
 
+- [GitHub Releases](https://github.com/UoMaster/grazing/releases) with a curl installer for
+  macOS arm64/x86_64 and Linux arm64/x86_64
 - `cargo install grazing` once the crate is published to crates.io
 - Homebrew via a tap: `brew install <you>/tap/grazing`
-- GitHub Releases with a shell installer, automated with
-  [`cargo-dist`](https://opensource.axo.dev/cargo-dist/)
 
 ## License
 

@@ -36,6 +36,8 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Installer syntax
+        run: sh -n install.sh
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy

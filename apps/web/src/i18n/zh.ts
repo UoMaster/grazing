@@ -301,7 +301,7 @@ export const zh: Dictionary = {
         command: 'grazing projects --dirty'
       }
     ],
-    requires: '需要 Git 和 Rust。',
+    requires: '需要 Git 和终端，支持 macOS 与 Linux。',
     installWith: '安装：',
     readme: '阅读 README'
   },

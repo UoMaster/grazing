@@ -304,7 +304,7 @@ export const en = {
         command: 'grazing projects --dirty'
       }
     ],
-    requires: 'Requires Git and Rust.',
+    requires: 'Requires Git and a terminal. macOS or Linux.',
     installWith: 'Install with',
     readme: 'Read the README'
   },

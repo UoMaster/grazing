@@ -1,9 +1,8 @@
 import { useInView } from '../hooks/useInView';
 import { useI18n } from '../i18n';
+import { INSTALL_COMMAND } from '../lib/install';
 import { ArrowRight, GitHubIcon } from './Icons';
 import { InstallBar } from './InstallBar';
-
-const install = 'cargo install --git https://github.com/UoMaster/grazing --locked';
 
 function Ripples() {
   return (
@@ -38,7 +37,7 @@ export function End() {
           </h2>
           <p className="reveal">{copy.body}</p>
           <div className="reveal">
-            <InstallBar command={install} />
+            <InstallBar command={INSTALL_COMMAND} />
           </div>
           <div className="end-actions reveal">
             <a className="btn btn-accent cut" href="https://github.com/UoMaster/grazing" target="_blank" rel="noreferrer">

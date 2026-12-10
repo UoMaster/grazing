@@ -1,6 +1,7 @@
 import { type CSSProperties } from 'react';
 import { useInView } from '../hooks/useInView';
 import { useI18n } from '../i18n';
+import { INSTALL_COMMAND } from '../lib/install';
 import { ArrowUpRight } from './Icons';
 import { InstallBar } from './InstallBar';
 
@@ -37,7 +38,7 @@ export function Quickstart() {
           <span>{copy.requires}</span>
           <span>
             {copy.installWith}{' '}
-            <code>cargo install --git https://github.com/UoMaster/grazing --locked</code>
+            <code>{INSTALL_COMMAND}</code>
           </span>
           <a href="https://github.com/UoMaster/grazing#readme" target="_blank" rel="noreferrer">
             {copy.readme} <ArrowUpRight />
