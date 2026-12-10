@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 description = "Multi-project Git worktree workspaces"
 readme = "README.md"
+license = "MIT"
 keywords = ["cli", "git", "worktree"]
 categories = ["command-line-utilities", "development-tools"]
 
