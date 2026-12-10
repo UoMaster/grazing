@@ -3,7 +3,8 @@
 Multi-project Git worktree workspaces.
 
 `grazing` looks at a directory that contains several Git projects, lets you pick the ones you
-want, and creates a workspace under `~/.grazing/workspace/<projects-dir>/<name>`. Every selected
+want, and creates a workspace under `~/.grazing/workspace/<projects-dir>/<name>`. The branch
+name can be typed directly or generated from a short description with DeepSeek. Every selected
 project gets a new branch named `<name>`, based on the branch you choose for that project,
 checked out in its own worktree inside the workspace. An `AGENTS.md` (or `agents.md`) in the
 parent directory is copied to the workspace root. Later, `grazing add` puts more projects into
@@ -31,9 +32,10 @@ can use the same workspace name without colliding. Older workspaces stored direc
 `~/.grazing/workspace` are still listed.
 
 All metadata lives in `~/.grazing/workspace.json`: workspace IDs, source directories, branches,
-and the base branch of every project. There is no setup command; any command creates the
+and the base branch of every project. There is no setup command; workspace commands create the
 registry when it is missing. If the registry is lost, it is rebuilt from the workspace
-directories (base branches cannot be recovered).
+directories (base branches cannot be recovered). The model config is separate and is only
+created by `grazing model login`.
 
 ## Install
 
@@ -64,6 +66,44 @@ web      dev     2 changes
 Directories that are not Git projects are not listed. Repositories without commits are shown
 with the status `no commits`.
 
+### model
+
+Connect a model for AI branch names. DeepSeek is built in.
+
+```bash
+grazing model login
+grazing model status
+grazing model logout
+```
+
+`model login` asks for the provider, the API key, and the model. The key is verified with
+DeepSeek, the available models are read from the API, and the result is written to
+`~/.grazing/model.config.json` with mode `0600` on Unix. The default choice is
+`deepseek-flash`, the fast non-thinking model used for branch names.
+
+Non-interactive:
+
+```bash
+grazing model login --api-key "$DEEPSEEK_API_KEY" --model deepseek-flash
+grazing model login --api-key "$DEEPSEEK_API_KEY" --model deepseek-v4-pro \
+  --base-url https://api.deepseek.com
+grazing model status --json
+grazing model logout --json
+```
+
+`DEEPSEEK_API_KEY` is used when `--api-key` is omitted, and `DEEPSEEK_BASE_URL` is used when
+`--base-url` is omitted. Use `--base-url` for a DeepSeek proxy or gateway that exposes both
+`/models` and `/chat/completions`.
+
+The key is stored in plain text in `~/.grazing/model.config.json`; the file is private to your
+user, but it is still a secret. `model status` only shows a masked key. `model logout` removes
+the provider and deletes the file when no providers remain. A custom `--base-url` receives your
+API key; only use endpoints you trust.
+
+Branch generation always sends `thinking: {"type": "disabled"}` so naming stays fast. It sends
+the work description, project names, and existing branch names of the selected projects to the
+configured endpoint.
+
 ### create
 
 Create a workspace with one worktree per selected project.
@@ -71,12 +111,20 @@ Create a workspace with one worktree per selected project.
 Interactive:
 
 ```bash
-grazing create uo-work-tree --dir ~/Code/apps
+grazing create --dir ~/Code/apps
 ```
 
-`grazing` asks which projects to include, then asks for the base branch of each project with
-fuzzy search. The base branch list shows five branches at a time and scrolls with the arrow
-keys; the footer shows how many branches are above and below the visible window.
+`grazing` asks which projects to include, then asks what the branch does. Describe the work in
+any language and press Enter. DeepSeek returns three branch names. Use the arrow keys or `1`-`3`
+to choose one, Enter to confirm, `r` to regenerate, and `Tab` to type a name yourself. `Tab` in
+manual mode returns to the previous step. If no model is configured, the prompt starts in
+manual mode.
+
+A name can also be supplied up front:
+
+```bash
+grazing create uo-work-tree --dir ~/Code/apps
+```
 
 Fully non-interactive:
 
@@ -86,6 +134,21 @@ grazing create uo-work-tree --dir ~/Code/apps \
   --base api=main --base web=origin/release
 ```
 
+Or let the model pick a name:
+
+```bash
+grazing create --describe "add passkey login" --pick 2 --dir ~/Code/apps \
+  --project api --project web --base api=main --base web=main --yes
+```
+
+`--pick` is 1-based and defaults to 1 in a non-interactive run. `--describe` and a positional
+name cannot be combined. Suggestions are normalized into valid branch names and names that
+already exist in the selected projects are filtered out.
+
+After the name, `grazing` asks for the base branch of each project with fuzzy search when
+`--base` is not given. The base branch list shows five branches at a time and scrolls with the
+arrow keys; the footer shows how many branches are above and below the visible window.
+
 When `--base` is omitted in a non-interactive run, each project's current branch is used.
 Every project's new branch is named after the workspace, and `AGENTS.md` from the parent
 directory is copied into the workspace root. The workspace name is also used as a directory
@@ -93,6 +156,8 @@ name, so it cannot contain path separators.
 
 | Option | Description |
 | --- | --- |
+| `--describe <TEXT>` | Describe the work and generate three branch names with the configured model. |
+| `--pick <N>` | Use suggestion N (1-3) without prompting. Requires `--describe`. |
 | `--dir <DIR>` | Directory that contains the projects. Defaults to `.`. |
 | `-p, --project <NAME>` | Project to include. Repeat for several projects. |
 | `-b, --base [PROJECT=]BRANCH` | Base branch for all projects, or `PROJECT=BRANCH` for one project. Repeatable. |
@@ -282,8 +347,8 @@ can be added without restructuring the workspace.
 ## Website
 
 The official site lives in `apps/web` and is built with React, TypeScript, and Vite. It has an
-English and a Chinese view, a light and a dark ground, and a scripted animation for every
-command.
+English and a Chinese view, a light and a dark ground, a scripted animation for the main
+workspace commands, and an AI branch naming section with a `model login` demo.
 
 ```bash
 cd apps/web
@@ -302,6 +367,18 @@ cargo run -p grazing -- --help
 cargo build
 cargo test
 ```
+
+For local DeepSeek testing, copy the environment template and fill in the key:
+
+```bash
+cp .env.example .env
+set -a
+source .env
+set +a
+cargo run -p grazing -- model login
+```
+
+`.env` is ignored by git.
 
 Link the debug binary into `~/.cargo/bin` once:
 

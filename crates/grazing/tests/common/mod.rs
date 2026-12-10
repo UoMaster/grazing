@@ -2,8 +2,13 @@
 
 use serde_json::Value;
 use std::fs;
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
+use std::time::Duration;
 use tempfile::TempDir;
 
 pub struct Fixture {
@@ -109,7 +114,9 @@ pub fn grazing(home: &Path) -> Command {
         .env("GIT_AUTHOR_NAME", "Test Author")
         .env("GIT_AUTHOR_EMAIL", "author@example.com")
         .env("GIT_COMMITTER_NAME", "Test Author")
-        .env("GIT_COMMITTER_EMAIL", "author@example.com");
+        .env("GIT_COMMITTER_EMAIL", "author@example.com")
+        .env_remove("DEEPSEEK_API_KEY")
+        .env_remove("DEEPSEEK_BASE_URL");
     command
 }
 
@@ -168,4 +175,115 @@ pub fn registry_record<'a>(registry: &'a Value, name: &str) -> &'a Value {
         .iter()
         .find(|record| record["name"] == name)
         .unwrap()
+}
+
+pub fn write_model_config(home: &Path, base_url: &str, model: &str) {
+    let dir = home.join(".grazing");
+    fs::create_dir_all(&dir).unwrap();
+    let config = serde_json::json!({
+        "version": 1,
+        "active": "deepseek",
+        "providers": [
+            {
+                "id": "deepseek",
+                "api_key": "sk-test-1234567890",
+                "model": model,
+                "base_url": base_url
+            }
+        ]
+    });
+    fs::write(
+        dir.join("model.config.json"),
+        serde_json::to_string_pretty(&config).unwrap(),
+    )
+    .unwrap();
+}
+
+pub struct MockServer {
+    url: String,
+    requests: Arc<Mutex<Vec<String>>>,
+    handle: Option<JoinHandle<()>>,
+}
+
+impl MockServer {
+    pub fn start(body: &str) -> Self {
+        Self::start_status(200, body)
+    }
+
+    pub fn start_status(status: u16, body: &str) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let stored = Arc::clone(&requests);
+        let body = body.to_string();
+        let handle = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let request = read_request(&mut stream);
+            stored.lock().unwrap().push(request);
+            let reason = if status == 200 { "OK" } else { "Error" };
+            let response = format!(
+                "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                body.len(),
+                body
+            );
+            stream.write_all(response.as_bytes()).unwrap();
+        });
+        MockServer {
+            url: format!("http://127.0.0.1:{port}"),
+            requests,
+            handle: Some(handle),
+        }
+    }
+
+    pub fn url(&self) -> &str {
+        &self.url
+    }
+
+    pub fn requests(&self) -> Vec<String> {
+        self.requests.lock().unwrap().clone()
+    }
+
+    pub fn finish(&mut self) {
+        if let Some(handle) = self.handle.take() {
+            handle.join().unwrap();
+        }
+    }
+}
+
+fn read_request(stream: &mut TcpStream) -> String {
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    let mut data = Vec::new();
+    let mut buf = [0u8; 8192];
+    loop {
+        if request_complete(&data) {
+            break;
+        }
+        let count = stream.read(&mut buf).unwrap();
+        if count == 0 {
+            break;
+        }
+        data.extend_from_slice(&buf[..count]);
+    }
+    String::from_utf8_lossy(&data).to_string()
+}
+
+fn request_complete(data: &[u8]) -> bool {
+    let Some(index) = data.windows(4).position(|window| window == b"\r\n\r\n") else {
+        return false;
+    };
+    let head = String::from_utf8_lossy(&data[..index]);
+    let length = head
+        .lines()
+        .find_map(|line| {
+            let (name, value) = line.split_once(':')?;
+            if name.eq_ignore_ascii_case("content-length") {
+                value.trim().parse::<usize>().ok()
+            } else {
+                None
+            }
+        })
+        .unwrap_or(0);
+    data.len() >= index + 4 + length
 }

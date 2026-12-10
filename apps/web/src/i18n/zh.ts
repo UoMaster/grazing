@@ -4,7 +4,7 @@ export const zh: Dictionary = {
   meta: {
     title: 'grazing — 一个分支，覆盖所有 Git 项目',
     description:
-      'grazing 把一个包含多个 Git 仓库的目录变成一个工作区，每个项目都检出同一个分支。一条命令，一个注册表，无需守护进程。'
+      'grazing 把一个包含多个 Git 仓库的目录变成一个工作区，每个项目都检出同一个分支。描述要做的事，让 DeepSeek 帮你命名分支。一条命令，一个注册表，无需守护进程。'
   },
   common: {
     skip: '跳到正文',
@@ -26,6 +26,7 @@ export const zh: Dictionary = {
   },
   nav: {
     commands: '命令',
+    naming: 'AI 命名',
     details: '细节',
     agents: '智能体',
     quickstart: '快速开始',
@@ -39,7 +40,7 @@ export const zh: Dictionary = {
     ledeStrong: '工作区',
     ledeAfter: '，每个项目都检出同一个分支。选好项目，为每个项目选好基础分支，然后回到代码。',
     watch: '观看命令演示',
-    meta: ['Rust 单文件二进制', '无守护进程', '一个 JSON 注册表', '所有命令支持 --json'],
+    meta: ['Rust 单文件二进制', '无守护进程', '一个 JSON 注册表', 'AI 分支名', '所有命令支持 --json'],
     chrome: 'grazing — create · ~/Code/apps',
     workspace: '工作区',
     worktrees: '个工作树',
@@ -72,13 +73,38 @@ export const zh: Dictionary = {
   },
   commands: {
     label: '02 — 命令',
-    title: '七条命令。',
+    title: '八条命令。',
     titleAccent: '一个心智模型。',
     bodyBefore: '每条命令都是纯参数 CLI，支持 ',
     bodyCode: '--json',
     bodyAfter: ' 模式，所以同一套流程既适合你，也适合脚本和智能体。选一条命令，看它如何工作。',
     tablist: 'grazing 命令',
     auto: '自动'
+  },
+  naming: {
+    label: '03 — AI 分支命名',
+    title1: '描述要做的事。',
+    titleAccent: '挑一个分支名。',
+    body:
+      'grazing 会先问这个分支要做什么，再让 DeepSeek 生成三个合法分支名。你可以直接选择、重新生成，或按 Tab 自己输入。模型只需配置一次；生成时关闭思考模式，让名字更快返回。',
+    defaultTag: '默认',
+    defaultBody: '用中文描述要做的事，从三个名字里挑一个。',
+    tabTag: 'Tab',
+    tabBody: '已经想好名字？切到手写模式直接输入。',
+    scriptTag: '脚本',
+    scriptBody: '没人守着终端时，用 --describe "..." --pick 2。',
+    setupLabel: '一次性配置',
+    setupPath: '~/.grazing/model.config.json',
+    setupNote: '0600 · key 只保存在本机',
+    terminalTitle: 'grazing — 分支命名',
+    descPrompt: '这个分支要做什么？',
+    descValue: '新增 Passkey 登录',
+    loading: '正在让 deepseek-flash 生成 3 个分支名...',
+    selected: '已选择',
+    successLabel: '分支名',
+    success: 'add-passkey-auth',
+    foot: '↑↓ 选择 · enter 确认 · tab 手写 · r 重新生成',
+    thinking: '思考模式已关闭'
   },
   scenes: {
     doctor: {
@@ -103,6 +129,23 @@ export const zh: Dictionary = {
       copied: '已复制',
       from: '基于',
       foot: '3 个工作树 · 1 个分支 · 注册表已更新'
+    },
+    model: {
+      short: '连接一次 DeepSeek，之后描述工作就能得到分支名。',
+      caption:
+        'model login 会校验 key、读取可用的 DeepSeek 模型，并把选择保存到 ~/.grazing/model.config.json。生成分支名时会关闭思考模式。',
+      provider: '提供方',
+      key: 'API key',
+      model: '模型',
+      config: '配置',
+      secured: '0600',
+      ready: '已登录',
+      thinking: '思考模式已关闭',
+      fast: '快，推荐',
+      deepseek: 'DeepSeek',
+      flash: 'deepseek-flash',
+      keyMask: '••••••••••••••••',
+      note: 'key 只保存在本机'
     },
     add: {
       short: '把另一个项目加入现有工作区。',
@@ -184,7 +227,7 @@ export const zh: Dictionary = {
     }
   },
   features: {
-    label: '03 — 细节',
+    label: '04 — 细节',
     title: '表面很小。',
     titleAccent: '锋利边缘都处理好了。',
     body:
@@ -214,7 +257,7 @@ export const zh: Dictionary = {
     agentsTesting: '测试中'
   },
   agents: {
-    label: '04 — 为智能体而做',
+    label: '05 — 为智能体而做',
     title1: '两个智能体。',
     title2: '同一批仓库。',
     titleAccent: '零冲突。',
@@ -232,11 +275,11 @@ export const zh: Dictionary = {
     clean: '干净'
   },
   quickstart: {
-    label: '05 — 快速开始',
+    label: '06 — 快速开始',
     title: '从零到一个工作区，',
     titleAccent: '只需要一条命令。',
     body:
-      '没有初始化命令，没有要写的配置文件。注册表在首次使用时出现，每条命令都可以在没有终端提示的情况下运行。',
+      '没有初始化命令，没有要手写的配置文件。注册表在首次使用时出现，每条命令都可以在没有终端提示的情况下运行。AI 分支名是可选的：运行一次 grazing model login 连接 DeepSeek。',
     steps: [
       {
         title: '先看看。',
@@ -245,7 +288,7 @@ export const zh: Dictionary = {
       },
       {
         title: '创建工作区。',
-        body: '一个分支覆盖所有选中的项目，每个项目基于自己的基础分支。',
+        body: '一个分支覆盖所有选中的项目，每个项目基于自己的基础分支。也可以描述要做的事，让 DeepSeek 来命名。',
         command: 'grazing create checkout --dir ~/Code/apps --project api --project web --base web=dev'
       },
       {
@@ -259,14 +302,14 @@ export const zh: Dictionary = {
     readme: '阅读 README'
   },
   end: {
-    label: '06 — 安装',
+    label: '07 — 安装',
     title1: '给每个任务',
     titleAccent: '一片自己的牧场。',
     body:
-      '一个分支贯穿整个技术栈。一条命令完成设置。一个注册表随时找到它。没有守护进程，没有数据库，没有额外状态需要同步。',
+      '一个分支贯穿整个技术栈。一条命令完成设置。描述要做的事，或者自己输入名字。没有守护进程，没有数据库，没有额外状态需要同步。',
     star: '在 GitHub 上加星',
     commands: '查看命令',
-    meta: 'Rust 二进制 · macOS 与 Linux · 一个 JSON 注册表 · 所有命令支持 --json'
+    meta: 'Rust 二进制 · macOS 与 Linux · 一个 JSON 注册表 · AI 分支名 · 所有命令支持 --json'
   },
   footer: {
     registry: '一个注册表',

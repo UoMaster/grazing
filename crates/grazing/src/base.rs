@@ -46,17 +46,22 @@ pub fn parse_bases(values: &[String]) -> Result<BaseArgs> {
     Ok(parsed)
 }
 
-pub fn resolve_bases(
-    projects: &[Project],
-    bases: &BaseArgs,
-    reserved_branch: &str,
-    theme: &ColorfulTheme,
-) -> Result<HashMap<String, String>> {
-    let interactive = util::is_interactive();
+pub fn load_branches(projects: &[Project]) -> Result<HashMap<String, Vec<String>>> {
     let mut branch_lists = HashMap::new();
     for project in projects {
         branch_lists.insert(project.name.clone(), git::branches(&project.path)?);
     }
+    Ok(branch_lists)
+}
+
+pub fn resolve_bases(
+    projects: &[Project],
+    bases: &BaseArgs,
+    reserved_branch: &str,
+    branch_lists: &HashMap<String, Vec<String>>,
+    theme: &ColorfulTheme,
+) -> Result<HashMap<String, String>> {
+    let interactive = util::is_interactive();
 
     let conflicts: Vec<&str> = projects
         .iter()

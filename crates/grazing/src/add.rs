@@ -94,7 +94,8 @@ pub fn run(args: AddArgs, registry: &mut Registry) -> Result<()> {
         }
     }
 
-    let bases = base::resolve_bases(&selected, &base_args, &info.branch, &theme)?;
+    let branch_lists = base::load_branches(&selected)?;
+    let bases = base::resolve_bases(&selected, &base_args, &info.branch, &branch_lists, &theme)?;
     let entries: Vec<Spec> = selected
         .iter()
         .map(|project| Spec {

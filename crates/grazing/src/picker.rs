@@ -192,7 +192,7 @@ fn render_prompt(
     let budget = width
         .saturating_sub(measure_text_width(&prefix_plain) + 1)
         .max(1);
-    let (shown, cursor) = filter_window(filter, cursor, budget);
+    let (shown, cursor) = text_window(filter, cursor, budget);
     let mut chars = shown.chars();
     let mut head = String::new();
     for _ in 0..cursor {
@@ -345,7 +345,7 @@ fn footer_text(total: usize, offset: usize, page: usize) -> String {
     parts.join(" · ")
 }
 
-fn filter_window(filter: &str, cursor: usize, width: usize) -> (String, usize) {
+pub fn text_window(filter: &str, cursor: usize, width: usize) -> (String, usize) {
     let chars: Vec<char> = filter.chars().collect();
     if measure_text_width(filter) <= width {
         return (filter.to_string(), cursor);
@@ -399,7 +399,7 @@ fn filter_window(filter: &str, cursor: usize, width: usize) -> (String, usize) {
     )
 }
 
-fn byte_index(value: &str, position: usize) -> usize {
+pub fn byte_index(value: &str, position: usize) -> usize {
     value
         .char_indices()
         .nth(position)
@@ -409,7 +409,7 @@ fn byte_index(value: &str, position: usize) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use super::{candidates, filter_window, footer_text, visible_offset};
+    use super::{candidates, footer_text, text_window, visible_offset};
     use fuzzy_matcher::skim::SkimMatcherV2;
 
     #[test]
@@ -441,11 +441,11 @@ mod tests {
     }
 
     #[test]
-    fn filter_window_keeps_the_cursor_visible() {
-        assert_eq!(filter_window("feature", 7, 20), ("feature".to_string(), 7));
-        assert_eq!(filter_window("abcdefghij", 10, 4), ("ghij".to_string(), 4));
-        assert_eq!(filter_window("abcdefghij", 5, 4), ("defg".to_string(), 2));
-        assert_eq!(filter_window("分支分支分支", 6, 5), ("分支".to_string(), 2));
+    fn text_window_keeps_the_cursor_visible() {
+        assert_eq!(text_window("feature", 7, 20), ("feature".to_string(), 7));
+        assert_eq!(text_window("abcdefghij", 10, 4), ("ghij".to_string(), 4));
+        assert_eq!(text_window("abcdefghij", 5, 4), ("defg".to_string(), 2));
+        assert_eq!(text_window("分支分支分支", 6, 5), ("分支".to_string(), 2));
     }
 
     #[test]

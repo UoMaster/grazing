@@ -121,7 +121,7 @@ export function Commands() {
               </span>
               <div className="cmd-stage-tools">
                 <span className="cmd-counter">
-                  {scene.index} / 07
+                  {scene.index} / {String(count).padStart(2, '0')}
                 </span>
                 <button type="button" className="icon-btn" aria-label={t.common.previous} onClick={() => select(active - 1)}>
                   <ChevronLeft />

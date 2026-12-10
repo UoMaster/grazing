@@ -30,5 +30,5 @@
   <text x="834" y="396" fill="#dfe6d3" font-family="Menlo, monospace" font-size="13">AGENTS.md copied</text>
   <rect x="812" y="428" width="86" height="24" fill="#b9f45c"/>
   <text x="822" y="445" fill="#0a0d06" font-family="Menlo, monospace" font-size="12" font-weight="700">checkout</text>
-  <text x="62" y="590" fill="#737b6d" font-family="Menlo, monospace" font-size="16" letter-spacing="1">one registry · no daemon · every command supports --json</text>
+  <text x="62" y="590" fill="#737b6d" font-family="Menlo, monospace" font-size="15" letter-spacing="1">one registry · no daemon · AI branch names · every command supports --json</text>
 </svg>

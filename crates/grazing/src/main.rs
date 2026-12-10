@@ -1,9 +1,13 @@
 mod add;
 mod base;
+mod branch;
 mod create;
+mod deepseek;
 mod details;
 mod doctor;
 mod git;
+mod model;
+mod name;
 mod picker;
 mod project;
 mod projects;
@@ -26,7 +30,7 @@ use std::process::ExitCode;
     version,
     about = "Multi-project Git worktree workspaces",
     propagate_version = true,
-    after_help = "Examples:\n  grazing doctor\n  grazing doctor --json\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing add --workspace apps/uo-work-tree --project B --base dev\n  grazing remove --workspace apps/uo-work-tree --project B --yes\n  grazing projects api\n  grazing ws\n  grazing ws show apps/uo-work-tree\n  grazing ws rm apps/uo-work-tree --yes\n  grazing ws ls --json"
+    after_help = "Examples:\n  grazing doctor\n  grazing doctor --json\n  grazing model login\n  grazing create --describe \"add passkey login\" --project web --project api\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing add --workspace apps/uo-work-tree --project B --base dev\n  grazing remove --workspace apps/uo-work-tree --project B --yes\n  grazing projects api\n  grazing ws\n  grazing ws show apps/uo-work-tree\n  grazing ws rm apps/uo-work-tree --yes\n  grazing ws ls --json"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -39,6 +43,8 @@ enum Command {
     Doctor(doctor::DoctorArgs),
     #[command(about = "Create a workspace with worktrees of selected projects")]
     Create(create::CreateArgs),
+    #[command(about = "Configure the model used for AI branch names")]
+    Model(model::ModelArgs),
     #[command(about = "Add projects to an existing workspace")]
     Add(add::AddArgs),
     #[command(about = "Remove a project from a workspace")]
@@ -70,15 +76,23 @@ fn main() -> ExitCode {
             }
         },
     };
-    let result = registry::ensure().and_then(|mut registry| match cli.command {
-        Command::Doctor(args) => doctor::run(args),
-        Command::Create(args) => create::run(args, &mut registry),
-        Command::Add(args) => add::run(args, &mut registry),
-        Command::Remove(args) => remove::project(args, &mut registry),
-        Command::Projects(args) => projects::run(args, &mut registry),
-        Command::Ws(args) => ws::run(args, &mut registry),
-    });
+    let result = match cli.command {
+        Command::Model(args) => model::run(args),
+        Command::Doctor(args) => with_registry(|_| doctor::run(args)),
+        Command::Create(args) => with_registry(|registry| create::run(args, registry)),
+        Command::Add(args) => with_registry(|registry| add::run(args, registry)),
+        Command::Remove(args) => with_registry(|registry| remove::project(args, registry)),
+        Command::Projects(args) => with_registry(|registry| projects::run(args, registry)),
+        Command::Ws(args) => with_registry(|registry| ws::run(args, registry)),
+    };
     finish(result)
+}
+
+fn with_registry(
+    action: impl FnOnce(&mut registry::Registry) -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
+    let mut registry = registry::ensure()?;
+    action(&mut registry)
 }
 
 fn clap_title(kind: ErrorKind) -> &'static str {

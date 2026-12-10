@@ -1,7 +1,7 @@
 import { useI18n } from '../i18n';
 import { BranchIcon, FileIcon, PowerIcon, TerminalIcon } from './Icons';
 
-const values = ['1', '7', '1', '0'];
+const values = ['1', '8', '1', '0'];
 const icons = [BranchIcon, TerminalIcon, FileIcon, PowerIcon];
 
 export function Stats() {

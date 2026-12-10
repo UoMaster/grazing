@@ -109,8 +109,57 @@ fn classify(summary: &str, detail: &str, lower: &str) -> Report {
     if lower.contains("no workspaces found") {
         return Report::new("No workspaces yet").hint("Create one with `grazing create <name>`.");
     }
-    if lower.contains("base branch selection cancelled") {
+    if lower.contains("selection cancelled") {
         return Report::new("Cancelled").line("No changes were made.");
+    }
+    if lower.contains("no model configured") {
+        return Report::new("Model not configured")
+            .line(summary)
+            .hint("Run `grazing model login` to connect DeepSeek.");
+    }
+    if lower.contains("rejected the api key") {
+        return Report::new("Model authentication failed")
+            .line(summary)
+            .hint("Check the API key and run `grazing model login` again.");
+    }
+    if lower.contains("missing deepseek api key") {
+        return Report::new("API key required")
+            .line(summary)
+            .hint("Pass `--api-key` or set `DEEPSEEK_API_KEY`.");
+    }
+    if lower.contains("base url must start") {
+        return Report::new("Invalid base URL")
+            .line(summary)
+            .hint("Use an http:// or https:// URL.");
+    }
+    if lower.contains("model") && lower.contains("is not available") {
+        return Report::new("Model not available")
+            .line(summary)
+            .hint("Run `grazing model login` to choose an available model.");
+    }
+    if lower.contains("rate limit") {
+        return Report::new("Model rate limit")
+            .line(summary)
+            .hint("Wait a moment and try again.");
+    }
+    if lower.contains("insufficient balance") {
+        return Report::new("Model balance")
+            .line(summary)
+            .hint("Top up the DeepSeek account and try again.");
+    }
+    if lower.contains("cannot reach deepseek") || lower.contains("did not answer in time") {
+        return Report::new("Cannot reach DeepSeek")
+            .line(summary)
+            .hint("Check your network or proxy and try again.");
+    }
+    if lower.contains("is unavailable") && lower.contains("deepseek") {
+        return Report::new("DeepSeek is unavailable")
+            .line(summary)
+            .hint("Try again shortly.");
+    }
+    if lower.contains("deepseek rejected the request") || lower.contains("deepseek request failed")
+    {
+        return Report::new("Model request failed").line(detail);
     }
     if lower.contains("refusing to delete without --yes") {
         return Report::new("Confirmation required")
@@ -136,7 +185,7 @@ fn classify(summary: &str, detail: &str, lower: &str) -> Report {
     if lower.contains("missing workspace name") {
         return Report::new("Workspace name required")
             .line("Pass a name for the new workspace.")
-            .hint("Run `grazing create <name> --dir <projects-dir>`.");
+            .hint("Run `grazing create <name>` or `grazing create --describe \"...\"`.");
     }
     if summary.starts_with("missing workspace") || summary.starts_with("missing --workspace") {
         return Report::new("Workspace required")
@@ -193,10 +242,20 @@ fn classify(summary: &str, detail: &str, lower: &str) -> Report {
             .line(summary)
             .hint("Choose another workspace name.");
     }
+    if lower.contains("--pick") && lower.contains("--describe") {
+        return Report::new("Invalid arguments")
+            .line(summary)
+            .hint("Use `--pick` together with `--describe`.");
+    }
     if lower.contains("--base") || lower.contains("base branch") {
         return Report::new("Base branch problem")
             .line(detail)
             .hint("Check `--base [PROJECT=]BRANCH`.");
+    }
+    if lower.contains("cannot prompt for a branch name") {
+        return Report::new("Interactive selection unavailable")
+            .line(summary)
+            .hint("Pass a branch name or use `--describe --pick`.");
     }
     if lower.contains("interactive branch selector") {
         return Report::new("Interactive selection unavailable")

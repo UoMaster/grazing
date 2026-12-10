@@ -5,6 +5,7 @@ import { End } from './components/End';
 import { Features } from './components/Features';
 import { Footer } from './components/Footer';
 import { Hero } from './components/Hero';
+import { Naming } from './components/Naming';
 import { Nav } from './components/Nav';
 import { Problem } from './components/Problem';
 import { Quickstart } from './components/Quickstart';
@@ -37,6 +38,7 @@ export default function App() {
         <Stats />
         <Problem />
         <Commands />
+        <Naming />
         <Features />
         <Agents />
         <Quickstart />

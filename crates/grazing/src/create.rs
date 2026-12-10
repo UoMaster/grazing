@@ -1,22 +1,36 @@
 use crate::base;
+use crate::branch;
+use crate::name;
 use crate::project::{self, Project};
 use crate::registry::{self, ProjectRecord, Registry, WorkspaceRecord};
 use crate::util;
 use crate::workspace;
 use crate::worktree::{self, Spec};
 use anyhow::{Context, Result, anyhow, bail};
-use dialoguer::{Confirm, Input, MultiSelect, theme::ColorfulTheme};
+use dialoguer::{Confirm, MultiSelect, theme::ColorfulTheme};
 use serde::Serialize;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 #[derive(Debug, clap::Args)]
 pub struct CreateArgs {
     #[arg(help = "Workspace name, also used as the new branch name in every selected project")]
     pub name: Option<String>,
+    #[arg(
+        long,
+        value_name = "TEXT",
+        conflicts_with = "name",
+        help = "Describe the work and let the model suggest branch names"
+    )]
+    pub describe: Option<String>,
+    #[arg(
+        long,
+        value_name = "N",
+        help = "Use suggestion N without prompting (1-3)"
+    )]
+    pub pick: Option<usize>,
     #[arg(
         long,
         value_name = "DIR",
@@ -63,6 +77,9 @@ struct JsonProject {
 }
 
 pub fn run(args: CreateArgs, registry: &mut Registry) -> Result<()> {
+    if args.pick.is_some() && args.describe.is_none() {
+        bail!("--pick can only be used with --describe");
+    }
     let theme = ColorfulTheme::default();
     let parent = util::ensure_absolute_dir(&args.dir)?;
     let available = project::scan(&parent)?;
@@ -71,13 +88,14 @@ pub fn run(args: CreateArgs, registry: &mut Registry) -> Result<()> {
     }
 
     let selected = select_projects(&available, &args.projects, &theme)?;
-    let name = resolve_name(&args.name, &theme)?;
     let base_args = base::parse_bases(&args.bases)?;
     for project_name in base_args.per_project.keys() {
         if !selected.iter().any(|project| &project.name == project_name) {
             bail!("--base {project_name}=... refers to a project that is not selected");
         }
     }
+    let branch_lists = base::load_branches(&selected)?;
+    let name = resolve_name(&args, &selected, &branch_lists, &theme)?;
     let workspace_root = util::workspace_root()?;
     let group = workspace_group(&parent)?;
     let group_path = workspace_root.join(&group);
@@ -92,7 +110,7 @@ pub fn run(args: CreateArgs, registry: &mut Registry) -> Result<()> {
         bail!("workspace {} already exists", workspace.display());
     }
 
-    let bases = base::resolve_bases(&selected, &base_args, &name, &theme)
+    let bases = base::resolve_bases(&selected, &base_args, &name, &branch_lists, &theme)
         .with_context(|| format!("cannot create workspace {name}"))?;
 
     let agents = if args.skip_agents {
@@ -246,65 +264,51 @@ fn select_projects(
         .collect())
 }
 
-fn resolve_name(value: &Option<String>, theme: &ColorfulTheme) -> Result<String> {
-    let name = match value {
-        Some(name) => name.trim().to_string(),
-        None => {
-            if !util::is_interactive() {
-                bail!("missing workspace name; pass it as the first argument");
-            }
-            let input: String = Input::with_theme(theme)
-                .with_prompt("Workspace name")
-                .validate_with(|input: &String| validate_name_basic(input))
-                .interact_text()?;
-            input.trim().to_string()
-        }
+fn resolve_name(
+    args: &CreateArgs,
+    selected: &[Project],
+    branch_lists: &HashMap<String, Vec<String>>,
+    theme: &ColorfulTheme,
+) -> Result<String> {
+    if let Some(name) = &args.name {
+        let name = name.trim().to_string();
+        branch::validate(&name)?;
+        return Ok(name);
+    }
+    let projects: Vec<String> = selected
+        .iter()
+        .map(|project| project.name.clone())
+        .collect();
+    let mut avoid: Vec<String> = branch_lists.values().flatten().cloned().collect();
+    avoid.extend(selected.iter().filter_map(|project| project.branch.clone()));
+    avoid.extend(
+        [
+            "main",
+            "master",
+            "develop",
+            "development",
+            "dev",
+            "release",
+            "staging",
+            "production",
+            "prod",
+        ]
+        .iter()
+        .map(|name| name.to_string()),
+    );
+    avoid.sort();
+    avoid.dedup();
+    let context = name::Context {
+        projects: &projects,
+        avoid: &avoid,
     };
-    validate_name(&name)?;
-    Ok(name)
-}
-
-fn validate_name_basic(name: &str) -> Result<()> {
-    if name.trim().is_empty() {
-        bail!("workspace name cannot be empty");
+    if let Some(description) = &args.describe {
+        return name::from_description(description, args.pick, &context, theme);
     }
-    if name.trim() != name {
-        bail!("workspace name cannot start or end with whitespace");
+    if !util::is_interactive() {
+        bail!("missing workspace name; pass it as the first argument or use --describe");
     }
-    if name == "." || name == ".." {
-        bail!("workspace name cannot be {name}");
-    }
-    if name.starts_with('-') {
-        bail!("workspace name cannot start with '-'");
-    }
-    if name.contains('/') || name.contains('\\') {
-        bail!("workspace name cannot contain path separators");
-    }
-    if name.chars().any(char::is_control) {
-        bail!("workspace name cannot contain control characters");
-    }
-    if name.contains("@{") {
-        bail!("workspace name cannot contain '@{{'");
-    }
-    if name.ends_with('.') {
-        bail!("workspace name cannot end with '.'");
-    }
-    if name.ends_with(".lock") {
-        bail!("workspace name cannot end with '.lock'");
-    }
-    Ok(())
-}
-
-fn validate_name(name: &str) -> Result<()> {
-    validate_name_basic(name)?;
-    let output = Command::new("git")
-        .args(["check-ref-format", "--branch", name])
-        .output()
-        .context("failed to run git")?;
-    if !output.status.success() {
-        bail!("invalid workspace name {name:?}: not a valid Git branch name");
-    }
-    Ok(())
+    name::interactive(&context, theme)
 }
 
 fn workspace_group(parent: &Path) -> Result<String> {

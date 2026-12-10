@@ -2,7 +2,7 @@ export const en = {
   meta: {
     title: 'grazing — one branch across every Git project',
     description:
-      'grazing turns a directory of Git repositories into one workspace, with the same branch checked out in every project. One command, one registry, no daemon.'
+      'grazing turns a directory of Git repositories into one workspace, with the same branch checked out in every project. Describe the work and let DeepSeek name the branch. One command, one registry, no daemon.'
   },
   common: {
     skip: 'Skip to content',
@@ -24,6 +24,7 @@ export const en = {
   },
   nav: {
     commands: 'Commands',
+    naming: 'AI naming',
     details: 'Details',
     agents: 'Agents',
     quickstart: 'Quickstart',
@@ -38,7 +39,7 @@ export const en = {
     ledeAfter:
       ', with the same branch checked out in every project. Pick the projects, pick each base branch, and get back to the code.',
     watch: 'Watch the commands',
-    meta: ['Rust binary', 'No daemon', 'One JSON registry', '--json everywhere'],
+    meta: ['Rust binary', 'No daemon', 'One JSON registry', 'AI branch names', '--json everywhere'],
     chrome: 'grazing — create · ~/Code/apps',
     workspace: 'workspace',
     worktrees: 'worktrees',
@@ -71,13 +72,38 @@ export const en = {
   },
   commands: {
     label: '02 — The commands',
-    title: 'Seven commands.',
+    title: 'Eight commands.',
     titleAccent: 'One mental model.',
     bodyBefore: 'Every command is a pure-argument CLI with a ',
     bodyCode: '--json',
     bodyAfter: ' mode, so the same workflow works for you, your scripts, and your agents. Pick one and watch it work.',
     tablist: 'grazing commands',
     auto: 'auto'
+  },
+  naming: {
+    label: '03 — AI branch names',
+    title1: 'Describe the work.',
+    titleAccent: 'Pick the name.',
+    body:
+      'grazing asks what the branch is for, then asks DeepSeek for three valid names. Choose one, regenerate, or press Tab and type your own. Configure the model once; thinking is disabled so the names come back fast.',
+    defaultTag: 'default',
+    defaultBody: 'Describe the work in any language. Pick from three names.',
+    tabTag: 'tab',
+    tabBody: 'Already know the name? Switch to manual and type it.',
+    scriptTag: 'scripts',
+    scriptBody: 'Use --describe "..." --pick 2 when no one is at the keyboard.',
+    setupLabel: 'one-time setup',
+    setupPath: '~/.grazing/model.config.json',
+    setupNote: '0600 · key stays on this machine',
+    terminalTitle: 'grazing — branch names',
+    descPrompt: 'What are you working on?',
+    descValue: 'add passkey login',
+    loading: 'asking deepseek-flash for 3 branch names...',
+    selected: 'selected',
+    successLabel: 'Branch name',
+    success: 'add-passkey-auth',
+    foot: '↑↓ select · enter confirm · tab type a name · r regenerate',
+    thinking: 'thinking disabled'
   },
   scenes: {
     doctor: {
@@ -102,6 +128,23 @@ export const en = {
       copied: 'copied',
       from: 'from',
       foot: '3 worktrees · 1 branch · registry updated'
+    },
+    model: {
+      short: 'Connect DeepSeek once, then name branches by describing the work.',
+      caption:
+        'model login verifies the key, reads the available DeepSeek models, and stores the choice in ~/.grazing/model.config.json. Branch generation keeps thinking disabled.',
+      provider: 'provider',
+      key: 'api key',
+      model: 'model',
+      config: 'config',
+      secured: '0600',
+      ready: 'logged in',
+      thinking: 'thinking disabled',
+      fast: 'fast, recommended',
+      deepseek: 'DeepSeek',
+      flash: 'deepseek-flash',
+      keyMask: '••••••••••••••••',
+      note: 'key stays on this machine'
     },
     add: {
       short: 'Bring another project into the workspace.',
@@ -183,7 +226,7 @@ export const en = {
     }
   },
   features: {
-    label: '03 — The details',
+    label: '04 — The details',
     title: 'Small surface.',
     titleAccent: 'Sharp edges handled.',
     body:
@@ -217,7 +260,7 @@ export const en = {
     agentsTesting: 'testing'
   },
   agents: {
-    label: '04 — For agents',
+    label: '05 — For agents',
     title1: 'Two agents.',
     title2: 'Same repos.',
     titleAccent: 'Zero collisions.',
@@ -235,11 +278,11 @@ export const en = {
     clean: 'clean'
   },
   quickstart: {
-    label: '05 — Quickstart',
+    label: '06 — Quickstart',
     title: 'From zero to a workspace',
     titleAccent: 'in one command.',
     body:
-      'No setup command, no configuration file to write. The registry appears on first use, and every command can run without a terminal prompt.',
+      'No setup command, no configuration file to write. The registry appears on first use, and every command can run without a terminal prompt. AI branch names are optional: connect DeepSeek once with grazing model login.',
     steps: [
       {
         title: 'Look around.',
@@ -248,7 +291,7 @@ export const en = {
       },
       {
         title: 'Make the workspace.',
-        body: 'One branch across every selected project, each from its own base branch.',
+        body: 'One branch across every selected project, each from its own base branch. Or describe the work and let DeepSeek name it.',
         command: 'grazing create checkout --dir ~/Code/apps --project api --project web --base web=dev'
       },
       {
@@ -262,14 +305,14 @@ export const en = {
     readme: 'Read the README'
   },
   end: {
-    label: '06 — Install',
+    label: '07 — Install',
     title1: 'Give every task',
     titleAccent: 'its own pasture.',
     body:
-      'One branch across the whole stack. One command to set it up. One registry to find it later. No daemon, no database, no extra state to keep in sync.',
+      'One branch across the whole stack. One command to set it up. Describe the work, or type the name yourself. No daemon, no database, no extra state to keep in sync.',
     star: 'Star on GitHub',
     commands: 'See the commands',
-    meta: 'Rust binary · macOS & Linux · one JSON registry · --json everywhere'
+    meta: 'Rust binary · macOS & Linux · one JSON registry · AI branch names · --json everywhere'
   },
   footer: {
     registry: 'one registry',
