@@ -61,6 +61,7 @@ pub fn make_repo(parent: &Path, name: &str) -> PathBuf {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
+    git(&path, &["symbolic-ref", "HEAD", "refs/heads/main"]);
     commit_file(
         &path,
         "base.txt",
