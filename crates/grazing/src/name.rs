@@ -376,24 +376,28 @@ fn text_input(
 ) -> Result<TextEvent> {
     let mut value = initial.to_string();
     let mut cursor = value.chars().count();
-    let mut previous = 0usize;
+    let mut current = None;
     loop {
-        if previous > 0 {
-            term.clear_last_lines(previous)?;
+        if let Some(column) = current {
+            clear_text_input(term, column)?;
         }
-        previous = render_text_input(term, theme, prompt, &value, cursor, hint)?;
+        let column = render_text_input(term, theme, prompt, &value, cursor, hint)?;
+        current = Some(column);
         term.flush()?;
         match term.read_key()? {
             Key::Enter => {
-                term.clear_last_lines(previous)?;
+                clear_text_input(term, column)?;
+                term.show_cursor()?;
                 return Ok(TextEvent::Submit(value.trim().to_string()));
             }
             Key::Tab => {
-                term.clear_last_lines(previous)?;
+                clear_text_input(term, column)?;
+                term.show_cursor()?;
                 return Ok(TextEvent::Toggle);
             }
             Key::Escape | Key::CtrlC => {
-                term.clear_last_lines(previous)?;
+                clear_text_input(term, column)?;
+                term.show_cursor()?;
                 return Ok(TextEvent::Cancel);
             }
             Key::ArrowLeft if cursor > 0 => cursor -= 1,
@@ -434,27 +438,34 @@ fn render_text_input(
     let prefix = format!("? {prompt} › ");
     let budget = width.saturating_sub(measure_text_width(&prefix) + 1).max(1);
     let (shown, cursor) = picker::text_window(value, cursor, budget);
-    let mut chars = shown.chars();
-    let mut head = String::new();
-    for _ in 0..cursor {
-        if let Some(ch) = chars.next() {
-            head.push(ch);
-        }
-    }
-    let cursor_char = chars.next().unwrap_or(' ');
-    let tail: String = chars.collect();
+    let head: String = shown.chars().take(cursor).collect();
     term.write_line(&format!(
-        "{} {} {} {}{}{}",
+        "{} {} {} {}",
         theme.prompt_prefix,
         theme.prompt_style.apply_to(prompt),
         theme.prompt_suffix,
-        head,
-        theme.fuzzy_cursor_style.apply_to(cursor_char),
-        tail
+        shown
     ))?;
-    let hint = truncate_str(hint, width.saturating_sub(2), "…");
+    let hint = truncate_str(hint, width.saturating_sub(3).max(1), "…");
     term.write_line(&format!("  {}", theme.hint_style.apply_to(hint)))?;
-    Ok(2)
+    let column = measure_text_width(&prefix) + measure_text_width(&head);
+    term.move_cursor_up(2)?;
+    term.move_cursor_right(column)?;
+    term.show_cursor()?;
+    Ok(column)
+}
+
+fn clear_text_input(term: &Term, column: usize) -> Result<()> {
+    term.hide_cursor()?;
+    if column > 0 {
+        term.move_cursor_left(column)?;
+    }
+    term.clear_line()?;
+    term.move_cursor_down(1)?;
+    term.clear_line()?;
+    term.move_cursor_up(1)?;
+    term.flush()?;
+    Ok(())
 }
 
 fn finish(term: &Term, theme: &ColorfulTheme, name: &str) -> Result<()> {

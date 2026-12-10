@@ -1,6 +1,7 @@
 mod add;
 mod base;
 mod branch;
+mod clipboard;
 mod create;
 mod deepseek;
 mod details;

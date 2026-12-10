@@ -122,7 +122,7 @@ export const en = {
     create: {
       short: 'One workspace, one branch, every project.',
       caption:
-        'Pick the projects and each base branch. Every selected project gets a worktree on the same new branch, and AGENTS.md comes along for the ride.',
+        'Pick the projects and each base branch. Every selected project gets a worktree on the same new branch, AGENTS.md comes along, and the workspace path is copied for your next cd.',
       source: 'source',
       workspace: 'workspace',
       copied: 'copied',

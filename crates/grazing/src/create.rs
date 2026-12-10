@@ -1,5 +1,6 @@
 use crate::base;
 use crate::branch;
+use crate::clipboard;
 use crate::name;
 use crate::project::{self, Project};
 use crate::registry::{self, ProjectRecord, Registry, WorkspaceRecord};
@@ -56,6 +57,8 @@ pub struct CreateArgs {
     pub skip_agents: bool,
     #[arg(short = 'y', long, help = "Skip the confirmation prompt")]
     pub yes: bool,
+    #[arg(long, help = "Do not copy the workspace path to the clipboard")]
+    pub no_copy: bool,
     #[arg(long, help = "Print the result as JSON")]
     pub json: bool,
 }
@@ -196,6 +199,13 @@ pub fn run(args: CreateArgs, registry: &mut Registry) -> Result<()> {
         print_json(&workspace, &record.id, agents.as_deref(), &entries)?;
     } else {
         print_success(&workspace, &record.id, agents.as_deref(), &entries);
+        if !args.no_copy && util::is_interactive() {
+            if clipboard::copy(&workspace.display().to_string()) {
+                println!("clipboard  workspace path copied");
+            } else {
+                println!("clipboard  unavailable");
+            }
+        }
     }
     Ok(())
 }

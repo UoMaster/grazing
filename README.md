@@ -163,7 +163,12 @@ name, so it cannot contain path separators.
 | `-b, --base [PROJECT=]BRANCH` | Base branch for all projects, or `PROJECT=BRANCH` for one project. Repeatable. |
 | `--skip-agents` | Do not copy `AGENTS.md` into the workspace. |
 | `-y, --yes` | Skip the confirmation prompt. |
+| `--no-copy` | Do not copy the workspace path to the clipboard. |
 | `--json` | Print the result as JSON. |
+
+In an interactive terminal, the workspace path is copied to the clipboard after a successful
+create so you can `cd` and paste it. `--no-copy` disables this, and `--json` runs do not touch
+the clipboard.
 
 Only Git projects are listed. Repositories without commits cannot be selected; make an initial
 commit first. If a selected project already has a branch with the workspace name, `create`
