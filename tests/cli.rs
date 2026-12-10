@@ -730,7 +730,11 @@ fn ws_reports_an_empty_workspace_root() {
 
     let output = grazing(&fixture.home).arg("ws").output().unwrap();
     assert_success(&output);
-    assert!(String::from_utf8_lossy(&output.stdout).contains("no workspaces found"));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("No workspaces yet"));
+    assert!(stdout.contains("grazing create uo-work-tree"));
+    assert!(stdout.contains("~/.grazing/workspace"));
+    assert!(!stdout.contains('\u{1b}'));
 }
 
 #[test]

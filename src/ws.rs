@@ -2,6 +2,7 @@ use crate::git;
 use crate::util;
 use anyhow::{Context, Result};
 use clap::Subcommand;
+use console::Style;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::fs;
@@ -161,7 +162,7 @@ fn workspace_id(name: &str, length: usize) -> String {
 
 fn print_human(root: &Path, workspaces: &[Workspace]) {
     if workspaces.is_empty() {
-        println!("no workspaces found in {}", root.display());
+        print_empty(root);
         return;
     }
     let id_width = workspaces
@@ -201,6 +202,52 @@ fn print_human(root: &Path, workspaces: &[Workspace]) {
         workspaces.len(),
         if workspaces.len() == 1 { "" } else { "s" }
     );
+}
+
+fn print_empty(root: &Path) {
+    let border = Style::new().dim();
+    let title = Style::new().bold().cyan();
+    let command = Style::new().bold().cyan();
+    println!();
+    println!(
+        "  {} {}",
+        border.apply_to("╭─"),
+        title.apply_to("No workspaces yet")
+    );
+    println!("  {}", border.apply_to("│"));
+    println!(
+        "  {}  Create a workspace from a directory of Git projects:",
+        border.apply_to("│")
+    );
+    println!("  {}", border.apply_to("│"));
+    println!(
+        "  {}    {}",
+        border.apply_to("│"),
+        command.apply_to("grazing create uo-work-tree")
+    );
+    println!("  {}", border.apply_to("│"));
+    println!(
+        "  {}  Workspaces are stored in {}",
+        border.apply_to("│"),
+        border.apply_to(display_path(root))
+    );
+    println!(
+        "  {}",
+        border.apply_to("╰──────────────────────────────────────────────────────")
+    );
+    println!();
+}
+
+fn display_path(path: &Path) -> String {
+    if let Ok(home) = util::home_dir()
+        && let Ok(relative) = path.strip_prefix(&home)
+    {
+        if relative.as_os_str().is_empty() {
+            return "~".to_string();
+        }
+        return format!("~/{}", relative.display());
+    }
+    path.display().to_string()
 }
 
 impl Workspace {
