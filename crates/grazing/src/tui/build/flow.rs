@@ -283,9 +283,7 @@ impl BuildState {
             return Err("branches are still loading".to_string());
         }
         let mut args = Vec::new();
-        let select_ref;
-        let title;
-        match self.mode {
+        let (title, select_ref) = match self.mode {
             BuildMode::Create => {
                 let name = self
                     .chosen_name
@@ -308,8 +306,7 @@ impl BuildState {
                 if !description.is_empty() {
                     args.extend(["--intent".to_string(), description.to_string()]);
                 }
-                title = format!("create {reference}");
-                select_ref = Some(reference);
+                (format!("create {reference}"), Some(reference))
             }
             BuildMode::Add => {
                 let workspace = self
@@ -325,14 +322,16 @@ impl BuildState {
                     args.extend(["--dir".to_string(), dir.display().to_string()]);
                 }
                 args.extend(["--yes".to_string()]);
-                title = format!(
-                    "add {} project{} to {workspace}",
-                    projects.len(),
-                    if projects.len() == 1 { "" } else { "s" }
-                );
-                select_ref = Some(workspace);
+                (
+                    format!(
+                        "add {} project{} to {workspace}",
+                        projects.len(),
+                        if projects.len() == 1 { "" } else { "s" }
+                    ),
+                    Some(workspace),
+                )
             }
-        }
+        };
         for project in &projects {
             let base = self
                 .bases
