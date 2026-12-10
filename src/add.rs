@@ -1,6 +1,6 @@
 use crate::base;
-use crate::metadata;
 use crate::project::{self, Project};
+use crate::registry::{self, ProjectRecord, Registry, WorkspaceRecord};
 use crate::util;
 use crate::workspace;
 use crate::worktree::{self, Spec};
@@ -8,7 +8,6 @@ use anyhow::{Context, Result, anyhow, bail};
 use dialoguer::{Confirm, FuzzySelect, MultiSelect, theme::ColorfulTheme};
 use serde::Serialize;
 use std::collections::HashSet;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, clap::Args)]
@@ -68,11 +67,12 @@ struct JsonProject {
     branch: String,
 }
 
-pub fn run(args: AddArgs) -> Result<()> {
+pub fn run(args: AddArgs, registry: &mut Registry) -> Result<()> {
     let theme = ColorfulTheme::default();
-    let workspace = resolve_workspace(args.workspace.as_deref(), &theme)?;
-    let workspace_metadata = metadata::require(&workspace)?;
-    let info = inspect_workspace(&workspace, args.dir.as_deref(), &workspace_metadata)?;
+    registry::reconcile(registry)?;
+    let index = resolve_workspace(registry, args.workspace.as_deref(), &theme)?;
+    let record = registry.workspaces[index].clone();
+    let info = inspect_workspace(&record, args.dir.as_deref())?;
 
     let available = project::scan(&info.parent)?;
     if available.is_empty() {
@@ -88,7 +88,7 @@ pub fn run(args: AddArgs) -> Result<()> {
     }
 
     for project in &selected {
-        let dest = workspace.join(&project.name);
+        let dest = record.path.join(&project.name);
         if dest.exists() {
             bail!("{} already exists", dest.display());
         }
@@ -102,12 +102,12 @@ pub fn run(args: AddArgs) -> Result<()> {
             project: project.path.clone(),
             base: bases[&project.name].clone(),
             branch: info.branch.clone(),
-            dest: workspace.join(&project.name),
+            dest: record.path.join(&project.name),
         })
         .collect();
 
     if !args.json {
-        print_plan(&workspace, &workspace_metadata.id, &info.branch, &entries);
+        print_plan(&record.path, &record.id, &info.branch, &entries);
     }
 
     if !args.yes && util::is_interactive() {
@@ -125,128 +125,59 @@ pub fn run(args: AddArgs) -> Result<()> {
 
     worktree::create_all(&entries)?;
 
-    let mut updated = workspace_metadata.clone();
-    metadata::upsert_projects(
-        &mut updated,
-        entries
-            .iter()
-            .map(|entry| metadata::ProjectMetadata {
-                name: entry.name.clone(),
-                path: entry.project.clone(),
-                base: Some(entry.base.clone()),
-            })
-            .collect(),
-    );
-    if let Err(error) = metadata::save(&workspace, &updated) {
+    let projects: Vec<ProjectRecord> = entries
+        .iter()
+        .map(|entry| ProjectRecord {
+            name: entry.name.clone(),
+            path: entry.project.clone(),
+            worktree: entry.dest.clone(),
+            base: Some(entry.base.clone()),
+        })
+        .collect();
+    let original = registry.workspaces[index].clone();
+    registry::upsert_projects(&mut registry.workspaces[index], projects);
+    registry.workspaces[index].updated_at = registry::now();
+    if let Err(error) = registry::save(registry) {
+        registry.workspaces[index] = original;
         worktree::remove_all(&entries);
         return Err(error);
     }
 
     if args.json {
-        print_json(&workspace, &updated.id, &info.branch, &entries)?;
+        print_json(&record.path, &record.id, &info.branch, &entries)?;
     } else {
-        print_success(&workspace, &updated.id, &entries);
+        print_success(&record.path, &record.id, &entries);
     }
     Ok(())
 }
 
-fn resolve_workspace(value: Option<&Path>, theme: &ColorfulTheme) -> Result<PathBuf> {
+fn resolve_workspace(
+    registry: &Registry,
+    value: Option<&Path>,
+    theme: &ColorfulTheme,
+) -> Result<usize> {
     if let Some(value) = value {
-        return resolve_workspace_reference(value, theme);
+        let target = value.to_string_lossy();
+        let matches = registry::find(registry, &target)?;
+        return select_record(registry, matches, &target, theme);
     }
 
-    if let Some(path) = workspace_from_cwd()? {
-        return Ok(path);
+    if let Some(path) = workspace::from_cwd()? {
+        let target = path.to_string_lossy();
+        let matches = registry::find(registry, &target)?;
+        if let Some(record) = matches.into_iter().next() {
+            return record_index(registry, record);
+        }
+        bail!("the current directory is not inside a registered workspace");
     }
 
     if !util::is_interactive() {
-        bail!("missing --workspace; pass --workspace NAME or GROUP/NAME");
+        bail!("missing --workspace; pass an ID or GROUP/NAME");
     }
-
-    let root = util::workspace_root()?;
-    let candidates = workspace::discover(&root)?;
-    if candidates.is_empty() {
-        bail!(
-            "no workspaces found in {}; run grazing create first",
-            root.display()
-        );
+    if registry.workspaces.is_empty() {
+        bail!("no workspaces found; run grazing create first");
     }
-    let index = select_workspace(&candidates, theme)?;
-    Ok(candidates[index].path.clone())
-}
-
-fn resolve_workspace_reference(value: &Path, theme: &ColorfulTheme) -> Result<PathBuf> {
-    let text = value.to_string_lossy();
-    let path_like = value.is_absolute()
-        || text.starts_with('.')
-        || text.starts_with('~')
-        || text.contains('\\');
-    if path_like {
-        return util::ensure_absolute_dir(value);
-    }
-
-    let root = util::workspace_root()?;
-    let candidates = workspace::discover(&root)?;
-    if let Some(exact) = candidates.iter().find(|entry| entry.reference() == text) {
-        return Ok(exact.path.clone());
-    }
-    let mut id_matches = Vec::new();
-    for entry in &candidates {
-        if let Ok(id) = metadata::entry_id(entry)
-            && id == text
-        {
-            id_matches.push(entry);
-        }
-    }
-    if id_matches.len() == 1 {
-        return Ok(id_matches[0].path.clone());
-    }
-    if id_matches.len() > 1 {
-        bail!("workspace id {text} is ambiguous");
-    }
-    if text.contains('/') {
-        bail!("workspace {text} does not exist");
-    }
-
-    let matching: Vec<&workspace::Entry> = candidates
-        .iter()
-        .filter(|entry| entry.name == text)
-        .collect();
-    match matching.len() {
-        0 => bail!("workspace {text} does not exist"),
-        1 => Ok(matching[0].path.clone()),
-        _ => {
-            if !util::is_interactive() {
-                let references = matching
-                    .iter()
-                    .map(|entry| entry.reference())
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                bail!("workspace name {text} is ambiguous; use GROUP/NAME ({references})");
-            }
-            let labels: Vec<String> = matching.iter().map(|entry| entry.reference()).collect();
-            let index = FuzzySelect::with_theme(theme)
-                .with_prompt("Workspace")
-                .items(&labels)
-                .default(0)
-                .interact()?;
-            Ok(matching[index].path.clone())
-        }
-    }
-}
-
-fn select_workspace(candidates: &[workspace::Entry], theme: &ColorfulTheme) -> Result<usize> {
-    let labels: Vec<String> = candidates
-        .iter()
-        .map(|entry| {
-            format!(
-                "{}  ({} project{})",
-                entry.reference(),
-                entry.projects,
-                if entry.projects == 1 { "" } else { "s" }
-            )
-        })
-        .collect();
+    let labels: Vec<String> = registry.workspaces.iter().map(workspace_label).collect();
     Ok(FuzzySelect::with_theme(theme)
         .with_prompt("Workspace")
         .items(&labels)
@@ -254,55 +185,74 @@ fn select_workspace(candidates: &[workspace::Entry], theme: &ColorfulTheme) -> R
         .interact()?)
 }
 
-fn workspace_from_cwd() -> Result<Option<PathBuf>> {
-    let cwd = std::env::current_dir().context("cannot determine the current directory")?;
-    let cwd = fs::canonicalize(&cwd).unwrap_or(cwd);
-    let root = util::workspace_root()?;
-    let root = match fs::canonicalize(&root) {
-        Ok(root) => root,
-        Err(_) => return Ok(None),
-    };
-    if !cwd.starts_with(&root) {
-        return Ok(None);
-    }
-    let mut current = cwd.as_path();
-    while current != root.as_path() {
-        if workspace::is_workspace(current)? {
-            return Ok(Some(current.to_path_buf()));
+fn select_record(
+    registry: &Registry,
+    matches: Vec<&WorkspaceRecord>,
+    target: &str,
+    theme: &ColorfulTheme,
+) -> Result<usize> {
+    match matches.len() {
+        0 => bail!("workspace {target} does not exist"),
+        1 => record_index(registry, matches[0]),
+        _ => {
+            if !util::is_interactive() {
+                let references = matches
+                    .iter()
+                    .map(|record| record.reference())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                bail!("workspace name {target} is ambiguous; use GROUP/NAME ({references})");
+            }
+            let labels: Vec<String> = matches.iter().map(|record| record.reference()).collect();
+            let index = FuzzySelect::with_theme(theme)
+                .with_prompt("Workspace")
+                .items(&labels)
+                .default(0)
+                .interact()?;
+            record_index(registry, matches[index])
         }
-        match current.parent() {
-            Some(parent) => current = parent,
-            None => break,
-        }
     }
-    Ok(None)
 }
 
-fn inspect_workspace(
-    workspace: &Path,
-    dir: Option<&Path>,
-    metadata: &metadata::Metadata,
-) -> Result<WorkspaceInfo> {
-    let inspection = workspace::inspect(workspace)?;
-    if inspection.branch != metadata.branch {
+fn record_index(registry: &Registry, record: &WorkspaceRecord) -> Result<usize> {
+    registry
+        .workspaces
+        .iter()
+        .position(|workspace| workspace.id == record.id)
+        .with_context(|| format!("workspace {} is not in the registry", record.reference()))
+}
+
+fn workspace_label(record: &WorkspaceRecord) -> String {
+    format!(
+        "{}  ({} project{})",
+        record.reference(),
+        record.projects.len(),
+        if record.projects.len() == 1 { "" } else { "s" }
+    )
+}
+
+fn inspect_workspace(record: &WorkspaceRecord, dir: Option<&Path>) -> Result<WorkspaceInfo> {
+    let inspection = workspace::inspect(&record.path)?;
+    if inspection.branch != record.branch {
         bail!(
-            "workspace {} metadata says branch {} but its worktrees are on {}; run `grazing init --force`",
-            workspace.display(),
-            metadata.branch,
-            inspection.branch
+            "workspace {} registry says branch {} but its worktrees are on {}; check out {} in the worktrees or recreate the workspace",
+            record.path.display(),
+            record.branch,
+            inspection.branch,
+            record.branch
         );
     }
     let parent = match dir {
         Some(dir) => util::ensure_absolute_dir(dir)?,
-        None => util::ensure_absolute_dir(&metadata.parent).with_context(|| {
+        None => util::ensure_absolute_dir(&record.source).with_context(|| {
             format!(
                 "cannot open the projects directory {} recorded for {}; pass --dir",
-                metadata.parent.display(),
-                workspace.display()
+                record.source.display(),
+                record.path.display()
             )
         })?,
     };
-    let mut existing: HashSet<String> = metadata
+    let mut existing: HashSet<String> = record
         .projects
         .iter()
         .map(|project| project.name.clone())
@@ -311,7 +261,7 @@ fn inspect_workspace(
         existing.insert(name.clone());
     }
     Ok(WorkspaceInfo {
-        branch: metadata.branch.clone(),
+        branch: record.branch.clone(),
         parent,
         existing,
     })

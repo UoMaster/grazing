@@ -7,8 +7,9 @@ want, and creates a workspace under `~/.grazing/workspace/<projects-dir>/<name>`
 project gets a new branch named `<name>`, based on the branch you choose for that project,
 checked out in its own worktree inside the workspace. An `AGENTS.md` (or `agents.md`) in the
 parent directory is copied to the workspace root. Later, `grazing add` puts more projects into
-an existing workspace, and `grazing ws` lists the workspaces you have. Every workspace stores
-its metadata in a hidden `.grazing.json` file.
+an existing workspace, and `grazing ws` lists the workspaces you have. All workspace metadata
+is kept in a single `~/.grazing/workspace.json` registry, created automatically by the first
+command.
 
 ```
 ~/Code/apps
@@ -28,8 +29,10 @@ The projects directory name (`apps` above) groups workspaces, so different proje
 can use the same workspace name without colliding. Older workspaces stored directly under
 `~/.grazing/workspace` are still listed.
 
-Each workspace gets a `.grazing.json` file with its ID, parent projects directory, branch, and
-the base branch of every project. `create` and `add` keep it up to date.
+All metadata lives in `~/.grazing/workspace.json`: workspace IDs, source directories, branches,
+and the base branch of every project. There is no setup command; any command creates the
+registry when it is missing. If the registry is lost, it is rebuilt from the workspace
+directories (base branches cannot be recovered).
 
 ## Install
 
@@ -134,32 +137,6 @@ If a project is already in the workspace, has no commits, or already has a branc
 workspace branch name, `add` aborts before changing anything. If creating a worktree fails,
 only the worktrees created by that run are rolled back.
 
-### init
-
-Initialize metadata for workspaces that do not have `.grazing.json` yet. `create` writes
-metadata automatically; this is for workspaces created by older versions or with the file
-removed.
-
-```bash
-grazing init
-grazing init mind/mo-tree
-grazing init <ID>
-grazing init --force
-```
-
-Without a target, every workspace is checked. Existing metadata is skipped unless `--force`
-is given. Base branches of existing projects are unknown after initialization and show up as
-`-`; `--force` preserves bases and IDs that are already recorded.
-
-Commands that modify a workspace require metadata. `grazing ws` still lists uninitialized
-workspaces and prints a hint to run `grazing init`.
-
-| Option | Description |
-| --- | --- |
-| `<ID\|GROUP/NAME\|NAME\|PATH>` | Workspace to initialize. Defaults to every workspace. |
-| `-f, --force` | Rewrite existing or corrupt metadata. Known bases and IDs are preserved. |
-| `--json` | Print the result as JSON. |
-
 ### ws
 
 List the workspaces under `~/.grazing/workspace`, each with a stable ID.
@@ -177,13 +154,39 @@ ID            PARENT  WORKSPACE    BRANCH        PROJECTS
 7627619b9546  apps    hotfix        hotfix        api
 ```
 
+Show one workspace in detail:
+
+```bash
+grazing ws show apps/uo-work-tree
+grazing ws show <ID>
+grazing ws show apps/uo-work-tree --json
+```
+
+```
+workspace  apps/uo-work-tree
+id         8ac625bb85ed
+branch     uo-work-tree
+source     ~/Code/apps
+path       ~/.grazing/workspace/apps/uo-work-tree
+agents     present
+
+PROJECT  BASE  BRANCH        STATUS   WORKTREE
+api      main  uo-work-tree  clean    ~/.grazing/workspace/apps/uo-work-tree/api
+web      dev   uo-work-tree  2 changes ...
+```
+
+Targets can be an ID, `GROUP/NAME`, a bare name when it is unique, or a path. Inside a
+workspace, `--target` can be omitted.
+
 The ID is derived from the workspace reference (`parent/name`), so it stays the same between
 runs and different groups can reuse a workspace name. A workspace whose worktrees are on
 different branches shows all of them in the `BRANCH` column. Workspaces created by older
 versions directly under `~/.grazing/workspace` are listed with `PARENT` set to `-`.
 
-Workspaces without `.grazing.json` are marked uninitialized in `--json` output and produce a
-warning in human output. Run `grazing init` to initialize them.
+The registry is created automatically by the first command. `ws` also imports workspace
+directories that are missing from the registry. If the registry file is corrupt, it is backed
+up as `workspace.corrupt-*.json` and rebuilt. Registered workspaces whose directory disappeared
+are marked `present: false` in JSON and produce a warning in human output.
 
 ## Development
 

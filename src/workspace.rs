@@ -1,4 +1,5 @@
 use crate::git;
+use crate::util;
 use anyhow::{Context, Result, bail};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -8,7 +9,6 @@ pub struct Entry {
     pub group: Option<String>,
     pub name: String,
     pub path: PathBuf,
-    pub projects: usize,
 }
 
 pub struct Inspection {
@@ -46,7 +46,6 @@ pub fn discover(root: &Path) -> Result<Vec<Entry>> {
                 group: None,
                 name: first_name,
                 path: first_path,
-                projects: first_worktrees.len(),
             });
             continue;
         }
@@ -66,7 +65,6 @@ pub fn discover(root: &Path) -> Result<Vec<Entry>> {
                 group: Some(first_name.clone()),
                 name: second.file_name().to_string_lossy().to_string(),
                 path: second_path,
-                projects: second_worktrees.len(),
             });
         }
     }
@@ -161,4 +159,28 @@ pub fn id(reference: &str) -> String {
         hash = hash.wrapping_mul(0x100000001b3);
     }
     format!("{hash:016x}")[..12].to_string()
+}
+
+pub fn from_cwd() -> Result<Option<PathBuf>> {
+    let cwd = std::env::current_dir().context("cannot determine the current directory")?;
+    let cwd = fs::canonicalize(&cwd).unwrap_or(cwd);
+    let root = util::workspace_root()?;
+    let root = match fs::canonicalize(&root) {
+        Ok(root) => root,
+        Err(_) => return Ok(None),
+    };
+    if !cwd.starts_with(&root) {
+        return Ok(None);
+    }
+    let mut current = cwd.as_path();
+    while current != root.as_path() {
+        if is_workspace(current)? {
+            return Ok(Some(current.to_path_buf()));
+        }
+        match current.parent() {
+            Some(parent) => current = parent,
+            None => break,
+        }
+    }
+    Ok(None)
 }

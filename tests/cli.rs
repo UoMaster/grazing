@@ -373,7 +373,8 @@ fn create_requires_name_and_projects_without_a_terminal() {
         .unwrap();
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("missing workspace name"));
-    assert!(!fixture.home.join(".grazing").exists());
+    let registry = read_registry(&fixture);
+    assert_eq!(registry["workspaces"].as_array().unwrap().len(), 0);
 }
 
 #[test]
@@ -880,7 +881,7 @@ fn ws_lists_legacy_workspaces() {
     let grouped = fixture.home.join(".grazing/workspace/parent/legacy");
     let legacy = fixture.home.join(".grazing/workspace/legacy");
     fs::rename(&grouped, &legacy).unwrap();
-    fs::remove_file(legacy.join(".grazing.json")).unwrap();
+    fs::remove_file(fixture.home.join(".grazing/workspace.json")).unwrap();
 
     let output = grazing(&fixture.home)
         .args(["ws", "--json"])
@@ -892,21 +893,15 @@ fn ws_lists_legacy_workspaces() {
     assert_eq!(workspaces.len(), 1);
     assert_eq!(workspaces[0]["name"], "legacy");
     assert!(workspaces[0]["parent"].is_null());
-    assert_eq!(workspaces[0]["initialized"], false);
     assert_eq!(workspaces[0]["projects"][0], "A");
-    let derived_id = workspaces[0]["id"].as_str().unwrap().to_string();
+    let id = workspaces[0]["id"].as_str().unwrap().to_string();
 
-    let output = grazing(&fixture.home)
-        .args(["init", "legacy", "--json"])
-        .output()
-        .unwrap();
-    assert_success(&output);
-    let metadata = read_metadata(&legacy);
-    assert_eq!(metadata["id"], derived_id);
-    assert!(metadata["group"].is_null());
-    assert_eq!(metadata["branch"], "legacy");
-    assert_eq!(metadata["projects"][0]["name"], "A");
-    assert!(metadata["projects"][0]["base"].is_null());
+    let registry = read_registry(&fixture);
+    let record = registry_record(&registry, "legacy");
+    assert_eq!(record["id"], id);
+    assert_eq!(record["branch"], "legacy");
+    assert_eq!(record["projects"][0]["name"], "A");
+    assert!(record["projects"][0]["base"].is_null());
 
     let output = run_add(&fixture, Some("legacy"), &["--project", "B"], None);
     assert_success(&output);
@@ -918,12 +913,22 @@ fn ws_lists_legacy_workspaces() {
     assert!(String::from_utf8_lossy(&output.stdout).contains("legacy"));
 }
 
-fn read_metadata(workspace: &Path) -> Value {
-    serde_json::from_str(&fs::read_to_string(workspace.join(".grazing.json")).unwrap()).unwrap()
+fn read_registry(fixture: &Fixture) -> Value {
+    serde_json::from_str(&fs::read_to_string(fixture.home.join(".grazing/workspace.json")).unwrap())
+        .unwrap()
+}
+
+fn registry_record<'a>(registry: &'a Value, name: &str) -> &'a Value {
+    registry["workspaces"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|record| record["name"] == name)
+        .unwrap()
 }
 
 #[test]
-fn create_writes_workspace_metadata() {
+fn create_writes_workspace_registry() {
     let fixture = Fixture::new();
     let a = fixture.repo("A");
     let c = fixture.repo("C");
@@ -948,21 +953,27 @@ fn create_writes_workspace_metadata() {
     assert_success(&output);
 
     let workspace = fixture.home.join(".grazing/workspace/parent/meta");
-    let metadata = read_metadata(&workspace);
-    assert_eq!(metadata["version"], 1);
-    assert_eq!(metadata["name"], "meta");
-    assert_eq!(metadata["group"], "parent");
-    assert_eq!(metadata["branch"], "meta");
-    assert_eq!(metadata["id"].as_str().unwrap().len(), 12);
+    assert!(!workspace.join(".grazing.json").exists());
+    let registry = read_registry(&fixture);
+    assert_eq!(registry["version"], 1);
+    let record = registry_record(&registry, "meta");
+    assert_eq!(record["name"], "meta");
+    assert_eq!(record["group"], "parent");
+    assert_eq!(record["branch"], "meta");
+    assert_eq!(record["id"].as_str().unwrap().len(), 12);
     assert_eq!(
-        metadata["parent"].as_str().unwrap(),
+        record["source"].as_str().unwrap(),
         fs::canonicalize(&fixture.parent)
             .unwrap()
             .to_string_lossy()
             .as_ref()
     );
+    assert_eq!(
+        record["path"].as_str().unwrap(),
+        workspace.to_string_lossy().as_ref()
+    );
 
-    let projects = metadata["projects"].as_array().unwrap();
+    let projects = record["projects"].as_array().unwrap();
     assert_eq!(projects.len(), 2);
     assert_eq!(projects[0]["name"], "A");
     assert_eq!(projects[0]["base"], "dev");
@@ -970,15 +981,19 @@ fn create_writes_workspace_metadata() {
         projects[0]["path"].as_str().unwrap(),
         fs::canonicalize(&a).unwrap().to_string_lossy().as_ref()
     );
+    assert_eq!(
+        projects[0]["worktree"].as_str().unwrap(),
+        workspace.join("A").to_string_lossy().as_ref()
+    );
     assert_eq!(projects[1]["name"], "C");
     assert_eq!(projects[1]["base"], "release");
 
     let json: Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(json["id"], metadata["id"]);
+    assert_eq!(json["id"], record["id"]);
 }
 
 #[test]
-fn add_updates_workspace_metadata() {
+fn add_updates_workspace_registry() {
     let fixture = Fixture::new();
     let a = fixture.repo("A");
     let b = fixture.repo("B");
@@ -990,8 +1005,8 @@ fn add_updates_workspace_metadata() {
         "meta-add",
         &["--project", "A", "--base", "dev"],
     ));
-    let workspace = fixture.home.join(".grazing/workspace/parent/meta-add");
-    let before = read_metadata(&workspace);
+    let before = read_registry(&fixture).clone();
+    let before_record = registry_record(&before, "meta-add").clone();
 
     let output = run_add(
         &fixture,
@@ -1001,9 +1016,10 @@ fn add_updates_workspace_metadata() {
     );
     assert_success(&output);
 
-    let after = read_metadata(&workspace);
-    assert_eq!(after["id"], before["id"]);
-    let projects = after["projects"].as_array().unwrap();
+    let after = read_registry(&fixture);
+    let record = registry_record(&after, "meta-add");
+    assert_eq!(record["id"], before_record["id"]);
+    let projects = record["projects"].as_array().unwrap();
     assert_eq!(projects.len(), 2);
     assert_eq!(projects[0]["name"], "A");
     assert_eq!(projects[0]["base"], "dev");
@@ -1011,134 +1027,269 @@ fn add_updates_workspace_metadata() {
     assert_eq!(projects[1]["base"], "feature");
 
     let json: Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(json["id"], after["id"]);
+    assert_eq!(json["id"], record["id"]);
 }
 
 #[test]
-fn init_backfills_metadata_and_add_requires_it() {
+fn first_command_initializes_the_registry() {
     let fixture = Fixture::new();
     fixture.repo("A");
-    fixture.repo("B");
-    assert_success(&run_create(&fixture, "init-me", &["--project", "A"]));
-    assert_success(&run_create(&fixture, "other", &["--project", "B"]));
+    assert!(!fixture.home.join(".grazing/workspace.json").exists());
 
-    let workspace = fixture.home.join(".grazing/workspace/parent/init-me");
-    fs::remove_file(workspace.join(".grazing.json")).unwrap();
+    let output = grazing(&fixture.home)
+        .args(["doctor", "--dir"])
+        .arg(&fixture.parent)
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let registry = read_registry(&fixture);
+    assert_eq!(registry["version"], 1);
+    assert_eq!(registry["workspaces"].as_array().unwrap().len(), 0);
 
+    fs::remove_file(fixture.home.join(".grazing/workspace.json")).unwrap();
     let output = grazing(&fixture.home)
         .args(["ws", "--json"])
         .output()
         .unwrap();
     assert_success(&output);
-    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
-    let uninitialized = json["workspaces"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|workspace| workspace["name"] == "init-me")
-        .unwrap();
-    assert_eq!(uninitialized["initialized"], false);
-    let derived_id = uninitialized["id"].as_str().unwrap().to_string();
-
-    let output = grazing(&fixture.home).arg("ws").output().unwrap();
-    assert_success(&output);
-    assert!(String::from_utf8_lossy(&output.stderr).contains("not initialized"));
-    assert!(String::from_utf8_lossy(&output.stderr).contains("grazing init"));
-
-    let output = run_add(
-        &fixture,
-        Some("init-me"),
-        &["--project", "B", "--base", "main"],
-        None,
-    );
-    assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("not initialized"));
-
-    let output = grazing(&fixture.home)
-        .args(["init", &derived_id, "--json"])
-        .output()
-        .unwrap();
-    assert_success(&output);
-    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(json["workspaces"][0]["status"], "initialized");
-    assert_eq!(json["workspaces"][0]["id"], derived_id);
-
-    let metadata = read_metadata(&workspace);
-    assert_eq!(metadata["id"], derived_id);
-    assert_eq!(metadata["branch"], "init-me");
-    assert_eq!(metadata["projects"][0]["name"], "A");
-    assert!(metadata["projects"][0]["base"].is_null());
-
-    let output = grazing(&fixture.home)
-        .args(["ws", "--json"])
-        .output()
-        .unwrap();
-    assert_success(&output);
-    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
-    let initialized = json["workspaces"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|workspace| workspace["name"] == "init-me")
-        .unwrap();
-    assert_eq!(initialized["initialized"], true);
-    assert_eq!(initialized["id"], derived_id);
-
-    let output = grazing(&fixture.home)
-        .args(["init", &derived_id, "--json"])
-        .output()
-        .unwrap();
-    assert_success(&output);
-    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(json["workspaces"][0]["status"], "already initialized");
-
-    let output = run_add(
-        &fixture,
-        Some("init-me"),
-        &["--project", "B", "--base", "main"],
-        None,
-    );
-    assert_success(&output);
-    let metadata = read_metadata(&workspace);
-    assert_eq!(metadata["projects"].as_array().unwrap().len(), 2);
-    assert_eq!(metadata["projects"][1]["name"], "B");
-    assert_eq!(metadata["projects"][1]["base"], "main");
+    assert!(fixture.home.join(".grazing/workspace.json").is_file());
 }
 
 #[test]
-fn init_force_preserves_bases_and_repairs_corrupt_metadata() {
+fn registry_rebuilds_from_existing_workspaces() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    fixture.repo("C");
+    assert_success(&run_create(
+        &fixture,
+        "rebuild",
+        &["--project", "A", "--project", "C", "--base", "main"],
+    ));
+    let before = read_registry(&fixture);
+    let id = registry_record(&before, "rebuild")["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    fs::remove_file(fixture.home.join(".grazing/workspace.json")).unwrap();
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let registry = read_registry(&fixture);
+    let record = registry_record(&registry, "rebuild");
+    assert_eq!(record["id"], id);
+    assert_eq!(record["branch"], "rebuild");
+    assert_eq!(record["projects"].as_array().unwrap().len(), 2);
+    assert!(record["projects"][0]["base"].is_null());
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "show", "rebuild", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["id"], id);
+    assert!(json["projects"][0]["base"].is_null());
+}
+
+#[test]
+fn registry_recovers_from_a_corrupt_file() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    assert_success(&run_create(&fixture, "corrupt", &["--project", "A"]));
+    let before = read_registry(&fixture);
+    let id = registry_record(&before, "corrupt")["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+
+    fs::write(fixture.home.join(".grazing/workspace.json"), "not json").unwrap();
+    let output = grazing(&fixture.home)
+        .args(["ws", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("rebuilt the workspace registry"));
+
+    let registry = read_registry(&fixture);
+    let record = registry_record(&registry, "corrupt");
+    assert_eq!(record["id"], id);
+    assert_eq!(record["branch"], "corrupt");
+    assert!(record["projects"][0]["base"].is_null());
+
+    let backups = fs::read_dir(fixture.home.join(".grazing"))
+        .unwrap()
+        .filter_map(|entry| entry.ok())
+        .filter(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with("workspace.corrupt-")
+        })
+        .count();
+    assert_eq!(backups, 1);
+}
+
+#[test]
+fn ws_reconciles_unregistered_workspaces() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    assert_success(&run_create(&fixture, "orphan", &["--project", "A"]));
+
+    let path = fixture.home.join(".grazing/workspace.json");
+    let mut registry = read_registry(&fixture);
+    registry["workspaces"] = Value::Array(Vec::new());
+    fs::write(&path, serde_json::to_string_pretty(&registry).unwrap()).unwrap();
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let workspaces = json["workspaces"].as_array().unwrap();
+    assert_eq!(workspaces.len(), 1);
+    assert_eq!(workspaces[0]["name"], "orphan");
+
+    let registry = read_registry(&fixture);
+    assert_eq!(registry["workspaces"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        registry_record(&registry, "orphan")["projects"][0]["name"],
+        "A"
+    );
+}
+
+#[test]
+fn ws_show_reports_workspace_details() {
+    let fixture = Fixture::new();
+    let a = fixture.repo("A");
+    let c = fixture.repo("C");
+    fixture.branch(&a, "dev", "dev.txt");
+    fixture.branch(&c, "release", "release.txt");
+
+    let output = run_create(
+        &fixture,
+        "uo-work-tree",
+        &[
+            "--project",
+            "A",
+            "--project",
+            "C",
+            "--base",
+            "A=dev",
+            "--base",
+            "C=release",
+            "--json",
+        ],
+    );
+    assert_success(&output);
+    let create_json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let id = create_json["id"].as_str().unwrap().to_string();
+    let workspace = fixture.home.join(".grazing/workspace/parent/uo-work-tree");
+    fs::write(workspace.join("A/untracked.txt"), "x").unwrap();
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "show", "parent/uo-work-tree", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["id"], id);
+    assert_eq!(json["reference"], "parent/uo-work-tree");
+    assert_eq!(json["branch"], "uo-work-tree");
+    assert_eq!(
+        json["source"].as_str().unwrap(),
+        fs::canonicalize(&fixture.parent)
+            .unwrap()
+            .to_string_lossy()
+            .as_ref()
+    );
+    assert_eq!(json["agents"], false);
+    let projects = json["projects"].as_array().unwrap();
+    assert_eq!(projects.len(), 2);
+    assert_eq!(projects[0]["name"], "A");
+    assert_eq!(projects[0]["base"], "dev");
+    assert_eq!(projects[0]["branch"], "uo-work-tree");
+    assert_eq!(projects[0]["present"], true);
+    assert_eq!(projects[0]["changes"], 1);
+    assert_eq!(projects[1]["name"], "C");
+    assert_eq!(projects[1]["base"], "release");
+    assert_eq!(projects[1]["changes"], 0);
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "show", &id])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("workspace  parent/uo-work-tree"));
+    assert!(stdout.contains("dev"));
+    assert!(stdout.contains("1 change"));
+    assert!(stdout.contains("clean"));
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "show", "uo-work-tree", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["id"], id);
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "show", "--json"])
+        .current_dir(workspace.join("A"))
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["id"], id);
+
+    fs::remove_dir_all(workspace.join("C")).unwrap();
+    let output = grazing(&fixture.home)
+        .args(["ws", "show", "parent/uo-work-tree", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let missing = json["projects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|project| project["name"] == "C")
+        .unwrap();
+    assert_eq!(missing["present"], false);
+    assert!(missing["branch"].is_null());
+}
+
+#[test]
+fn registry_imports_legacy_workspace_metadata() {
     let fixture = Fixture::new();
     let a = fixture.repo("A");
     fixture.branch(&a, "dev", "dev.txt");
     assert_success(&run_create(
         &fixture,
-        "force-meta",
+        "legacy-meta",
         &["--project", "A", "--base", "dev"],
     ));
 
-    let workspace = fixture.home.join(".grazing/workspace/parent/force-meta");
-    let before = read_metadata(&workspace);
+    let workspace = fixture.home.join(".grazing/workspace/parent/legacy-meta");
+    fs::write(
+        workspace.join(".grazing.json"),
+        r#"{"id":"aaaaaaaaaaaa","projects":[{"name":"A","base":"dev"}]}"#,
+    )
+    .unwrap();
+    fs::remove_file(fixture.home.join(".grazing/workspace.json")).unwrap();
 
     let output = grazing(&fixture.home)
-        .args(["init", "--force"])
+        .args(["ws", "--json"])
         .output()
         .unwrap();
     assert_success(&output);
-    let after = read_metadata(&workspace);
-    assert_eq!(after["id"], before["id"]);
-    assert_eq!(after["projects"][0]["base"], "dev");
-
-    fs::write(workspace.join(".grazing.json"), "not json").unwrap();
-    let output = grazing(&fixture.home).arg("init").output().unwrap();
-    assert!(!output.status.success());
-
-    let output = grazing(&fixture.home)
-        .args(["init", "--force"])
-        .output()
-        .unwrap();
-    assert_success(&output);
-    let repaired = read_metadata(&workspace);
-    assert_eq!(repaired["id"], before["id"]);
-    assert_eq!(repaired["branch"], "force-meta");
-    assert!(repaired["projects"][0]["base"].is_null());
+    let registry = read_registry(&fixture);
+    let record = registry_record(&registry, "legacy-meta");
+    assert_eq!(record["id"], "aaaaaaaaaaaa");
+    assert_eq!(record["projects"][0]["base"], "dev");
+    assert!(!workspace.join(".grazing.json").exists());
 }

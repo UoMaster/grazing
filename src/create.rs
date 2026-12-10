@@ -1,6 +1,6 @@
 use crate::base;
-use crate::metadata;
 use crate::project::{self, Project};
+use crate::registry::{self, ProjectRecord, Registry, WorkspaceRecord};
 use crate::util;
 use crate::workspace;
 use crate::worktree::{self, Spec};
@@ -62,7 +62,7 @@ struct JsonProject {
     branch: String,
 }
 
-pub fn run(args: CreateArgs) -> Result<()> {
+pub fn run(args: CreateArgs, registry: &mut Registry) -> Result<()> {
     let theme = ColorfulTheme::default();
     let parent = util::ensure_absolute_dir(&args.dir)?;
     let available = project::scan(&parent)?;
@@ -111,30 +111,39 @@ pub fn run(args: CreateArgs) -> Result<()> {
         })
         .collect();
 
-    let workspace_metadata = metadata::Metadata {
-        version: metadata::CURRENT_VERSION,
+    let timestamp = registry::now();
+    let record = WorkspaceRecord {
         id: workspace::id(&format!("{group}/{name}")),
         name: name.clone(),
         group: Some(group.clone()),
-        parent: parent.clone(),
+        source: parent.clone(),
         branch: name.clone(),
+        path: workspace.clone(),
+        created_at: timestamp,
+        updated_at: timestamp,
         projects: entries
             .iter()
-            .map(|entry| metadata::ProjectMetadata {
+            .map(|entry| ProjectRecord {
                 name: entry.name.clone(),
                 path: entry.project.clone(),
+                worktree: entry.dest.clone(),
                 base: Some(entry.base.clone()),
             })
             .collect(),
     };
+    if registry
+        .workspaces
+        .iter()
+        .any(|existing| existing.id == record.id)
+    {
+        bail!(
+            "workspace id {} already exists; choose another workspace name",
+            record.id
+        );
+    }
 
     if !args.json {
-        print_plan(
-            &workspace,
-            &workspace_metadata.id,
-            agents.as_deref(),
-            &entries,
-        );
+        print_plan(&workspace, &record.id, agents.as_deref(), &entries);
     }
 
     if !args.yes && util::is_interactive() {
@@ -150,22 +159,25 @@ pub fn run(args: CreateArgs) -> Result<()> {
         }
     }
 
-    execute(&workspace, agents.as_deref(), &entries, &workspace_metadata)?;
+    execute(&workspace, agents.as_deref(), &entries)?;
+
+    registry.workspaces.push(record.clone());
+    registry
+        .workspaces
+        .sort_by_cached_key(|workspace| workspace.reference().to_lowercase());
+    if let Err(error) = registry::save(registry) {
+        registry
+            .workspaces
+            .retain(|workspace| workspace.id != record.id);
+        worktree::remove_all(&entries);
+        let _ = fs::remove_dir_all(&workspace);
+        return Err(error);
+    }
 
     if args.json {
-        print_json(
-            &workspace,
-            &workspace_metadata.id,
-            agents.as_deref(),
-            &entries,
-        )?;
+        print_json(&workspace, &record.id, agents.as_deref(), &entries)?;
     } else {
-        print_success(
-            &workspace,
-            &workspace_metadata.id,
-            agents.as_deref(),
-            &entries,
-        );
+        print_success(&workspace, &record.id, agents.as_deref(), &entries);
     }
     Ok(())
 }
@@ -404,12 +416,7 @@ fn print_json(workspace: &Path, id: &str, agents: Option<&Path>, entries: &[Spec
     Ok(())
 }
 
-fn execute(
-    workspace: &Path,
-    agents: Option<&Path>,
-    entries: &[Spec],
-    metadata: &metadata::Metadata,
-) -> Result<()> {
+fn execute(workspace: &Path, agents: Option<&Path>, entries: &[Spec]) -> Result<()> {
     if let Some(parent) = workspace.parent() {
         fs::create_dir_all(parent)
             .with_context(|| format!("cannot create directory {}", parent.display()))?;
@@ -424,12 +431,6 @@ fn execute(
     }
 
     if let Err(error) = worktree::create_all(entries) {
-        let _ = fs::remove_dir_all(workspace);
-        return Err(error);
-    }
-
-    if let Err(error) = metadata::save(workspace, metadata) {
-        worktree::remove_all(entries);
         let _ = fs::remove_dir_all(workspace);
         return Err(error);
     }
