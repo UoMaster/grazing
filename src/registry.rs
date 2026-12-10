@@ -1,3 +1,4 @@
+use crate::report;
 use crate::util;
 use crate::workspace;
 use anyhow::{Context, Result, bail};
@@ -85,10 +86,10 @@ pub fn ensure() -> Result<Registry> {
                 let backup = path.with_file_name(format!("workspace.corrupt-{}.json", now()));
                 fs::rename(&path, &backup)
                     .with_context(|| format!("cannot move corrupt registry {}", path.display()))?;
-                eprintln!(
-                    "warning: {error:#}; moved it to {} and rebuilt the workspace registry",
+                report::warning(&format!(
+                    "{error:#}; moved it to {} and rebuilt the workspace registry",
                     backup.display()
-                );
+                ));
             }
         }
     }
@@ -196,10 +197,10 @@ pub fn reconcile(registry: &mut Registry) -> Result<bool> {
                 changed = true;
             }
             Err(error) => {
-                eprintln!(
-                    "warning: cannot import workspace {}: {error:#}",
+                report::warning(&format!(
+                    "cannot import workspace {}: {error:#}",
                     entry.reference()
-                );
+                ));
             }
         }
     }
@@ -240,10 +241,10 @@ fn build() -> Result<Registry> {
         match record_from_entry(&entry) {
             Ok(record) => registry.workspaces.push(record),
             Err(error) => {
-                eprintln!(
-                    "warning: cannot import workspace {}: {error:#}",
+                report::warning(&format!(
+                    "cannot import workspace {}: {error:#}",
                     entry.reference()
-                );
+                ));
             }
         }
     }

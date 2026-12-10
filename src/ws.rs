@@ -1,6 +1,7 @@
 use crate::git;
 use crate::registry::{self, Registry};
 use crate::remove;
+use crate::report;
 use crate::show;
 use crate::util;
 use crate::workspace;
@@ -206,17 +207,15 @@ fn print_human(root: &Path, workspaces: &[Workspace]) {
             .map(|workspace| workspace.reference())
             .collect::<Vec<_>>()
             .join(", ");
-        let warning = Style::new().bold().yellow();
-        eprintln!(
-            "{} {} {} missing from disk: {references}",
-            warning.apply_to("warning:").for_stderr(),
+        report::warning(&format!(
+            "{} {} missing from disk: {references}",
             missing.len(),
             if missing.len() == 1 {
                 "workspace is"
             } else {
                 "workspaces are"
             }
-        );
+        ));
     }
 }
 

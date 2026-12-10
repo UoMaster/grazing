@@ -10,13 +10,14 @@ mod projects;
 mod registry;
 mod removal;
 mod remove;
+mod report;
 mod show;
 mod util;
 mod workspace;
 mod worktree;
 mod ws;
 
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, error::ErrorKind};
 use std::process::ExitCode;
 
 #[derive(Debug, Parser)]
@@ -52,8 +53,24 @@ enum Command {
 }
 
 fn main() -> ExitCode {
-    let Cli { command } = Cli::parse();
-    let result = registry::ensure().and_then(|mut registry| match command {
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(error) => match error.kind() {
+            ErrorKind::DisplayHelp | ErrorKind::DisplayVersion => {
+                let _ = error.print();
+                return ExitCode::SUCCESS;
+            }
+            ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand => {
+                let _ = error.print();
+                return ExitCode::from(2);
+            }
+            kind => {
+                report::usage(clap_title(kind), &clap_message(&error));
+                return ExitCode::FAILURE;
+            }
+        },
+    };
+    let result = registry::ensure().and_then(|mut registry| match cli.command {
         Command::Doctor(args) => doctor::run(args),
         Command::Create(args) => create::run(args, &mut registry),
         Command::Add(args) => add::run(args, &mut registry),
@@ -64,11 +81,44 @@ fn main() -> ExitCode {
     finish(result)
 }
 
+fn clap_title(kind: ErrorKind) -> &'static str {
+    match kind {
+        ErrorKind::UnknownArgument => "Unknown option",
+        ErrorKind::InvalidSubcommand => "Unknown command",
+        ErrorKind::MissingRequiredArgument | ErrorKind::MissingSubcommand => "Missing argument",
+        ErrorKind::InvalidValue | ErrorKind::ValueValidation | ErrorKind::WrongNumberOfValues => {
+            "Invalid value"
+        }
+        ErrorKind::TooManyValues
+        | ErrorKind::TooFewValues
+        | ErrorKind::NoEquals
+        | ErrorKind::ArgumentConflict => "Invalid arguments",
+        _ => "Invalid command line",
+    }
+}
+
+fn clap_message(error: &clap::Error) -> String {
+    let text = console::strip_ansi_codes(&error.to_string()).to_string();
+    let mut lines = text.lines().collect::<Vec<_>>();
+    if let Some(first) = lines.first_mut()
+        && let Some(rest) = first.strip_prefix("error: ")
+    {
+        *first = rest;
+    }
+    while lines
+        .last()
+        .is_some_and(|line| line.trim().is_empty() || line.starts_with("For more information"))
+    {
+        lines.pop();
+    }
+    lines.join("\n")
+}
+
 fn finish(result: anyhow::Result<()>) -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("error: {error:#}");
+            report::error(&error);
             ExitCode::FAILURE
         }
     }

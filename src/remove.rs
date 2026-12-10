@@ -1,6 +1,7 @@
 use crate::details;
 use crate::registry::{self, Registry, WorkspaceRecord};
 use crate::removal::{self, Item, Kind, Outcome, Plan};
+use crate::report;
 use crate::show;
 use crate::util;
 use anyhow::{Result, bail};
@@ -244,7 +245,7 @@ fn emit(
     println!("  worktrees removed: {}", outcome.removed_worktrees.len());
     println!("  branches deleted: {}", outcome.deleted_branches.len());
     for error in &outcome.errors {
-        eprintln!("warning: {error}");
+        report::warning(error);
     }
     Ok(())
 }
@@ -350,7 +351,7 @@ fn print_plan(plan: &Plan, options: &DeleteOptions) {
     if options.dry_run {
         println!("dry run: nothing was changed");
         for blocker in &plan.blockers {
-            eprintln!("warning: {blocker}");
+            report::warning(blocker);
         }
     }
 }

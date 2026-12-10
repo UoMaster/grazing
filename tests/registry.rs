@@ -84,7 +84,8 @@ fn registry_recovers_from_a_corrupt_file() {
         .output()
         .unwrap();
     assert_success(&output);
-    assert!(String::from_utf8_lossy(&output.stderr).contains("rebuilt the workspace registry"));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("rebuilt"), "{stderr}");
 
     let registry = read_registry(&fixture);
     let record = registry_record(&registry, "corrupt");

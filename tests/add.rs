@@ -139,7 +139,7 @@ fn add_rejects_existing_unknown_and_empty_projects() {
 
     let output = run_add(&fixture, None, &["--project", "B"], None);
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("missing --workspace"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Workspace required"));
 }
 
 #[cfg(unix)]

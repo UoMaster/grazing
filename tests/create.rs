@@ -189,7 +189,7 @@ fn create_requires_name_and_projects_without_a_terminal() {
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("missing workspace name"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Workspace name required"));
     let registry = read_registry(&fixture);
     assert_eq!(registry["workspaces"].as_array().unwrap().len(), 0);
 }
