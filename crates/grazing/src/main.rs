@@ -23,12 +23,14 @@ mod report;
 mod show;
 mod status;
 mod sync;
+mod tui;
 mod util;
 mod workspace;
 mod worktree;
 mod ws;
 
-use clap::{Parser, Subcommand, error::ErrorKind};
+use clap::{CommandFactory, Parser, Subcommand, error::ErrorKind};
+use std::io::Write;
 use std::process::ExitCode;
 
 #[derive(Debug, Parser)]
@@ -37,11 +39,11 @@ use std::process::ExitCode;
     version,
     about = "Multi-project Git worktree workspaces",
     propagate_version = true,
-    after_help = "Examples:\n  grazing doctor\n  grazing doctor --json\n  grazing model login\n  grazing create --describe \"add passkey login\" --project web --project api\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing status\n  grazing status --fetch --json\n  grazing diff --stat\n  grazing path apps/uo-work-tree\n  grazing exec -- cargo test\n  grazing exec -p api -p web --jobs 4 -- npm run lint\n  grazing sync\n  grazing sync --dry-run\n  grazing sync --continue\n  grazing add --workspace apps/uo-work-tree --project B --base dev\n  grazing remove --workspace apps/uo-work-tree --project B --yes\n  grazing projects api\n  grazing ws\n  grazing ws show apps/uo-work-tree\n  grazing ws rm apps/uo-work-tree --yes\n  grazing ws ls --json"
+    after_help = "Run `grazing` with no command for the interactive dashboard.\n\nExamples:\n  grazing\n  grazing doctor\n  grazing doctor --json\n  grazing model login\n  grazing create --describe \"add passkey login\" --project web --project api\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing status\n  grazing status --fetch --json\n  grazing diff --stat\n  grazing path apps/uo-work-tree\n  grazing exec -- cargo test\n  grazing exec -p api -p web --jobs 4 -- npm run lint\n  grazing sync\n  grazing sync --dry-run\n  grazing sync --continue\n  grazing add --workspace apps/uo-work-tree --project B --base dev\n  grazing remove --workspace apps/uo-work-tree --project B --yes\n  grazing projects api\n  grazing ws\n  grazing ws show apps/uo-work-tree\n  grazing ws rm apps/uo-work-tree --yes\n  grazing ws ls --json"
 )]
 struct Cli {
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 }
 
 #[derive(Debug, Subcommand)]
@@ -94,18 +96,32 @@ fn main() -> ExitCode {
         },
     };
     let result = match cli.command {
-        Command::Model(args) => model::run(args),
-        Command::Doctor(args) => with_registry(|_| doctor::run(args)),
-        Command::Create(args) => with_registry(|registry| create::run(args, registry)),
-        Command::Status(args) => with_registry(|registry| status::run(args, registry)),
-        Command::Diff(args) => with_registry(|registry| diff::run(args, registry)),
-        Command::Exec(args) => with_registry(|registry| exec::run(args, registry)),
-        Command::Sync(args) => with_registry(|registry| sync::run(args, registry)),
-        Command::Path(args) => with_registry(|registry| path::run(args, registry)),
-        Command::Add(args) => with_registry(|registry| add::run(args, registry)),
-        Command::Remove(args) => with_registry(|registry| remove::project(args, registry)),
-        Command::Projects(args) => with_registry(|registry| projects::run(args, registry)),
-        Command::Ws(args) => with_registry(|registry| ws::run(args, registry)),
+        None => {
+            if !util::is_interactive() {
+                let mut command = Cli::command();
+                let mut stderr = std::io::stderr();
+                let _ = command.write_help(&mut stderr);
+                let _ = writeln!(stderr);
+                let _ = writeln!(
+                    stderr,
+                    "Run grazing in a terminal for the interactive dashboard, or pass a command."
+                );
+                return ExitCode::from(2);
+            }
+            tui::run()
+        }
+        Some(Command::Model(args)) => model::run(args),
+        Some(Command::Doctor(args)) => with_registry(|_| doctor::run(args)),
+        Some(Command::Create(args)) => with_registry(|registry| create::run(args, registry)),
+        Some(Command::Status(args)) => with_registry(|registry| status::run(args, registry)),
+        Some(Command::Diff(args)) => with_registry(|registry| diff::run(args, registry)),
+        Some(Command::Exec(args)) => with_registry(|registry| exec::run(args, registry)),
+        Some(Command::Sync(args)) => with_registry(|registry| sync::run(args, registry)),
+        Some(Command::Path(args)) => with_registry(|registry| path::run(args, registry)),
+        Some(Command::Add(args)) => with_registry(|registry| add::run(args, registry)),
+        Some(Command::Remove(args)) => with_registry(|registry| remove::project(args, registry)),
+        Some(Command::Projects(args)) => with_registry(|registry| projects::run(args, registry)),
+        Some(Command::Ws(args)) => with_registry(|registry| ws::run(args, registry)),
     };
     finish(result)
 }

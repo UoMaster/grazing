@@ -6,7 +6,7 @@ use serde::Serialize;
 use std::collections::HashSet;
 use std::path::Path;
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 pub struct WorkspaceDetails {
     pub id: String,
     pub reference: String,
@@ -22,7 +22,7 @@ pub struct WorkspaceDetails {
     pub projects: Vec<ProjectDetails>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 pub struct ProjectDetails {
     pub name: String,
     pub source: String,

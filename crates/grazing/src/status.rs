@@ -5,11 +5,11 @@ use crate::show;
 use anyhow::Result;
 use dialoguer::theme::ColorfulTheme;
 
-mod parse;
-mod render;
+pub(crate) mod parse;
+pub(crate) mod render;
 
-use self::parse::parse_porcelain;
-use self::render::{CommitInfo, Output, ProjectStatus, Summary, print_human};
+pub(crate) use self::parse::{parse_porcelain, relative_time};
+pub(crate) use self::render::{CommitInfo, Output, ProjectStatus, Summary, print_human};
 
 #[derive(Debug, clap::Args)]
 pub struct StatusArgs {
@@ -133,7 +133,7 @@ fn fetch_remote(project: &ProjectRecord, remotes: &[String]) -> String {
     remotes[0].clone()
 }
 
-fn inspect_all(projects: &[ProjectRecord]) -> Vec<ProjectStatus> {
+pub(crate) fn inspect_all(projects: &[ProjectRecord]) -> Vec<ProjectStatus> {
     if projects.is_empty() {
         return Vec::new();
     }
@@ -222,7 +222,7 @@ fn inspect_project(project: &ProjectRecord) -> ProjectStatus {
     status
 }
 
-fn summarize(projects: &[ProjectStatus]) -> Summary {
+pub(crate) fn summarize(projects: &[ProjectStatus]) -> Summary {
     let mut summary = Summary {
         projects: projects.len(),
         ..Summary::default()

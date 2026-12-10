@@ -9,11 +9,14 @@ use crate::workspace;
 use crate::worktree::{self, Spec};
 use anyhow::{Context, Result, anyhow, bail};
 use dialoguer::{Confirm, MultiSelect, theme::ColorfulTheme};
-use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
+
+mod output;
+
+use self::output::{print_json, print_plan, print_success};
 
 #[derive(Debug, clap::Args)]
 pub struct CreateArgs {
@@ -32,6 +35,13 @@ pub struct CreateArgs {
         help = "Use suggestion N without prompting (1-3)"
     )]
     pub pick: Option<usize>,
+    #[arg(
+        long,
+        value_name = "TEXT",
+        conflicts_with = "describe",
+        help = "Record the work intent without generating a branch name"
+    )]
+    pub intent: Option<String>,
     #[arg(
         long,
         value_name = "DIR",
@@ -63,23 +73,6 @@ pub struct CreateArgs {
     pub json: bool,
 }
 
-#[derive(Serialize)]
-struct JsonOutput {
-    workspace: String,
-    id: String,
-    intent: Option<String>,
-    agents: Option<String>,
-    projects: Vec<JsonProject>,
-}
-
-#[derive(Serialize)]
-struct JsonProject {
-    name: String,
-    path: String,
-    base: String,
-    branch: String,
-}
-
 pub fn run(args: CreateArgs, registry: &mut Registry) -> Result<()> {
     if args.pick.is_some() && args.describe.is_none() {
         bail!("--pick can only be used with --describe");
@@ -99,7 +92,10 @@ pub fn run(args: CreateArgs, registry: &mut Registry) -> Result<()> {
         }
     }
     let branch_lists = base::load_branches(&selected)?;
-    let (name, intent) = resolve_name(&args, &selected, &branch_lists, &theme)?;
+    let (name, mut intent) = resolve_name(&args, &selected, &branch_lists, &theme)?;
+    if let Some(value) = &args.intent {
+        intent = name::intent(value);
+    }
     let workspace_root = util::workspace_root()?;
     let group = workspace_group(&parent)?;
     let group_path = workspace_root.join(&group);
@@ -375,105 +371,6 @@ fn find_agents_file(parent: &Path) -> Result<Option<PathBuf>> {
         }
     }
     Ok(fallback)
-}
-
-fn print_plan(
-    workspace: &Path,
-    id: &str,
-    intent: Option<&str>,
-    agents: Option<&Path>,
-    entries: &[Spec],
-) {
-    println!("workspace  {}", util::display_path(workspace));
-    println!("id         {id}");
-    if let Some(intent) = intent {
-        println!("intent     {intent}");
-    }
-    match agents {
-        Some(agents) => println!("agents     copy {}", util::display_path(agents)),
-        None => println!("agents     none"),
-    }
-    if let Some(entry) = entries.first() {
-        println!("branch     {}", entry.branch);
-    }
-    println!();
-    let name_width = entries
-        .iter()
-        .map(|entry| entry.name.chars().count())
-        .chain(std::iter::once("PROJECT".len()))
-        .max()
-        .unwrap_or(0);
-    let base_width = entries
-        .iter()
-        .map(|entry| entry.base.chars().count())
-        .chain(std::iter::once("BASE".len()))
-        .max()
-        .unwrap_or(0);
-    println!(
-        "{:<name_width$}  {:<base_width$}  WORKTREE",
-        "PROJECT", "BASE"
-    );
-    for entry in entries {
-        println!(
-            "{:<name_width$}  {:<base_width$}  {}",
-            entry.name,
-            entry.base,
-            util::display_path(&entry.dest)
-        );
-    }
-}
-
-fn print_success(
-    workspace: &Path,
-    id: &str,
-    intent: Option<&str>,
-    agents: Option<&Path>,
-    entries: &[Spec],
-) {
-    println!("created {}", util::display_path(workspace));
-    println!("  id {id}");
-    if let Some(intent) = intent {
-        println!("  intent {intent}");
-    }
-    match agents {
-        Some(agents) => println!("  AGENTS.md copied from {}", util::display_path(agents)),
-        None => println!("  AGENTS.md not copied"),
-    }
-    for entry in entries {
-        println!(
-            "  {}  branch {} from {}  -> {}",
-            entry.name,
-            entry.branch,
-            entry.base,
-            util::display_path(&entry.dest)
-        );
-    }
-}
-
-fn print_json(
-    workspace: &Path,
-    id: &str,
-    intent: Option<&str>,
-    agents: Option<&Path>,
-    entries: &[Spec],
-) -> Result<()> {
-    let output = JsonOutput {
-        workspace: workspace.display().to_string(),
-        id: id.to_string(),
-        intent: intent.map(str::to_string),
-        agents: agents.map(|path| path.display().to_string()),
-        projects: entries
-            .iter()
-            .map(|entry| JsonProject {
-                name: entry.name.clone(),
-                path: entry.dest.display().to_string(),
-                base: entry.base.clone(),
-                branch: entry.branch.clone(),
-            })
-            .collect(),
-    };
-    println!("{}", serde_json::to_string_pretty(&output)?);
-    Ok(())
 }
 
 fn execute(workspace: &Path, agents: Option<&Path>, entries: &[Spec]) -> Result<()> {

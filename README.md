@@ -57,6 +57,63 @@ From source:
 cargo install --path crates/grazing --locked
 ```
 
+## Interactive dashboard
+
+Run `grazing` with no command to open the interactive dashboard in a terminal:
+
+```bash
+grazing
+```
+
+The left sidebar lists every workspace, grouped by the directory that contains the source projects.
+Each row shows the workspace health dot, its dirty count, ahead/behind markers, and the workspace
+intent or project names. The main area has three views:
+
+- `overview` — workspace metadata and a project table with branch, base, changes, ahead/behind,
+  unpushed commits, conflicts, and the latest commit. The selected project's path and status are
+  shown at the bottom.
+- `changes` — a file list for the workspace, grouped by project, with a patch preview. Switch
+  between working tree, staged, and base diff modes.
+- `activity` — a live log of `create`, `add`, `remove`, `sync`, and `exec` runs, with streamed
+  output and the exit status of each job.
+
+Every action maps to an existing command, but confirmation is required before anything destructive:
+create and add use the same project scan, base-branch selection, and AI/manual branch naming as
+the CLI; remove keeps branches by default and can force dirty worktrees; sync can opt into
+autostash; exec asks for the command and runs it through `sh -c` in every project.
+
+| Key | Action |
+| --- | --- |
+| `j` / `k`, `↑` / `↓` | Move the selection |
+| `h` / `l`, `←` / `→` | Focus the sidebar / main view; collapse or expand a group |
+| `g` / `G` | First / last item |
+| `Tab` / `Shift+Tab` | Next / previous view |
+| `1` / `2` / `3` | Overview / changes / activity |
+| `m` | Context menu for the selected workspace or project |
+| `Enter` | Open the selection, show a menu, or focus the patch |
+| `Esc` | Go back |
+| `n` | New workspace |
+| `a` | Add a project to the selected workspace |
+| `s` | Sync the selected workspace |
+| `x` | Run a command in every project |
+| `d` / `D` | Changes for all projects / for the selected project |
+| `w` / `S` / `b` | Changes view: working tree / staged / base |
+| `A` | Changes view: toggle all projects and the selected project |
+| `e` | Activity view: stop the running job |
+| `r` | Refresh the workspace list and status |
+| `y` / `o` | Copy / open the selected path |
+| `/` | Filter workspaces |
+| `Ctrl+P` or `:` | Command palette and workspace/project switcher |
+| `?` | Keyboard help |
+| `q` or `Ctrl+C` | Quit |
+
+The dashboard is mouse-friendly: click workspaces and tabs, click project rows, right-click a
+workspace or project for its context menu, and scroll lists and patches with the wheel. Jobs keep
+streaming while you move around, and a running job is stopped when you quit after confirming.
+
+Bare `grazing` requires a terminal. When stdin or stdout is not a terminal, it prints the command
+help and exits with status 2 so scripts and batch usage never hang.
+
 ## Commands
 
 ### doctor
@@ -173,6 +230,7 @@ name, so it cannot contain path separators.
 | --- | --- |
 | `--describe <TEXT>` | Describe the work and generate three branch names with the configured model. |
 | `--pick <N>` | Use suggestion N (1-3) without prompting. Requires `--describe`. |
+| `--intent <TEXT>` | Record the work intent without generating a name. |
 | `--dir <DIR>` | Directory that contains the projects. Defaults to `.`. |
 | `-p, --project <NAME>` | Project to include. Repeat for several projects. |
 | `-b, --base [PROJECT=]BRANCH` | Base branch for all projects, or `PROJECT=BRANCH` for one project. Repeatable. |

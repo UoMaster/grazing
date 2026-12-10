@@ -422,3 +422,36 @@ fn create_writes_workspace_registry() {
     let json: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(json["id"], record["id"]);
 }
+
+#[test]
+fn create_records_an_intent_without_ai() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+
+    let output = grazing(&fixture.home)
+        .args(["create", "intent-demo", "--dir"])
+        .arg(&fixture.parent)
+        .args([
+            "--project",
+            "A",
+            "--base",
+            "A=main",
+            "--intent",
+            "add passkey login",
+            "--yes",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["intent"], "add passkey login");
+
+    let shown = grazing(&fixture.home)
+        .args(["ws", "show", "parent/intent-demo", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&shown);
+    let json: Value = serde_json::from_slice(&shown.stdout).unwrap();
+    assert_eq!(json["intent"], "add passkey login");
+}

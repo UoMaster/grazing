@@ -16,7 +16,7 @@ pub struct Output {
     pub projects: Vec<ProjectStatus>,
 }
 
-#[derive(Serialize, Default)]
+#[derive(Serialize, Default, Clone)]
 pub struct Summary {
     pub projects: usize,
     pub missing: usize,
@@ -27,7 +27,7 @@ pub struct Summary {
     pub unpushed: usize,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 pub struct ProjectStatus {
     pub name: String,
     pub source: String,
@@ -48,7 +48,7 @@ pub struct ProjectStatus {
     pub base_error: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 pub struct CommitInfo {
     pub hash: String,
     pub subject: String,

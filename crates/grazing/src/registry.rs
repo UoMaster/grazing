@@ -76,6 +76,14 @@ pub fn now() -> u64 {
 }
 
 pub fn ensure() -> Result<Registry> {
+    ensure_inner(true)
+}
+
+pub fn ensure_quiet() -> Result<Registry> {
+    ensure_inner(false)
+}
+
+fn ensure_inner(warn: bool) -> Result<Registry> {
     let root = util::workspace_root()?;
     fs::create_dir_all(&root)
         .with_context(|| format!("cannot create directory {}", root.display()))?;
@@ -88,15 +96,17 @@ pub fn ensure() -> Result<Registry> {
                 let backup = path.with_file_name(format!("workspace.corrupt-{}.json", now()));
                 fs::rename(&path, &backup)
                     .with_context(|| format!("cannot move corrupt registry {}", path.display()))?;
-                report::warning(&format!(
-                    "{error:#}; moved it to {} and rebuilt the workspace registry",
-                    backup.display()
-                ));
+                if warn {
+                    report::warning(&format!(
+                        "{error:#}; moved it to {} and rebuilt the workspace registry",
+                        backup.display()
+                    ));
+                }
             }
         }
     }
 
-    let mut registry = build()?;
+    let mut registry = build(warn)?;
     save(&mut registry)?;
     cleanup_legacy(&registry);
     Ok(registry)
@@ -182,6 +192,14 @@ pub fn find<'a>(registry: &'a Registry, target: &str) -> Result<Vec<&'a Workspac
 }
 
 pub fn reconcile(registry: &mut Registry) -> Result<bool> {
+    reconcile_inner(registry, true)
+}
+
+pub fn reconcile_quiet(registry: &mut Registry) -> Result<bool> {
+    reconcile_inner(registry, false)
+}
+
+fn reconcile_inner(registry: &mut Registry, warn: bool) -> Result<bool> {
     let root = util::workspace_root()?;
     let known: HashSet<PathBuf> = registry
         .workspaces
@@ -199,10 +217,12 @@ pub fn reconcile(registry: &mut Registry) -> Result<bool> {
                 changed = true;
             }
             Err(error) => {
-                report::warning(&format!(
-                    "cannot import workspace {}: {error:#}",
-                    entry.reference()
-                ));
+                if warn {
+                    report::warning(&format!(
+                        "cannot import workspace {}: {error:#}",
+                        entry.reference()
+                    ));
+                }
             }
         }
     }
@@ -233,7 +253,7 @@ pub fn upsert_projects(record: &mut WorkspaceRecord, projects: Vec<ProjectRecord
         .sort_by_cached_key(|project| project.name.to_lowercase());
 }
 
-fn build() -> Result<Registry> {
+fn build(warn: bool) -> Result<Registry> {
     let root = util::workspace_root()?;
     let mut registry = Registry {
         version: CURRENT_VERSION,
@@ -243,10 +263,12 @@ fn build() -> Result<Registry> {
         match record_from_entry(&entry) {
             Ok(record) => registry.workspaces.push(record),
             Err(error) => {
-                report::warning(&format!(
-                    "cannot import workspace {}: {error:#}",
-                    entry.reference()
-                ));
+                if warn {
+                    report::warning(&format!(
+                        "cannot import workspace {}: {error:#}",
+                        entry.reference()
+                    ));
+                }
             }
         }
     }
