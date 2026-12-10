@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#0b0d0a"/>
+  <g stroke="#252b21" stroke-width="1">
+    <path d="M0 90h1200M0 180h1200M0 270h1200M0 360h1200M0 450h1200M0 540h1200"/>
+    <path d="M90 0v630M180 0v630M270 0v630M360 0v630M450 0v630M540 0v630M630 0v630M720 0v630M810 0v630M900 0v630M990 0v630M1080 0v630"/>
+  </g>
+  <path d="M60 60h26l6 6v26H60z" fill="none" stroke="#f2f5eb" stroke-width="2"/>
+  <path d="M68 86V74M75 86V66M82 86V76" stroke="#b9f45c" stroke-width="4" stroke-linecap="square"/>
+  <text x="108" y="88" fill="#f2f5eb" font-family="Arial, Helvetica, sans-serif" font-size="42" font-weight="800" letter-spacing="-2">grazing</text>
+  <text x="62" y="170" fill="#b9f45c" font-family="Menlo, monospace" font-size="18" letter-spacing="4">MULTI-PROJECT GIT WORKTREE WORKSPACES</text>
+  <text x="60" y="300" fill="#f2f5eb" font-family="Arial, Helvetica, sans-serif" font-size="94" font-weight="900" letter-spacing="-6">One branch.</text>
+  <text x="60" y="400" fill="#b9f45c" font-family="Arial, Helvetica, sans-serif" font-size="94" font-weight="900" letter-spacing="-6">Every project.</text>
+  <text x="60" y="500" fill="#f2f5eb" font-family="Arial, Helvetica, sans-serif" font-size="94" font-weight="900" letter-spacing="-6">One workspace.</text>
+  <rect x="790" y="150" width="350" height="330" fill="#080a07" stroke="#394133" stroke-width="2"/>
+  <rect x="790" y="150" width="350" height="38" fill="#0d100b" stroke="#20261c" stroke-width="1"/>
+  <circle cx="812" cy="169" r="4" fill="#ff8078"/>
+  <circle cx="828" cy="169" r="4" fill="#e6c25f"/>
+  <circle cx="844" cy="169" r="4" fill="#8ee06f"/>
+  <text x="864" y="174" fill="#717a68" font-family="Menlo, monospace" font-size="12">grazing — create</text>
+  <text x="812" y="230" fill="#b9f45c" font-family="Menlo, monospace" font-size="14">$</text>
+  <text x="832" y="230" fill="#dfe6d3" font-family="Menlo, monospace" font-size="14">grazing create checkout</text>
+  <text x="832" y="256" fill="#dfe6d3" font-family="Menlo, monospace" font-size="14">--dir ~/Code/apps</text>
+  <text x="832" y="282" fill="#dfe6d3" font-family="Menlo, monospace" font-size="14">--project api --project web</text>
+  <line x1="812" y1="312" x2="1118" y2="312" stroke="#20261c" stroke-width="1"/>
+  <text x="812" y="344" fill="#8ee06f" font-family="Menlo, monospace" font-size="13">✓</text>
+  <text x="834" y="344" fill="#dfe6d3" font-family="Menlo, monospace" font-size="13">3 worktrees</text>
+  <text x="812" y="370" fill="#8ee06f" font-family="Menlo, monospace" font-size="13">✓</text>
+  <text x="834" y="370" fill="#dfe6d3" font-family="Menlo, monospace" font-size="13">1 branch</text>
+  <text x="812" y="396" fill="#8ee06f" font-family="Menlo, monospace" font-size="13">✓</text>
+  <text x="834" y="396" fill="#dfe6d3" font-family="Menlo, monospace" font-size="13">AGENTS.md copied</text>
+  <rect x="812" y="428" width="86" height="24" fill="#b9f45c"/>
+  <text x="822" y="445" fill="#0a0d06" font-family="Menlo, monospace" font-size="12" font-weight="700">checkout</text>
+  <text x="62" y="590" fill="#737b6d" font-family="Menlo, monospace" font-size="16" letter-spacing="1">one registry · no daemon · every command supports --json</text>
+</svg>

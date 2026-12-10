@@ -1,0 +1,307 @@
+.explorer {
+  display: grid;
+  grid-template-columns: 326px minmax(0, 1fr);
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+}
+
+.cmd-list {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--line-2);
+}
+
+.cmd-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 15px 15px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.18s ease;
+}
+
+.cmd-item:last-child {
+  border-bottom: 0;
+}
+
+.cmd-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: transparent;
+  transition: background 0.18s ease;
+}
+
+.cmd-item:hover {
+  background: var(--panel-2);
+}
+
+.cmd-item.is-active {
+  background: var(--panel-2);
+}
+
+.cmd-item.is-active::before {
+  background: var(--accent);
+}
+
+.cmd-index {
+  padding-top: 2px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  transition: color 0.18s ease;
+}
+
+.cmd-item.is-active .cmd-index,
+.cmd-item:hover .cmd-index {
+  color: var(--accent);
+}
+
+.cmd-body {
+  min-width: 0;
+}
+
+.cmd-body b {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  transition: color 0.18s ease;
+}
+
+.cmd-item:hover .cmd-body b,
+.cmd-item.is-active .cmd-body b {
+  color: var(--accent);
+}
+
+.cmd-body small {
+  display: block;
+  margin-top: 4px;
+  color: var(--faint);
+  font-family: var(--font-body);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.cmd-arrow {
+  padding-top: 1px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0;
+  transform: translateX(-3px);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    color 0.18s ease;
+}
+
+.cmd-item:hover .cmd-arrow,
+.cmd-item.is-active .cmd-arrow {
+  color: var(--accent);
+  opacity: 1;
+  transform: none;
+}
+
+.cmd-stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--term-bg);
+}
+
+.cmd-stage-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--term-line);
+  background: var(--term-panel);
+}
+
+.cmd-stage-title {
+  overflow: hidden;
+  color: var(--term-dim);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmd-stage-title b {
+  color: var(--term-text);
+  font-weight: 500;
+}
+
+.cmd-stage-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.cmd-counter {
+  margin-right: 4px;
+  color: var(--term-dim);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  border: 1px solid var(--term-line);
+  background: transparent;
+  color: var(--term-dim);
+  cursor: pointer;
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+
+.icon-btn:hover {
+  border-color: var(--term-accent);
+  background: var(--term-accent-soft);
+  color: var(--term-accent);
+}
+
+.icon-btn svg {
+  width: 10px;
+  height: 10px;
+}
+
+.autoplay {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--term-line);
+  background: transparent;
+  color: var(--term-dim);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+
+.autoplay:hover {
+  color: var(--term-text);
+}
+
+.autoplay.is-on {
+  border-color: color-mix(in srgb, var(--term-green) 40%, var(--term-line));
+  color: var(--term-green);
+}
+
+.autoplay-dot {
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+.autoplay.is-on .autoplay-dot {
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+.cmd-command {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 50px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--term-line);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.cmd-command .prompt {
+  flex-shrink: 0;
+  color: var(--term-accent);
+}
+
+.cmd-command code {
+  min-width: 0;
+  color: var(--term-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cmd-canvas {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-height: 356px;
+  padding: 18px 16px;
+  overflow: hidden;
+}
+
+.cmd-bottom {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 11px 16px 12px;
+  border-top: 1px solid var(--term-line);
+  background: var(--term-panel);
+}
+
+.cmd-caption {
+  max-width: 74ch;
+  color: var(--term-dim);
+  font-family: var(--font-body);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.cmd-caption b {
+  color: var(--term-text);
+  font-weight: 500;
+}
+
+.cmd-caption code {
+  color: var(--term-text);
+  font-size: 10px;
+}
+
+.cmd-bottom .replay {
+  flex-shrink: 0;
+  margin-left: auto;
+  border-color: var(--term-line);
+  color: var(--term-dim);
+}
+
+.cmd-bottom .replay:hover {
+  border-color: var(--term-accent);
+  background: var(--term-accent-soft);
+  color: var(--term-accent);
+}

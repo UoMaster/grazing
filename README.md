@@ -38,7 +38,7 @@ directories (base branches cannot be recovered).
 ## Install
 
 ```bash
-cargo install --path . --locked
+cargo install --path crates/grazing --locked
 ```
 
 ## Commands
@@ -267,10 +267,38 @@ directories that are missing from the registry. If the registry file is corrupt,
 up as `workspace.corrupt-*.json` and rebuilt. Registered workspaces whose directory disappeared
 are marked `present: false` in JSON and produce a warning in human output.
 
+## Repository layout
+
+```text
+crates/grazing   the CLI
+apps/web         the official website
+apps/desktop     future desktop client
+scripts          repository checks
+```
+
+The CLI keeps Git-specific worktree code in dedicated modules so another repository backend
+can be added without restructuring the workspace.
+
+## Website
+
+The official site lives in `apps/web` and is built with React, TypeScript, and Vite. It has an
+English and a Chinese view, a light and a dark ground, and a scripted animation for every
+command.
+
+```bash
+cd apps/web
+npm install
+npm run dev
+npm run build
+```
+
+The site is a static build with relative asset URLs. To publish it with GitHub Pages, enable
+Pages with **GitHub Actions** as the source and run the **Pages** workflow.
+
 ## Development
 
 ```bash
-cargo run -- --help
+cargo run -p grazing -- --help
 cargo build
 cargo test
 ```
@@ -287,7 +315,7 @@ Every `cargo build` updates the global `grazing` command automatically.
 For a release build installed into `~/.cargo/bin`:
 
 ```bash
-cargo install --path . --locked
+cargo install --path crates/grazing --locked
 ```
 
 ## Distribution

@@ -1,0 +1,430 @@
+@media (max-width: 760px) {
+  .nav-gh {
+    display: none;
+  }
+
+  .brand-version {
+    display: none;
+  }
+
+  .hero {
+    padding-top: 40px;
+  }
+
+  .hero h1 {
+    font-size: clamp(48px, 12vw, 80px);
+  }
+
+  .hero-meta {
+    gap: 6px 12px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .stat:nth-child(2) {
+    border-right: 0;
+  }
+
+  .stat:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .problem-body {
+    grid-template-columns: 1fr;
+  }
+
+  .problem-divider {
+    height: 1px;
+  }
+
+  .manual-side,
+  .grazing-side {
+    padding: 18px 16px;
+  }
+
+  .problem-foot {
+    flex-wrap: wrap;
+    gap: 14px 20px;
+  }
+
+  .problem-foot .replay {
+    margin-left: 0;
+  }
+
+  .feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .feature {
+    min-height: 240px;
+  }
+
+  .steps {
+    grid-template-columns: 1fr;
+  }
+
+  .step {
+    min-height: 220px;
+  }
+
+  .scene-split,
+  .create-grid,
+  .add-grid,
+  .ws-grid,
+  .remove-grid,
+  .wsrm-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .create-grid {
+    gap: 8px;
+  }
+
+  .create-arrow {
+    height: 16px;
+    transform: rotate(90deg);
+  }
+
+  .create-arrow.is-on {
+    animation: none;
+  }
+
+  .proj-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cmd-canvas {
+    min-height: 380px;
+    padding: 14px 12px;
+  }
+
+  .cmd-stage-bar {
+    height: 36px;
+  }
+
+  .cmd-command {
+    padding: 11px 12px;
+  }
+
+  .cmd-bottom {
+    padding: 10px 12px;
+  }
+
+  .cmd-caption {
+    font-size: 10.5px;
+  }
+
+  .end-word {
+    font-size: clamp(110px, 30vw, 220px);
+  }
+
+  .foot {
+    gap: 12px 18px;
+  }
+
+  .foot-meta {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .nav .btn-sm {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .container {
+    padding: 0 18px;
+  }
+
+  .nav {
+    height: 58px;
+    padding: 0 16px;
+  }
+
+  .nav .btn-sm {
+    height: 34px;
+    padding: 0 11px;
+    font-size: 9.5px;
+  }
+
+  .hero {
+    padding-top: 32px;
+  }
+
+  .hero h1 {
+    font-size: clamp(43px, 13.2vw, 68px);
+    font-stretch: 66%;
+  }
+
+  html[lang='zh-CN'] .hero h1 {
+    font-size: clamp(40px, 11.5vw, 64px);
+  }
+
+  .eyebrow {
+    font-size: 8px;
+    letter-spacing: 0.12em;
+  }
+
+  .lede {
+    font-size: 14.5px;
+  }
+
+  .install-bar {
+    min-height: 50px;
+  }
+
+  .install-bar .prompt {
+    padding: 0 10px;
+    font-size: 11px;
+  }
+
+  .install-bar code {
+    font-size: 10.5px;
+  }
+
+  .copy {
+    min-width: 52px;
+    padding: 0 8px;
+    font-size: 8.5px;
+  }
+
+  .hero-actions .btn {
+    height: 44px;
+    padding: 0 15px;
+    font-size: 10px;
+  }
+
+  .hero-map {
+    grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1.08fr);
+    min-height: 190px;
+    padding: 14px 10px;
+  }
+
+  .map-node {
+    padding: 7px;
+  }
+
+  .map-node b {
+    font-size: 9px;
+  }
+
+  .map-node em {
+    font-size: 8px;
+  }
+
+  .map-target {
+    padding: 10px;
+  }
+
+  .map-target b {
+    font-size: 9.5px;
+  }
+
+  .map-wires {
+    height: 140px;
+  }
+
+  .hero-command {
+    min-height: 92px;
+    padding: 12px;
+    font-size: 10.5px;
+  }
+
+  .hero-output {
+    min-height: 84px;
+    padding: 12px;
+  }
+
+  .hero-out-line {
+    font-size: 9px;
+  }
+
+  .hero-status {
+    padding: 9px 12px;
+    font-size: 7.5px;
+  }
+
+  .section {
+    padding: 62px 0;
+  }
+
+  .section-head h2 {
+    font-size: clamp(34px, 10vw, 48px);
+  }
+
+  html[lang='zh-CN'] .section-head h2 {
+    font-size: clamp(30px, 9vw, 44px);
+  }
+
+  .section-head p {
+    font-size: 14px;
+  }
+
+  .stat {
+    padding: 17px 16px 18px;
+  }
+
+  .stat b {
+    font-size: 30px;
+  }
+
+  .stat span {
+    font-size: 8px;
+  }
+
+  .manual-line {
+    font-size: 9px;
+  }
+
+  .problem-head {
+    padding: 12px 14px;
+  }
+
+  .problem-title,
+  .problem-count {
+    font-size: 8.5px;
+  }
+
+  .score b {
+    font-size: 27px;
+  }
+
+  .score span {
+    font-size: 8px;
+  }
+
+  .feature {
+    padding: 20px;
+  }
+
+  .feature h3 {
+    font-size: 22px;
+  }
+
+  .agents-copy h2 {
+    font-size: clamp(36px, 11vw, 54px);
+  }
+
+  .agent-card {
+    width: 100%;
+  }
+
+  .agents-visual::before {
+    display: none;
+  }
+
+  .step {
+    padding: 20px;
+  }
+
+  .step-num {
+    font-size: 38px;
+  }
+
+  .step h3 {
+    font-size: 22px;
+  }
+
+  .end {
+    padding: 70px 0 100px;
+  }
+
+  .end h2 {
+    font-size: clamp(46px, 13.5vw, 76px);
+  }
+
+  .end-word {
+    right: -8%;
+    bottom: -2%;
+    font-size: 40vw;
+    opacity: 0.35;
+  }
+
+  .end .install-bar {
+    min-height: 50px;
+  }
+
+  .foot {
+    padding: 18px;
+  }
+
+  .cmd-item {
+    min-width: 190px;
+    padding: 12px;
+  }
+
+  .cmd-body small {
+    font-size: 10px;
+  }
+
+  .cmd-canvas {
+    align-items: flex-start;
+    min-height: 420px;
+    padding: 12px 10px;
+  }
+
+  .cmd-stage-title {
+    max-width: 120px;
+  }
+
+  .cmd-counter {
+    display: none;
+  }
+
+  .proj-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .proj-card {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 10px;
+  }
+
+  .proj-head {
+    grid-column: 1 / -1;
+  }
+
+  .proj-meta {
+    margin-top: 7px;
+  }
+
+  .proj-status {
+    grid-column: 1 / -1;
+    margin-top: 7px;
+  }
+
+  .thead,
+  .trow {
+    gap: 5px;
+    padding: 6px;
+    font-size: 7.5px;
+  }
+
+  .trow code,
+  .trow em {
+    font-size: 7px;
+  }
+
+  .detail-meta {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .detail-meta .ok {
+    justify-self: start;
+  }
+
+  .cmd-caption {
+    font-size: 10px;
+  }
+
+  .cmd-bottom .replay {
+    padding: 5px 6px;
+    font-size: 8px;
+  }
+}

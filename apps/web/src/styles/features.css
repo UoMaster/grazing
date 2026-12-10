@@ -1,0 +1,246 @@
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--line-2);
+  border-left: 1px solid var(--line-2);
+}
+
+.feature {
+  display: flex;
+  flex-direction: column;
+  min-height: 300px;
+  padding: 24px;
+  border-right: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
+  background: var(--panel);
+  transition: background 0.2s ease;
+}
+
+.feature:hover {
+  background: var(--panel-2);
+}
+
+.feature-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.feature-top b {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.feature h3 {
+  margin-top: 26px;
+  font-size: 25px;
+  font-stretch: 84%;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.feature p {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.62;
+}
+
+.feature p code {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.micro {
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+  margin-top: auto;
+  padding-top: 22px;
+}
+
+.micro-registry {
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--faint);
+}
+
+.micro-file {
+  position: relative;
+  width: 112px;
+  padding: 9px 10px;
+  border: 1px solid var(--line-2);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 8.5px;
+  line-height: 1.6;
+}
+
+.micro-file::before {
+  content: '';
+  display: block;
+  width: 26px;
+  height: 3px;
+  margin-bottom: 7px;
+  background: var(--accent);
+}
+
+.micro-file i {
+  display: block;
+  width: 70%;
+  height: 2px;
+  margin-top: 4px;
+  background: var(--line-2);
+}
+
+.micro-file i:nth-child(3) {
+  width: 52%;
+}
+
+.micro-file i:nth-child(4) {
+  width: 62%;
+}
+
+.micro-pulse {
+  width: 5px;
+  height: 5px;
+  background: var(--green);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+.micro-bases {
+  width: 100%;
+  display: grid;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+}
+
+.micro-base {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  color: var(--faint);
+}
+
+.micro-base b {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.micro-base em {
+  color: var(--accent);
+  font-style: normal;
+}
+
+.micro-json {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  line-height: 1.7;
+}
+
+.micro-json b {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.micro-safe {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.micro-shield {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 38px;
+  border: 1px solid color-mix(in srgb, var(--green) 40%, var(--line));
+  color: var(--green);
+  clip-path: polygon(50% 0, 100% 18%, 100% 64%, 50% 100%, 0 64%, 0 18%);
+}
+
+.micro-shield svg {
+  width: 14px;
+  height: 14px;
+}
+
+.micro-safe span {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  line-height: 1.7;
+}
+
+.micro-safe b {
+  display: block;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.micro-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  width: 100%;
+}
+
+.micro-grid i {
+  aspect-ratio: 1;
+  background: var(--line);
+}
+
+.micro-grid i.hot {
+  background: var(--accent);
+}
+
+.micro-grid i.warm {
+  background: color-mix(in srgb, var(--accent) 40%, var(--line));
+}
+
+.micro-agents {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.micro-agent {
+  flex: 1;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  line-height: 1.6;
+}
+
+.micro-agent b {
+  display: block;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.micro-agent .cursor {
+  display: inline-block;
+  width: 4px;
+  height: 8px;
+  margin: 0;
+  vertical-align: -1px;
+}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" data-ground="ink">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>grazing — one branch across every Git project</title>
+    <meta
+      name="description"
+      content="grazing turns a directory of Git repositories into one workspace, with the same branch checked out in every project. One command, one registry, no daemon."
+    />
+    <meta name="theme-color" content="#0c0e0b" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="grazing — one branch across every Git project" />
+    <meta
+      property="og:description"
+      content="Multi-project Git worktree workspaces. Pick your projects, pick each base branch, and get back to the code."
+    />
+    <meta property="og:image" content="./og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="grazing — one branch, every project, one workspace" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="grazing — one branch across every Git project" />
+    <meta
+      name="twitter:description"
+      content="Multi-project Git worktree workspaces. Pick your projects, pick each base branch, and get back to the code."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem('grazing-ground');
+          const ground = saved === 'paper' || saved === 'ink' ? saved : 'ink';
+          document.documentElement.dataset.ground = ground;
+          document.documentElement.style.colorScheme = ground === 'paper' ? 'light' : 'dark';
+          if (localStorage.getItem('grazing-language') === 'zh') {
+            document.documentElement.lang = 'zh-CN';
+          }
+        } catch {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

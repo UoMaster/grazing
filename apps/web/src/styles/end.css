@@ -1,0 +1,148 @@
+.end {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(80px, 10vw, 140px) 0 clamp(100px, 12vw, 160px);
+  border-top: 1px solid var(--line-2);
+}
+
+.end-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 760px;
+}
+
+.end h2 {
+  margin-top: 20px;
+  font-size: clamp(52px, 7.4vw, 104px);
+  font-stretch: 68%;
+  font-weight: 900;
+  line-height: 0.86;
+}
+
+.end p {
+  max-width: 54ch;
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.end .install-bar {
+  max-width: 640px;
+  margin-top: 30px;
+}
+
+.end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.end-meta {
+  margin-top: 22px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+}
+
+.end-word {
+  position: absolute;
+  right: -2%;
+  bottom: -4%;
+  z-index: 1;
+  color: transparent;
+  font-family: var(--font-display);
+  font-size: clamp(140px, 24vw, 340px);
+  font-stretch: 62%;
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  line-height: 0.75;
+  -webkit-text-stroke: 1px var(--line-2);
+  opacity: 0.55;
+  pointer-events: none;
+  user-select: none;
+}
+
+.end-ripples {
+  position: absolute;
+  right: -12%;
+  top: -20%;
+  z-index: 0;
+  width: min(800px, 70vw);
+  color: var(--accent);
+  opacity: 0.09;
+  pointer-events: none;
+}
+
+.end-ripples svg {
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  padding: 22px var(--gutter);
+  border-top: 1px solid var(--line-2);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+}
+
+.foot-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.foot-brand .brand-mark {
+  width: 18px;
+  height: 18px;
+}
+
+.foot-brand b {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-stretch: 92%;
+  font-weight: 900;
+  letter-spacing: -0.05em;
+}
+
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.foot-links a {
+  color: var(--muted);
+  transition: color 0.16s ease;
+}
+
+.foot-links a:hover {
+  color: var(--accent);
+}
+
+.foot-meta {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.foot-meta .live {
+  width: 4px;
+  height: 4px;
+  background: var(--green);
+  animation: pulse 2.4s ease-in-out infinite;
+}
