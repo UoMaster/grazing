@@ -1,0 +1,414 @@
+.tui-window {
+  --tui-bg: #0f1311;
+  --tui-sidebar: #121714;
+  --tui-panel: #151a17;
+  --tui-surface: #1c221e;
+  --tui-surface-hi: #262e28;
+  --tui-selection: #222f27;
+  --tui-text: #e5e9e3;
+  --tui-muted: #b6beb7;
+  --tui-dim: #737d74;
+  --tui-faint: #4b534c;
+  --tui-accent: #a8d98b;
+  --tui-accent-ink: #11180d;
+  --tui-green: #9ad98b;
+  --tui-yellow: #e3c47a;
+  --tui-red: #e07178;
+  --tui-blue: #82aaff;
+  --tui-mauve: #c9a7f5;
+  --tui-line: #262e28;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: clamp(500px, 54vw, 600px);
+  border: 1px solid var(--line-2);
+  background: var(--tui-bg);
+  color: var(--tui-text);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.45;
+  outline: none;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+[data-ground='paper'] .tui-window {
+  --tui-bg: #fbf7ec;
+  --tui-sidebar: #f0ead9;
+  --tui-panel: #ece6d5;
+  --tui-surface: #e2dbc8;
+  --tui-surface-hi: #d3cab4;
+  --tui-selection: #d9e8c8;
+  --tui-text: #15160f;
+  --tui-muted: #3d4033;
+  --tui-dim: #6d705f;
+  --tui-faint: #898b7a;
+  --tui-accent: #2a6f34;
+  --tui-accent-ink: #f9f5e8;
+  --tui-green: #1c7a3a;
+  --tui-yellow: #946a00;
+  --tui-red: #b3342c;
+  --tui-blue: #245fa8;
+  --tui-mauve: #6b3fa0;
+  --tui-line: #d9d2bf;
+}
+
+.tui-window.is-focused {
+  border-color: color-mix(in srgb, var(--tui-accent) 46%, var(--line-2));
+}
+
+.tui-window.is-full {
+  position: fixed;
+  inset: 10px;
+  z-index: 120;
+  height: auto;
+  border-color: color-mix(in srgb, var(--tui-accent) 40%, var(--line-2));
+}
+
+.tui-window.is-full .tui-body {
+  font-size: 12px;
+}
+
+.tui-chrome {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--tui-line);
+  background: var(--tui-panel);
+  color: var(--tui-dim);
+  font-size: 9px;
+}
+
+.tui-dots {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.tui-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tui-surface-hi);
+}
+
+.tui-dots i:first-child {
+  background: color-mix(in srgb, var(--tui-red) 80%, var(--tui-surface));
+}
+
+.tui-dots i:nth-child(2) {
+  background: color-mix(in srgb, var(--tui-yellow) 80%, var(--tui-surface));
+}
+
+.tui-dots i:last-child {
+  background: color-mix(in srgb, var(--tui-green) 80%, var(--tui-surface));
+}
+
+.tui-chrome-title {
+  color: var(--tui-muted);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.tui-chrome-title span {
+  color: var(--tui-faint);
+}
+
+.tui-chrome-title b {
+  color: var(--tui-text);
+  font-weight: 500;
+}
+
+.tui-chip {
+  padding: 1px 5px;
+  border: 1px solid var(--tui-line);
+  color: var(--tui-accent);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+}
+
+.tui-focus {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: var(--tui-faint);
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.tui-focus i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--tui-faint);
+}
+
+.tui-focus.is-on {
+  color: var(--tui-green);
+}
+
+.tui-focus.is-on i {
+  background: var(--tui-green);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--tui-green) 60%, transparent);
+}
+
+.tui-chrome-tools {
+  display: flex;
+  gap: 5px;
+}
+
+.tui-chrome-tools button {
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--tui-line);
+  background: transparent;
+  color: var(--tui-dim);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tui-chrome-tools button:hover {
+  border-color: var(--tui-accent);
+  background: color-mix(in srgb, var(--tui-accent) 10%, transparent);
+  color: var(--tui-accent);
+}
+
+.tui-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.tui-side {
+  display: flex;
+  width: 232px;
+  flex-shrink: 0;
+  flex-direction: column;
+  border-right: 1px solid var(--tui-line);
+  background: var(--tui-sidebar);
+}
+
+.tui-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 9px;
+  color: var(--tui-accent);
+}
+
+.tui-side-head b {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.tui-side-head span {
+  color: var(--tui-faint);
+  font-size: 8px;
+}
+
+.tui-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  margin: 0 8px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--tui-faint);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  text-align: left;
+}
+
+.tui-filter:hover,
+.tui-filter.has-value {
+  color: var(--tui-muted);
+}
+
+.tui-filter.is-active {
+  background: var(--tui-surface);
+  cursor: text;
+}
+
+.tui-filter input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tui-text);
+  outline: none;
+  font: inherit;
+  caret-color: var(--tui-accent);
+}
+
+.tui-side-body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 0 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.tui-group + .tui-group {
+  margin-top: 4px;
+}
+
+.tui-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 20px;
+  padding: 0 9px;
+  border: 0;
+  background: transparent;
+  color: var(--tui-dim);
+  cursor: pointer;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.tui-group-head:hover {
+  color: var(--tui-text);
+}
+
+.tui-group-head em {
+  color: var(--tui-faint);
+  font-style: normal;
+  font-weight: 400;
+}
+
+.tui-ws {
+  display: grid;
+  grid-template-columns: 7px minmax(0, 1fr) auto;
+  grid-template-areas: "dot name badge" ". sub sub";
+  gap: 0 6px;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.tui-ws:hover {
+  background: color-mix(in srgb, var(--tui-surface) 55%, transparent);
+}
+
+.tui-ws.is-selected {
+  background: var(--tui-selection);
+}
+
+.tui-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tui-faint);
+}
+
+.tui-ws .tui-dot {
+  grid-area: dot;
+  align-self: center;
+}
+
+.tui-dot.is-green {
+  background: var(--tui-green);
+}
+
+.tui-dot.is-yellow {
+  background: var(--tui-yellow);
+}
+
+.tui-dot.is-red {
+  background: var(--tui-red);
+}
+
+.tui-dot.is-blue {
+  background: var(--tui-blue);
+}
+
+.tui-ws-name {
+  grid-area: name;
+  overflow: hidden;
+  color: var(--tui-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tui-ws.is-selected .tui-ws-name {
+  color: var(--tui-text);
+}
+
+.tui-badge {
+  grid-area: badge;
+  color: var(--tui-blue);
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.tui-badge.is-yellow {
+  color: var(--tui-yellow);
+}
+
+.tui-badge.is-red {
+  color: var(--tui-red);
+}
+
+.tui-ws-sub {
+  grid-area: sub;
+  overflow: hidden;
+  color: var(--tui-faint);
+  font-size: 9px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tui-side-note {
+  padding: 8px 9px;
+  color: var(--tui-faint);
+  font-size: 9px;
+}
+
+.tui-side-foot {
+  display: flex;
+  gap: 8px;
+  padding: 6px 9px;
+  border-top: 1px solid var(--tui-line);
+}
+
+.tui-side-foot button {
+  border: 0;
+  background: transparent;
+  color: var(--tui-faint);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+}
+
+.tui-side-foot button b {
+  color: var(--tui-accent);
+  font-weight: 500;
+}
+
+.tui-side-foot button:hover {
+  color: var(--tui-muted);
+}
+

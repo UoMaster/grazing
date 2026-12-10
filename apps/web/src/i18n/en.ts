@@ -1,8 +1,8 @@
 export const en = {
   meta: {
-    title: 'grazing — one branch across every Git project',
+    title: 'grazing — one branch, every project, one dashboard',
     description:
-      'grazing turns a directory of Git repositories into one workspace, with the same branch checked out in every project. Inspect status, diff across repos, run commands in parallel, and sync every branch with its base. AI branch names, one JSON registry, no daemon. Run grazing with no arguments for the interactive TUI dashboard.'
+      'grazing turns a directory of Git repositories into one workspace, with the same branch checked out in every project. Inspect status, diff across repos, run commands in parallel, and sync every branch with its base. AI branch names, one JSON registry, no daemon. The interactive TUI dashboard is playable in the browser.'
   },
   common: {
     skip: 'Skip to content',
@@ -23,6 +23,7 @@ export const en = {
     backTop: 'Back to top'
   },
   nav: {
+    dashboard: 'Dashboard',
     commands: 'Commands',
     loop: 'Daily loop',
     naming: 'AI naming',
@@ -39,7 +40,7 @@ export const en = {
     ledeStrong: 'one workspace',
     ledeAfter:
       ', with the same branch checked out in every project. Pick the projects, pick each base branch, and get back to the code.',
-    watch: 'Watch the commands',
+    watch: 'Try the dashboard',
     meta: ['Rust binary', 'Interactive TUI', 'No daemon', 'One JSON registry', 'AI branch names', '--json everywhere'],
     chrome: 'grazing — create · ~/Code/apps',
     workspace: 'workspace',
@@ -55,6 +56,57 @@ export const en = {
     commands: 'commands, one model',
     registry: 'registry file',
     daemons: 'daemons running'
+  },
+  dashboard: {
+    label: '00 — The dashboard',
+    title: 'Not a screenshot.',
+    titleAccent: 'The real dashboard, in your browser.',
+    body:
+      'The same screen you get from grazing with no arguments, rebuilt as a live DOM. Click it, type the real keys, open menus, create a workspace, run a sync. Every action runs against an in-memory registry, so nothing touches your machine.',
+    badges: ['keyboard-first', 'mouse ready', 'in-memory'],
+    chrome: {
+      expand: 'expand',
+      close: 'close',
+      reset: 'reset',
+      focus: 'keyboard active',
+      idle: 'click to control'
+    },
+    tryLabel: 'Try it',
+    try: {
+      newWorkspace: 'new workspace',
+      sync: 'sync',
+      run: 'run command',
+      help: 'keys',
+      palette: 'palette'
+    },
+    stageHint: 'Click the window, then use the real keys. Press ? for the full map.',
+    features: [
+      {
+        tag: '01 · sidebar',
+        title: 'Every workspace in reach.',
+        body: 'Health dot, dirty count, ahead/behind, conflicts, and the intent you described. Type / to filter, h/l folds groups, and every row answers to a click or a right-click.'
+      },
+      {
+        tag: '02 · review',
+        title: 'See the change, not a list.',
+        body: 'Working tree, staged, or everything since the recorded base. Files group by project, the patch stays one key away, and w / S / b switches modes.'
+      },
+      {
+        tag: '03 · jobs',
+        title: 'Long jobs keep streaming.',
+        body: 'create, add, remove, sync, and exec become a live log. Move around, inspect another workspace, and press e to stop the job after a confirmation.'
+      },
+      {
+        tag: '04 · safety',
+        title: 'The sharp edges are guarded.',
+        body: 'Dirty worktrees, branch deletion, autostash, and quitting with a running job all ask first. f / b / a toggle the options before you confirm.'
+      }
+    ],
+    noteBefore: 'Everything runs in memory. ',
+    noteStrong: 'Nothing is written, cloned, or executed.',
+    noteAfter:
+      ' The real dashboard maps every action to the same CLI flags; bare grazing without a TTY prints help and exits 2.',
+    commands: 'See the CLI commands'
   },
   problem: {
     label: '01 — The problem',

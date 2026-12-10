@@ -114,6 +114,9 @@ streaming while you move around, and a running job is stopped when you quit afte
 Bare `grazing` requires a terminal. When stdin or stdout is not a terminal, it prints the command
 help and exits with status 2 so scripts and batch usage never hang.
 
+The website includes a playable in-browser replica of this dashboard, with mock workspaces and no
+real Git operations: <https://uomaster.github.io/grazing/#dashboard>.
+
 ## Commands
 
 ### doctor

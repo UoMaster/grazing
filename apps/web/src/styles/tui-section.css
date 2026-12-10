@@ -1,0 +1,256 @@
+.tui-section {
+  overflow: hidden;
+}
+
+html[lang='zh-CN'] .tui-section h2 .accent {
+  white-space: normal;
+}
+
+.tui-intro {
+  display: grid;
+  gap: 16px;
+}
+
+.tui-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tui-badges span {
+  padding: 4px 7px;
+  border: 1px solid var(--line-2);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tui-stage {
+  position: relative;
+  margin-top: 8px;
+}
+
+.tui-toast {
+  position: absolute;
+  right: 14px;
+  bottom: 34px;
+  z-index: 90;
+  max-width: min(420px, calc(100% - 28px));
+  padding: 7px 11px;
+  border: 1px solid var(--tui-line);
+  border-left: 2px solid var(--tui-accent);
+  background: var(--tui-panel);
+  color: var(--tui-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 9px;
+  text-align: left;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.35);
+  animation: tui-toast-in 0.22s ease both;
+}
+
+.tui-toast.is-success {
+  border-left-color: var(--tui-green);
+}
+
+.tui-toast.is-error {
+  border-left-color: var(--tui-red);
+}
+
+@keyframes tui-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.tui-running {
+  position: absolute;
+  left: 14px;
+  bottom: 34px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--tui-line);
+  background: var(--tui-panel);
+  color: var(--tui-accent);
+  font-size: 8px;
+  pointer-events: none;
+}
+
+.tui-ended {
+  position: absolute;
+  inset: 36px 0 0;
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tui-bg);
+}
+
+.tui-ended-card {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 30px 36px;
+  border: 1px solid var(--tui-line);
+  background: var(--tui-panel);
+  text-align: center;
+}
+
+.tui-ended-card > b {
+  color: var(--tui-accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tui-ended-card > span {
+  color: var(--tui-dim);
+  font-size: 9px;
+}
+
+.tui-ended-card code {
+  color: var(--tui-text);
+  font-size: 10px;
+}
+
+.tui-try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+}
+
+.tui-try-label {
+  margin-right: 4px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tui-try button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--line-2);
+  background: var(--bg);
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.tui-try button kbd {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.tui-try button:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.tui-try-hint {
+  margin-left: auto;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+}
+
+.tui-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 26px;
+  border-top: 1px solid var(--line-2);
+  border-left: 1px solid var(--line-2);
+}
+
+.tui-feature {
+  min-height: 190px;
+  padding: 20px;
+  border-right: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
+  background: var(--panel);
+}
+
+.tui-feature-tag {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tui-feature h3 {
+  margin-top: 18px;
+  font-size: 22px;
+  font-stretch: 84%;
+  line-height: 1.05;
+}
+
+.tui-feature p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.tui-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+}
+
+.tui-note-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+.tui-note p {
+  flex: 1;
+  min-width: 0;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.tui-note b {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.tui-note a {
+  flex-shrink: 0;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+}
+
+.tui-note a:hover {
+  text-decoration: underline;
+}

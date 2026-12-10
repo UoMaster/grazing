@@ -1,0 +1,253 @@
+.tui-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  background: var(--tui-bg);
+}
+
+.tui-mobile-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 26px;
+  padding: 0 9px;
+  border-bottom: 1px solid var(--tui-line);
+  background: var(--tui-panel);
+}
+
+.tui-mobile-bar button {
+  border: 0;
+  background: transparent;
+  color: var(--tui-accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 9px;
+}
+
+.tui-mobile-bar span {
+  color: var(--tui-faint);
+  font-size: 8px;
+}
+
+.tui-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--tui-line);
+  background: var(--tui-panel);
+}
+
+.tui-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 19px;
+  padding: 0 8px;
+  border: 0;
+  background: var(--tui-surface);
+  color: var(--tui-dim);
+  cursor: pointer;
+  font: inherit;
+  font-size: 9.5px;
+}
+
+.tui-tab b {
+  color: inherit;
+  font-weight: 600;
+}
+
+.tui-tab:hover {
+  color: var(--tui-text);
+}
+
+.tui-tab.is-active {
+  background: var(--tui-accent);
+  color: var(--tui-accent-ink);
+  font-weight: 600;
+}
+
+.tui-tabs-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: auto;
+  color: var(--tui-dim);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.tui-tabs-summary span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tui-tabs-summary em {
+  color: var(--tui-faint);
+  font-style: normal;
+}
+
+.tui-view {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  padding: 0 10px;
+}
+
+.tui-rule {
+  height: 1px;
+  flex-shrink: 0;
+  background: var(--tui-line);
+}
+
+.tui-spinner {
+  display: inline-block;
+  width: 1em;
+  color: var(--tui-accent);
+  text-align: center;
+}
+
+.tui-spinner.is-idle {
+  color: var(--tui-faint);
+}
+
+.tui-hint b {
+  color: var(--tui-accent);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+}
+
+.tui-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tui-dim);
+  cursor: default;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+button.tui-hint {
+  cursor: pointer;
+}
+
+button.tui-hint:hover {
+  color: var(--tui-text);
+}
+
+.tui-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 24px;
+  flex-shrink: 0;
+  padding: 0 9px;
+  border-top: 1px solid var(--tui-line);
+  background: var(--tui-panel);
+}
+
+.tui-footer-hints,
+.tui-footer-global {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tui-footer-global {
+  margin-left: auto;
+}
+
+.tui-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--tui-dim);
+  font-size: 9px;
+}
+
+.tui-empty b {
+  color: var(--tui-accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tui-empty.is-large {
+  align-self: center;
+  min-width: 280px;
+  min-height: 160px;
+  padding: 22px;
+  border: 1px solid var(--tui-line);
+  background: var(--tui-panel);
+}
+
+.tui-empty-sub {
+  margin-bottom: 12px;
+  color: var(--tui-dim);
+  font-size: 9px;
+}
+
+.tui-link {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--tui-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 9px;
+  text-align: left;
+}
+
+.tui-link.is-dim {
+  color: var(--tui-dim);
+}
+
+.tui-link:hover {
+  color: var(--tui-accent);
+}
+
+.is-accent {
+  color: var(--tui-accent);
+}
+
+.is-green {
+  color: var(--tui-green);
+}
+
+.is-red {
+  color: var(--tui-red);
+}
+
+.is-yellow {
+  color: var(--tui-yellow);
+}
+
+.is-blue {
+  color: var(--tui-blue);
+}
+
+.is-mauve {
+  color: var(--tui-mauve);
+}
+
+.is-dim {
+  color: var(--tui-faint);
+}
+
+.is-muted {
+  color: var(--tui-muted);
+}
+

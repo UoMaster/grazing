@@ -1,0 +1,60 @@
+import { useEffect, useReducer, useRef } from 'react';
+import { currentBuild } from './state';
+import { scanProjects, suggestNames } from './data';
+import { reducer } from './reduce';
+import { initialState } from './state';
+
+export function useTuiDemo() {
+  const [state, dispatch] = useReducer(reducer, undefined, initialState);
+  const activityRef = useRef<HTMLDivElement>(null);
+  const patchRef = useRef<HTMLDivElement>(null);
+  const helpRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const job = state.job;
+    if (!job) return;
+    if (job.index >= job.spec.lines.length) {
+      const timer = window.setTimeout(() => dispatch({ type: 'jobFinish' }), 360);
+      return () => window.clearTimeout(timer);
+    }
+    const line = job.spec.lines[job.index];
+    const timer = window.setTimeout(() => dispatch({ type: 'jobLine' }), line?.pause ?? 180);
+    return () => window.clearTimeout(timer);
+  }, [state.job]);
+
+  useEffect(() => {
+    if (!state.toast) return;
+    const toast = state.toast;
+    const timer = window.setTimeout(() => dispatch({ type: 'dismissToast', id: toast.id }), 2800);
+    return () => window.clearTimeout(timer);
+  }, [state.toast]);
+
+  useEffect(() => {
+    if (!state.pendingCopy) return;
+    const copy = state.pendingCopy;
+    void navigator.clipboard?.writeText(copy.text).catch(() => {});
+    dispatch({ type: 'clearCopy' });
+  }, [state.pendingCopy]);
+
+  const build = currentBuild(state);
+
+  useEffect(() => {
+    if (!build?.scanning) return;
+    const timer = window.setTimeout(() => {
+      dispatch({ type: 'buildScanDone', projects: scanProjects(build.dir, build.existing) });
+    }, 620);
+    return () => window.clearTimeout(timer);
+  }, [build?.scanning, build?.dir, build?.existing]);
+
+  useEffect(() => {
+    if (!build?.namesLoading) return;
+    const timer = window.setTimeout(() => {
+      dispatch({ type: 'buildNamesDone', names: suggestNames(build.intent) });
+    }, 980);
+    return () => window.clearTimeout(timer);
+  }, [build?.namesLoading, build?.intent]);
+
+  return { state, dispatch, refs: { activity: activityRef, patch: patchRef, help: helpRef } };
+}
+
+export type TuiEngine = ReturnType<typeof useTuiDemo>;

@@ -1,0 +1,225 @@
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { Activity } from './Activity';
+import { Changes } from './Changes';
+import { Footer } from './Footer';
+import { Overview } from './Overview';
+import { Sidebar } from './Sidebar';
+import { TuiTabs } from './TuiTabs';
+import { BuildOverlay } from './overlays/Build';
+import { ConfirmOverlay } from './overlays/Confirm';
+import { ContextOverlay } from './overlays/Context';
+import { HelpOverlay } from './overlays/Help';
+import { InputOverlay } from './overlays/Input';
+import { PaletteOverlay } from './overlays/Palette';
+import { PickerOverlay } from './overlays/Picker';
+import { handleTuiKey } from './keymap';
+import { selectedWorkspace, topOverlay } from './state';
+import type { Overlay } from './types';
+import type { TuiEngine } from './useTuiDemo';
+import { Spinner } from './ui';
+
+type Props = {
+  engine: TuiEngine;
+  full: boolean;
+  onFull: () => void;
+  onReset: () => void;
+  labels: { expand: string; close: string; reset: string; focus: string; idle: string };
+};
+
+export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
+  const { state, dispatch, refs } = engine;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [focused, setFocused] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const [engaged, setEngaged] = useState(false);
+  const overlayCount = state.overlays.length;
+  const top = topOverlay(state);
+  const workspace = selectedWorkspace(state);
+  const build = top?.kind === 'build' ? top.build : undefined;
+  const buildTyping = Boolean(
+    build && (build.step === 'intent' || (build.step === 'name' && !build.namesLoading && (build.manualMode || build.names.length === 0)))
+  );
+  const buildKey = build ? `${build.step}:${build.manualMode}:${build.namesLoading}:${build.names.length}` : '';
+  const topKind = top?.kind;
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 980px)');
+    const update = () => setCompact(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    if (full) rootRef.current?.focus({ preventScroll: true });
+  }, [full]);
+
+  useEffect(() => {
+    if (compact && state.focus === 'sidebar') dispatch({ type: 'setFocus', focus: 'main' });
+  }, [compact, state.focus, dispatch]);
+
+  useEffect(() => {
+    if (overlayCount > 0 && !engaged) setEngaged(true);
+  }, [overlayCount, engaged]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (state.ended) {
+        rootRef.current?.focus({ preventScroll: true });
+        return;
+      }
+      const inputOverlay = topKind === 'palette' || topKind === 'input' || topKind === 'picker';
+      if (inputOverlay || buildTyping) {
+        rootRef.current?.querySelector<HTMLInputElement>('.tui-overlay.is-top input')?.focus({ preventScroll: true });
+        return;
+      }
+      if (overlayCount === 0 && state.filterActive) {
+        rootRef.current?.querySelector<HTMLInputElement>('.tui-filter input')?.focus({ preventScroll: true });
+        return;
+      }
+      if (!full && !engaged && overlayCount === 0) return;
+      rootRef.current?.focus({ preventScroll: true });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [overlayCount, topKind, buildTyping, buildKey, state.filterActive, state.ended, full, engaged]);
+
+  const focusRoot = () => rootRef.current?.focus({ preventScroll: true });
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    setEngaged(true);
+    const target = event.target as HTMLElement;
+    if (target.closest('input, textarea, select')) return;
+    event.preventDefault();
+    focusRoot();
+  };
+
+  const onContext = (project: string | undefined, event: React.MouseEvent<HTMLElement>) => {
+    const rect = rootRef.current?.getBoundingClientRect();
+    const x = rect ? Math.max(8, Math.min(event.clientX - rect.left, rect.width - 300)) : undefined;
+    const y = rect ? Math.max(8, Math.min(event.clientY - rect.top, rect.height - 310)) : undefined;
+    dispatch({ type: 'openContext', project, x, y });
+  };
+
+  const renderOverlay = (overlay: Overlay, index: number) => {
+    const isTop = index === state.overlays.length - 1;
+    const clear = overlay.kind === 'palette' || overlay.kind === 'context';
+    return (
+      <div
+        key={`${overlay.kind}-${index}`}
+        className={`tui-overlay ${isTop ? 'is-top' : ''} ${clear ? 'is-clear' : 'is-dim'}`}
+        style={{ zIndex: 20 + index }}
+      >
+        {isTop ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            className="tui-overlay-backdrop"
+            aria-label="close overlay"
+            onClick={() => {
+              if (clear) dispatch({ type: 'closeOverlay' });
+            }}
+          />
+        ) : null}
+        {overlay.kind === 'help' ? <HelpOverlay dispatch={dispatch} helpRef={refs.help} /> : null}
+        {overlay.kind === 'palette' ? <PaletteOverlay state={state} dispatch={dispatch} /> : null}
+        {overlay.kind === 'context' ? <ContextOverlay context={overlay} dispatch={dispatch} /> : null}
+        {overlay.kind === 'confirm' ? <ConfirmOverlay confirm={overlay.confirm} dispatch={dispatch} /> : null}
+        {overlay.kind === 'input' ? <InputOverlay input={overlay} dispatch={dispatch} /> : null}
+        {overlay.kind === 'picker' ? <PickerOverlay state={state} picker={overlay} dispatch={dispatch} /> : null}
+        {overlay.kind === 'build' ? <BuildOverlay state={state} build={overlay.build} dispatch={dispatch} /> : null}
+      </div>
+    );
+  };
+
+  return (
+    <div
+      className={`tui-window ${full ? 'is-full' : ''} ${focused ? 'is-focused' : ''}`}
+      ref={rootRef}
+      tabIndex={0}
+      role="application"
+      aria-label="grazing interactive dashboard"
+      onKeyDown={(event) => handleTuiKey(event, state, dispatch, refs, compact)}
+      onPointerDown={onPointerDown}
+      onFocusCapture={() => setFocused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
+      }}
+    >
+      <div className="tui-chrome">
+        <span className="tui-dots" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="tui-chrome-title">
+          grazing <span>—</span> <b>dashboard</b>
+        </span>
+        <span className="tui-chip">TUI</span>
+        <span className={`tui-focus ${focused ? 'is-on' : ''}`}>
+          <i />
+          {focused ? labels.focus : labels.idle}
+        </span>
+        <div className="tui-chrome-tools">
+          <button type="button" tabIndex={-1} onClick={onReset}>
+            {labels.reset}
+          </button>
+          <button type="button" tabIndex={-1} onClick={onFull}>
+            {full ? labels.close : labels.expand}
+          </button>
+        </div>
+      </div>
+
+      <div className="tui-body">
+        <Sidebar state={state} dispatch={dispatch} onContext={onContext} />
+        <div className="tui-main">
+          {compact ? (
+            <div className="tui-mobile-bar">
+              <button type="button" tabIndex={-1} onClick={() => dispatch({ type: 'openPalette' })}>
+                ☰ {workspace?.reference ?? 'workspaces'}
+              </button>
+              <span>{workspace ? `${workspace.projects.length} projects` : ''}</span>
+            </div>
+          ) : null}
+          <TuiTabs state={state} dispatch={dispatch} />
+          {state.view === 'overview' ? <Overview state={state} dispatch={dispatch} onContext={onContext} /> : null}
+          {state.view === 'changes' ? <Changes state={state} dispatch={dispatch} patchRef={refs.patch} /> : null}
+          {state.view === 'activity' ? <Activity state={state} activityRef={refs.activity} /> : null}
+          <Footer state={state} dispatch={dispatch} activityRef={refs.activity} patchRef={refs.patch} />
+        </div>
+      </div>
+
+      {state.overlays.map(renderOverlay)}
+
+      {state.toast ? (
+        <button
+          type="button"
+          tabIndex={-1}
+          className={`tui-toast is-${state.toast.kind}`}
+          onClick={() => dispatch({ type: 'dismissToast', id: state.toast?.id ?? 0 })}
+        >
+          {state.toast.text}
+        </button>
+      ) : null}
+
+      {state.ended ? (
+        <div className="tui-ended">
+          <div className="tui-ended-card">
+            <b>grazing exited</b>
+            <span>the alternate screen is restored · your workspaces are unchanged</span>
+            <code>$ grazing</code>
+            <button type="button" tabIndex={-1} className="tui-button is-accent" onClick={() => dispatch({ type: 'restart' })}>
+              restart session <kbd>↵</kbd>
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {state.job && state.view !== 'activity' && top?.kind !== 'confirm' ? (
+        <div className="tui-running">
+          <Spinner active /> {state.job.spec.title}
+        </div>
+      ) : null}
+    </div>
+  );
+}

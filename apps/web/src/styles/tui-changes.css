@@ -1,0 +1,216 @@
+.tui-ch-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+}
+
+.tui-modes {
+  display: flex;
+  gap: 4px;
+}
+
+.tui-mode {
+  height: 18px;
+  padding: 0 7px;
+  border: 0;
+  background: var(--tui-surface);
+  color: var(--tui-dim);
+  cursor: pointer;
+  font: inherit;
+  font-size: 9px;
+}
+
+.tui-mode.is-active {
+  background: var(--tui-accent);
+  color: var(--tui-accent-ink);
+  font-weight: 600;
+}
+
+.tui-mode:hover {
+  color: var(--tui-text);
+}
+
+.tui-ch-totals {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+  color: var(--tui-dim);
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+.tui-ch-totals b {
+  font-weight: 500;
+}
+
+.tui-scope {
+  padding: 2px 6px;
+  border: 1px solid var(--tui-line);
+  background: transparent;
+  color: var(--tui-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 8px;
+}
+
+.tui-scope:hover {
+  border-color: var(--tui-accent);
+  color: var(--tui-accent);
+}
+
+.tui-ch-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 1px;
+  padding-top: 4px;
+}
+
+.tui-files {
+  display: flex;
+  width: 36%;
+  min-width: 200px;
+  flex-direction: column;
+  padding-right: 6px;
+  border-right: 1px solid var(--tui-line);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.tui-files-head {
+  padding: 2px 2px 4px;
+  color: var(--tui-dim);
+  font-size: 8.5px;
+  font-weight: 600;
+}
+
+.tui-file-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 2px 2px;
+  color: var(--tui-muted);
+  font-size: 8.5px;
+  font-weight: 600;
+}
+
+.tui-file-group-head em {
+  color: var(--tui-faint);
+  font-style: normal;
+  font-weight: 400;
+}
+
+.tui-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 19px;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  color: var(--tui-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 9px;
+  text-align: left;
+}
+
+.tui-file span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tui-file em {
+  margin-left: auto;
+  color: var(--tui-dim);
+  font-style: normal;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.tui-file:hover {
+  background: color-mix(in srgb, var(--tui-surface) 50%, transparent);
+}
+
+.tui-file.is-selected {
+  background: var(--tui-selection);
+  color: var(--tui-text);
+}
+
+.tui-patch {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  padding-left: 8px;
+  cursor: text;
+}
+
+.tui-patch.is-focused {
+  outline: 1px solid color-mix(in srgb, var(--tui-accent) 40%, transparent);
+  outline-offset: -1px;
+}
+
+.tui-patch-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+  padding-top: 2px;
+}
+
+.tui-patch-head b {
+  overflow: hidden;
+  color: var(--tui-dim);
+  font-size: 8.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tui-patch.is-focused .tui-patch-head b {
+  color: var(--tui-accent);
+}
+
+.tui-patch-head span {
+  margin-left: auto;
+  color: var(--tui-faint);
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.tui-patch pre {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 3px 0;
+  overflow: auto;
+  color: var(--tui-muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.5;
+  scrollbar-width: thin;
+  white-space: pre;
+}
+
+.tui-patch-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  color: var(--tui-faint);
+  font-size: 9px;
+}
+
+.tui-patch-hint {
+  padding: 2px 0;
+  color: var(--tui-accent);
+  font-size: 8px;
+  text-align: right;
+}
+

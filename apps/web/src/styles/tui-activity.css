@@ -1,0 +1,89 @@
+.tui-activity {
+  min-height: 0;
+}
+
+.tui-activity-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  color: var(--tui-dim);
+  font-size: 9px;
+}
+
+.tui-activity-head > b {
+  color: var(--tui-dim);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.tui-job-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tui-accent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tui-job-title.is-dim {
+  color: var(--tui-faint);
+}
+
+.tui-follow {
+  margin-left: auto;
+  padding: 1px 6px;
+  border: 1px solid var(--tui-line);
+  background: transparent;
+  color: var(--tui-yellow);
+  cursor: pointer;
+  font: inherit;
+  font-size: 8px;
+}
+
+.tui-activity-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.tui-log {
+  padding: 6px 4px 12px;
+}
+
+.tui-log-line {
+  min-height: 16px;
+  font-size: 9.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tui-log-line.is-command {
+  color: var(--tui-accent);
+  font-weight: 600;
+}
+
+.tui-log-line.is-output {
+  color: var(--tui-muted);
+}
+
+.tui-log-line.is-stderr {
+  color: var(--tui-yellow);
+}
+
+.tui-log-line.is-success {
+  color: var(--tui-green);
+}
+
+.tui-log-line.is-error {
+  color: var(--tui-red);
+}
+
+.tui-log-line.is-dim {
+  color: var(--tui-faint);
+}
+

@@ -113,7 +113,7 @@ export function Hero() {
               <InstallBar command={INSTALL_COMMAND} />
             </div>
             <div className="hero-actions">
-              <a className="btn btn-accent cut" href="#commands">
+              <a className="btn btn-accent cut" href="#dashboard">
                 {t.hero.watch} <ArrowRight />
               </a>
               <a className="btn btn-ghost cut" href="https://github.com/UoMaster/grazing" target="_blank" rel="noreferrer">

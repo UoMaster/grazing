@@ -28,6 +28,7 @@ export function Nav({ ground, onGround }: NavProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const links = [
+    [t.nav.dashboard, '#dashboard'],
     [t.nav.commands, '#commands'],
     [t.nav.loop, '#loop'],
     [t.nav.naming, '#naming'],

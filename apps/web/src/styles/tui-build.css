@@ -1,0 +1,230 @@
+.tui-build {
+  width: min(760px, 94%);
+  height: min(590px, 88%);
+}
+
+.tui-steps {
+  display: flex;
+  gap: 3px;
+  margin-left: auto;
+  color: var(--tui-faint);
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.tui-steps span {
+  padding: 1px 2px;
+}
+
+.tui-steps span.is-active {
+  color: var(--tui-accent);
+  font-weight: 600;
+}
+
+.tui-steps span.is-done {
+  color: var(--tui-green);
+}
+
+.tui-build-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.tui-field-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--tui-dim);
+  font-size: 8px;
+}
+
+.tui-field-label span {
+  color: var(--tui-faint);
+  white-space: nowrap;
+}
+
+.tui-field {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  flex-shrink: 0;
+  padding: 0 8px;
+  border: 1px solid var(--tui-line);
+  background: var(--tui-bg);
+  color: var(--tui-accent);
+}
+
+.tui-field:focus-within {
+  border-color: var(--tui-accent);
+}
+
+.tui-field.is-large {
+  height: 36px;
+}
+
+.tui-field.is-filter {
+  height: 24px;
+}
+
+.tui-field input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tui-text);
+  outline: none;
+  font: inherit;
+  font-size: 9.5px;
+  caret-color: var(--tui-accent);
+}
+
+.tui-field.is-large input {
+  font-size: 11px;
+}
+
+.tui-field input::placeholder {
+  color: var(--tui-faint);
+}
+
+.tui-build-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 16px;
+  color: var(--tui-dim);
+  font-size: 8px;
+}
+
+.tui-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--tui-accent);
+}
+
+.tui-loading.is-large {
+  padding: 22px 0;
+  font-size: 10px;
+}
+
+.tui-build-list {
+  flex: 1;
+  min-height: 60px;
+  padding: 3px;
+  border: 1px solid var(--tui-line);
+  background: color-mix(in srgb, var(--tui-bg) 65%, transparent);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.tui-build-list.is-names {
+  flex: 0 0 auto;
+  min-height: 90px;
+}
+
+.tui-build-list.is-bases {
+  flex: 0 1 auto;
+  min-height: 90px;
+}
+
+.tui-build-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 23px;
+  padding: 0 7px;
+  border: 0;
+  background: transparent;
+  color: var(--tui-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 9px;
+  text-align: left;
+}
+
+.tui-build-row + .tui-build-row {
+  border-top: 1px solid color-mix(in srgb, var(--tui-line) 55%, transparent);
+}
+
+.tui-build-row:hover {
+  background: color-mix(in srgb, var(--tui-surface) 55%, transparent);
+}
+
+.tui-build-row.is-cursor {
+  background: var(--tui-selection);
+  color: var(--tui-text);
+}
+
+.tui-build-row.is-existing {
+  color: var(--tui-faint);
+  cursor: default;
+}
+
+.tui-build-row > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tui-build-row em {
+  margin-left: auto;
+  color: var(--tui-dim);
+  font-style: normal;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.tui-build-row.is-existing em {
+  color: var(--tui-faint);
+}
+
+.tui-marker {
+  width: 10px;
+  flex-shrink: 0;
+  color: var(--tui-faint);
+  text-align: center;
+}
+
+.tui-marker.is-on {
+  color: var(--tui-accent);
+}
+
+.tui-build-kicker {
+  color: var(--tui-text);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.tui-build-intent {
+  color: var(--tui-dim);
+  font-size: 9px;
+}
+
+.tui-build-note {
+  color: var(--tui-faint);
+  font-size: 8px;
+  line-height: 1.6;
+}
+
+.tui-build-note .tui-chip {
+  margin-right: 4px;
+}
+
+.tui-build .tui-dialog-foot {
+  justify-content: flex-start;
+}
+
+.tui-build .tui-dialog-foot span:last-child {
+  margin-left: auto;
+  color: var(--tui-dim);
+}

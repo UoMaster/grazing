@@ -1,0 +1,121 @@
+.tui-confirm {
+  width: min(560px, 94%);
+}
+
+.tui-confirm-body {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.tui-confirm-line {
+  font-size: 9px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.tui-confirm-line.is-text {
+  color: var(--tui-text);
+  font-weight: 600;
+}
+
+.tui-confirm-line.is-muted {
+  color: var(--tui-dim);
+}
+
+.tui-confirm-line.is-warning {
+  color: var(--tui-yellow);
+}
+
+.tui-toggles {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--tui-line);
+}
+
+.tui-toggles button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 22px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--tui-dim);
+  cursor: pointer;
+  font: inherit;
+  font-size: 8.5px;
+  text-align: left;
+}
+
+.tui-toggles button:hover {
+  background: var(--tui-surface);
+}
+
+.tui-toggles button kbd {
+  color: var(--tui-accent);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.tui-toggles button em {
+  margin-left: auto;
+  color: var(--tui-faint);
+  font-style: normal;
+}
+
+.tui-toggles button.is-on {
+  color: var(--tui-text);
+}
+
+.tui-toggles button.is-on em {
+  color: var(--tui-green);
+}
+
+.tui-prompt {
+  width: min(540px, 94%);
+}
+
+.tui-prompt-body {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+
+.tui-prompt-body label {
+  display: grid;
+  gap: 5px;
+  color: var(--tui-dim);
+  font-size: 8.5px;
+}
+
+.tui-prompt-body input {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--tui-line);
+  background: var(--tui-bg);
+  color: var(--tui-text);
+  outline: none;
+  font: inherit;
+  font-size: 10px;
+  caret-color: var(--tui-accent);
+}
+
+.tui-prompt-body input:focus {
+  border-color: var(--tui-accent);
+}
+
+.tui-prompt-body small {
+  color: var(--tui-faint);
+  font-size: 8px;
+}
+
+.tui-error {
+  color: var(--tui-red);
+  font-size: 8.5px;
+}

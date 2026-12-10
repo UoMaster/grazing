@@ -11,6 +11,7 @@ import { Problem } from './components/Problem';
 import { Quickstart } from './components/Quickstart';
 import { Stats } from './components/Stats';
 import { WorkspaceLoop } from './components/WorkspaceLoop';
+import { TuiPlayground } from './tui-demo/TuiPlayground';
 import { useTheme } from './hooks/useTheme';
 import { useI18n } from './i18n';
 
@@ -37,6 +38,7 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         <Hero />
         <Stats />
+        <TuiPlayground />
         <Problem />
         <Commands />
         <WorkspaceLoop />

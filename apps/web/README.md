@@ -25,7 +25,15 @@ subdirectory.
 ```text
 src/components   page sections and shared UI
 src/scenes       animated command demos
+src/tui-demo     playable in-browser replica of the terminal dashboard
 src/i18n         English and Chinese dictionaries
-src/styles       tokens, layout, and scene styles
+src/styles       tokens, layout, scene, and dashboard styles
 public           favicon and social preview image
 ```
+
+## Dashboard demo
+
+The home page includes a playable replica of the `grazing` terminal dashboard. It uses the same
+layout, keys, dialogs, and build flow as the TUI, with mock workspaces and an in-memory registry.
+Nothing is written, cloned, or executed. The window takes keyboard focus only after a click, so
+the surrounding page keeps its normal scrolling until the demo is engaged.

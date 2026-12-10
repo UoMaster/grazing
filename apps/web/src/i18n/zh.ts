@@ -2,9 +2,9 @@ import type { Dictionary } from './en';
 
 export const zh: Dictionary = {
   meta: {
-    title: 'grazing — 一个分支，覆盖所有 Git 项目',
+    title: 'grazing — 一个分支，所有项目，一块面板',
     description:
-      'grazing 把一个包含多个 Git 仓库的目录变成一个工作区，每个项目都检出同一个分支。查看状态、跨仓 diff、并行执行命令、把每个分支同步到基础分支；AI 分支命名，一个 JSON 注册表，无需守护进程。直接运行 grazing 即可打开交互式 TUI 面板。'
+      'grazing 把一个包含多个 Git 仓库的目录变成一个工作区，每个项目都检出同一个分支。查看状态、跨仓 diff、并行执行命令、把每个分支同步到基础分支；AI 分支命名，一个 JSON 注册表，无需守护进程。交互式 TUI 面板现在可以直接在浏览器里体验。'
   },
   common: {
     skip: '跳到正文',
@@ -25,6 +25,7 @@ export const zh: Dictionary = {
     backTop: '回到顶部'
   },
   nav: {
+    dashboard: '交互面板',
     commands: '命令',
     loop: '日常工作流',
     naming: 'AI 命名',
@@ -40,7 +41,7 @@ export const zh: Dictionary = {
     ledeBefore: 'grazing 把一个包含多个 Git 仓库的目录变成一个',
     ledeStrong: '工作区',
     ledeAfter: '，每个项目都检出同一个分支。选好项目，为每个项目选好基础分支，然后回到代码。',
-    watch: '观看命令演示',
+    watch: '试用交互面板',
     meta: ['Rust 单文件二进制', '交互式 TUI', '无守护进程', '一个 JSON 注册表', 'AI 分支名', '所有命令支持 --json'],
     chrome: 'grazing — create · ~/Code/apps',
     workspace: '工作区',
@@ -56,6 +57,57 @@ export const zh: Dictionary = {
     commands: '条命令，一个模型',
     registry: '个注册表文件',
     daemons: '个守护进程'
+  },
+  dashboard: {
+    label: '00 — 交互面板',
+    title: '这不是截图。',
+    titleAccent: '浏览器里的真面板。',
+    body:
+      '直接运行 grazing，终端里看到的就是这块面板。现在我们把它原样搬进了 DOM：可以点、可以按真实快捷键、可以打开菜单、创建工作区、执行同步。所有操作都跑在内存注册表里，不会碰你的机器。',
+    badges: ['键盘优先', '支持鼠标', '纯内存'],
+    chrome: {
+      expand: '全屏',
+      close: '退出全屏',
+      reset: '重置',
+      focus: '键盘已激活',
+      idle: '点击以操作'
+    },
+    tryLabel: '试试看',
+    try: {
+      newWorkspace: '新建工作区',
+      sync: '同步',
+      run: '执行命令',
+      help: '快捷键',
+      palette: '命令面板'
+    },
+    stageHint: '点击窗口后即可使用真实快捷键，按 ? 查看完整键位。',
+    features: [
+      {
+        tag: '01 · 侧边栏',
+        title: '所有工作区，一屏掌握。',
+        body: '健康状态点、改动数、领先/落后、冲突，以及你写下的需求。/ 过滤，h/l 折叠分组，每一行都支持点击和右键。'
+      },
+      {
+        tag: '02 · 审查',
+        title: '看到改动本身，而不只是文件列表。',
+        body: '工作区、暂存区，或相对基础分支的全部改动。文件按项目分组，patch 就在一次按键之外，w / S / b 切换模式。'
+      },
+      {
+        tag: '03 · 任务',
+        title: '长任务持续输出。',
+        body: 'create、add、remove、sync、exec 都会变成实时日志。你可以继续浏览、查看别的工作区；按 e 并在确认后停止任务。'
+      },
+      {
+        tag: '04 · 安全',
+        title: '锋利边缘都有护栏。',
+        body: '有改动的工作树、删除分支、autostash，以及任务运行时退出，都会先询问。f / b / a 可以在确认前切换选项。'
+      }
+    ],
+    noteBefore: '所有操作都只发生在内存里。',
+    noteStrong: '不会写入、克隆或执行任何东西。',
+    noteAfter:
+      ' 真实的 TUI 把每个操作映射到同一条 CLI 命令；在没有 TTY 时，裸跑 grazing 会打印帮助并以状态码 2 退出。',
+    commands: '查看 CLI 命令'
   },
   problem: {
     label: '01 — 问题',
