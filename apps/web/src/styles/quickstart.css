@@ -1,12 +1,13 @@
 .steps {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   border-top: 1px solid var(--line-2);
   border-left: 1px solid var(--line-2);
 }
 
 .step {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   padding: 24px;
   border-right: 1px solid var(--line-2);
@@ -38,7 +39,9 @@
 }
 
 .step .install-bar {
+  width: 100%;
   max-width: none;
+  min-width: 0;
   min-height: 46px;
   margin-top: auto;
   background: var(--bg);
@@ -46,10 +49,12 @@
 
 .step .install-bar code {
   display: block;
+  min-width: 0;
   padding: 8px 12px;
   overflow: visible;
   font-size: 10px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
   white-space: normal;
   word-break: break-word;
 }
@@ -60,6 +65,7 @@
 }
 
 .step .copy {
+  flex-shrink: 0;
   min-width: 44px;
   padding: 0 9px;
 }
