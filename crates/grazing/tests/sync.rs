@@ -94,7 +94,7 @@ fn sync_uses_the_upstream_of_a_local_base() {
 
     let clone = fixture.temp().join("clone");
     let output = std::process::Command::new("git")
-        .args(["clone", "-q"])
+        .args(["clone", "-q", "-b", "main"])
         .arg(&remote)
         .arg(&clone)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

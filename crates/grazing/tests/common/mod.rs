@@ -68,6 +68,7 @@ pub fn make_repo(parent: &Path, name: &str) -> PathBuf {
         &format!("{name} base\n"),
         &format!("base {name}"),
     );
+    git(&path, &["branch", "-M", "main"]);
     path
 }
 
