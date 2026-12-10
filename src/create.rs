@@ -1,6 +1,7 @@
 use crate::base;
 use crate::project::{self, Project};
 use crate::util;
+use crate::workspace;
 use crate::worktree::{self, Spec};
 use anyhow::{Context, Result, anyhow, bail};
 use dialoguer::{Confirm, Input, MultiSelect, theme::ColorfulTheme};
@@ -75,7 +76,16 @@ pub fn run(args: CreateArgs) -> Result<()> {
             bail!("--base {project_name}=... refers to a project that is not selected");
         }
     }
-    let workspace = util::workspace_root()?.join(&name);
+    let workspace_root = util::workspace_root()?;
+    let group = workspace_group(&parent)?;
+    let group_path = workspace_root.join(&group);
+    if group_path.is_dir() && workspace::is_workspace(&group_path)? {
+        bail!(
+            "cannot use {} as the workspace group because it is an existing workspace",
+            group_path.display()
+        );
+    }
+    let workspace = group_path.join(&name);
     if workspace.exists() {
         bail!("workspace {} already exists", workspace.display());
     }
@@ -249,6 +259,19 @@ fn validate_name(name: &str) -> Result<()> {
         bail!("invalid workspace name {name:?}: not a valid Git branch name");
     }
     Ok(())
+}
+
+fn workspace_group(parent: &Path) -> Result<String> {
+    parent
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .filter(|name| !name.is_empty())
+        .with_context(|| {
+            format!(
+                "cannot determine a workspace group for {}",
+                parent.display()
+            )
+        })
 }
 
 fn find_agents_file(parent: &Path) -> Result<Option<PathBuf>> {

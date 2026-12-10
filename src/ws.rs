@@ -1,11 +1,11 @@
 use crate::git;
 use crate::util;
-use anyhow::{Context, Result};
+use crate::workspace;
+use anyhow::Result;
 use clap::Subcommand;
 use console::Style;
 use serde::Serialize;
 use std::collections::HashSet;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, clap::Args)]
@@ -25,6 +25,7 @@ pub enum WsCommand {
 #[derive(Serialize)]
 struct Workspace {
     id: String,
+    parent: Option<String>,
     name: String,
     path: PathBuf,
     branches: Vec<String>,
@@ -60,48 +61,25 @@ fn list(json: bool) -> Result<()> {
 }
 
 fn collect(root: &Path) -> Result<Vec<Workspace>> {
-    if !root.is_dir() {
-        return Ok(Vec::new());
-    }
     let mut workspaces = Vec::new();
-    for entry in
-        fs::read_dir(root).with_context(|| format!("cannot read directory {}", root.display()))?
-    {
-        let entry = entry?;
-        let name = entry.file_name().to_string_lossy().to_string();
-        if name.starts_with('.') {
-            continue;
-        }
-        let path = entry.path();
-        if !path.is_dir() {
-            continue;
-        }
-        if let Some(workspace) = inspect(name, path)? {
-            workspaces.push(workspace);
-        }
+    for entry in workspace::discover(root)? {
+        let (branches, projects) = inspect(&entry.path)?;
+        workspaces.push(Workspace {
+            id: String::new(),
+            parent: entry.group,
+            name: entry.name,
+            path: entry.path,
+            branches,
+            projects,
+        });
     }
-    workspaces.sort_by_cached_key(|workspace| workspace.name.to_lowercase());
     Ok(workspaces)
 }
 
-fn inspect(name: String, path: PathBuf) -> Result<Option<Workspace>> {
-    let mut worktrees = Vec::new();
-    for entry in
-        fs::read_dir(&path).with_context(|| format!("cannot read directory {}", path.display()))?
-    {
-        let entry = entry?;
-        let worktree = entry.path();
-        if worktree.is_dir() && git::is_repo(&worktree) {
-            worktrees.push(worktree);
-        }
-    }
-    if worktrees.is_empty() {
-        return Ok(None);
-    }
-
+fn inspect(path: &Path) -> Result<(Vec<String>, Vec<String>)> {
     let mut branches = HashSet::new();
     let mut projects = Vec::new();
-    for worktree in worktrees {
+    for worktree in workspace::worktrees(path)? {
         let fallback = worktree
             .file_name()
             .map(|name| name.to_string_lossy().to_string())
@@ -124,14 +102,7 @@ fn inspect(name: String, path: PathBuf) -> Result<Option<Workspace>> {
     projects.dedup();
     let mut branches: Vec<String> = branches.into_iter().collect();
     branches.sort();
-
-    Ok(Some(Workspace {
-        id: String::new(),
-        name,
-        path,
-        branches,
-        projects,
-    }))
+    Ok((branches, projects))
 }
 
 fn assign_ids(workspaces: &mut [Workspace]) {
@@ -140,14 +111,14 @@ fn assign_ids(workspaces: &mut [Workspace]) {
         let mut seen = HashSet::new();
         let unique = workspaces
             .iter()
-            .all(|workspace| seen.insert(workspace_id(&workspace.name, length)));
+            .all(|workspace| seen.insert(workspace_id(&workspace.reference(), length)));
         if unique || length == 16 {
             break;
         }
         length = 16;
     }
     for workspace in workspaces.iter_mut() {
-        workspace.id = workspace_id(&workspace.name, length);
+        workspace.id = workspace_id(&workspace.reference(), length);
     }
 }
 
@@ -171,6 +142,12 @@ fn print_human(root: &Path, workspaces: &[Workspace]) {
         .chain(std::iter::once("ID".len()))
         .max()
         .unwrap_or(0);
+    let parent_width = workspaces
+        .iter()
+        .map(|workspace| workspace.parent_label().chars().count())
+        .chain(std::iter::once("PARENT".len()))
+        .max()
+        .unwrap_or(0);
     let name_width = workspaces
         .iter()
         .map(|workspace| workspace.name.chars().count())
@@ -184,13 +161,14 @@ fn print_human(root: &Path, workspaces: &[Workspace]) {
         .max()
         .unwrap_or(0);
     println!(
-        "{:<id_width$}  {:<name_width$}  {:<branch_width$}  PROJECTS",
-        "ID", "WORKSPACE", "BRANCH"
+        "{:<id_width$}  {:<parent_width$}  {:<name_width$}  {:<branch_width$}  PROJECTS",
+        "ID", "PARENT", "WORKSPACE", "BRANCH"
     );
     for workspace in workspaces {
         println!(
-            "{:<id_width$}  {:<name_width$}  {:<branch_width$}  {}",
+            "{:<id_width$}  {:<parent_width$}  {:<name_width$}  {:<branch_width$}  {}",
             workspace.id,
+            workspace.parent_label(),
             workspace.name,
             workspace.branch_label(),
             workspace.projects_label()
@@ -251,6 +229,17 @@ fn display_path(path: &Path) -> String {
 }
 
 impl Workspace {
+    fn reference(&self) -> String {
+        match &self.parent {
+            Some(parent) => format!("{parent}/{}", self.name),
+            None => self.name.clone(),
+        }
+    }
+
+    fn parent_label(&self) -> String {
+        self.parent.as_deref().unwrap_or("-").to_string()
+    }
+
     fn branch_label(&self) -> String {
         if self.branches.is_empty() {
             "-".to_string()

@@ -2,6 +2,7 @@ use crate::base;
 use crate::git;
 use crate::project::{self, Project};
 use crate::util;
+use crate::workspace;
 use crate::worktree::{self, Spec};
 use anyhow::{Context, Result, anyhow, bail};
 use dialoguer::{Confirm, FuzzySelect, MultiSelect, theme::ColorfulTheme};
@@ -15,7 +16,7 @@ pub struct AddArgs {
     #[arg(
         short = 'w',
         long = "workspace",
-        value_name = "NAME|PATH",
+        value_name = "NAME|GROUP/NAME|PATH",
         help = "Workspace to add to; prompted if omitted"
     )]
     pub workspace: Option<PathBuf>,
@@ -132,21 +133,7 @@ pub fn run(args: AddArgs) -> Result<()> {
 
 fn resolve_workspace(value: Option<&Path>, theme: &ColorfulTheme) -> Result<PathBuf> {
     if let Some(value) = value {
-        let text = value.to_string_lossy();
-        let path_like = value.is_absolute()
-            || text.contains('/')
-            || text.contains('\\')
-            || text == "."
-            || text == "..";
-        if path_like {
-            return util::ensure_absolute_dir(value);
-        }
-        let path = util::workspace_root()?.join(value);
-        if !path.is_dir() {
-            bail!("workspace {} does not exist", path.display());
-        }
-        return fs::canonicalize(&path)
-            .with_context(|| format!("cannot open workspace {}", path.display()));
+        return resolve_workspace_reference(value, theme);
     }
 
     if let Some(path) = workspace_from_cwd()? {
@@ -154,31 +141,84 @@ fn resolve_workspace(value: Option<&Path>, theme: &ColorfulTheme) -> Result<Path
     }
 
     if !util::is_interactive() {
-        bail!("missing --workspace; pass --workspace NAME");
+        bail!("missing --workspace; pass --workspace NAME or GROUP/NAME");
     }
 
-    let candidates = workspace_candidates()?;
+    let root = util::workspace_root()?;
+    let candidates = workspace::discover(&root)?;
     if candidates.is_empty() {
         bail!(
             "no workspaces found in {}; run grazing create first",
-            util::workspace_root()?.display()
+            root.display()
         );
     }
+    let index = select_workspace(&candidates, theme)?;
+    Ok(candidates[index].path.clone())
+}
+
+fn resolve_workspace_reference(value: &Path, theme: &ColorfulTheme) -> Result<PathBuf> {
+    let text = value.to_string_lossy();
+    let path_like = value.is_absolute()
+        || text.starts_with('.')
+        || text.starts_with('~')
+        || text.contains('\\');
+    if path_like {
+        return util::ensure_absolute_dir(value);
+    }
+
+    let root = util::workspace_root()?;
+    let candidates = workspace::discover(&root)?;
+    if let Some(exact) = candidates.iter().find(|entry| entry.reference() == text) {
+        return Ok(exact.path.clone());
+    }
+    if text.contains('/') {
+        bail!("workspace {text} does not exist");
+    }
+
+    let matching: Vec<&workspace::Entry> = candidates
+        .iter()
+        .filter(|entry| entry.name == text)
+        .collect();
+    match matching.len() {
+        0 => bail!("workspace {text} does not exist"),
+        1 => Ok(matching[0].path.clone()),
+        _ => {
+            if !util::is_interactive() {
+                let references = matching
+                    .iter()
+                    .map(|entry| entry.reference())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                bail!("workspace name {text} is ambiguous; use GROUP/NAME ({references})");
+            }
+            let labels: Vec<String> = matching.iter().map(|entry| entry.reference()).collect();
+            let index = FuzzySelect::with_theme(theme)
+                .with_prompt("Workspace")
+                .items(&labels)
+                .default(0)
+                .interact()?;
+            Ok(matching[index].path.clone())
+        }
+    }
+}
+
+fn select_workspace(candidates: &[workspace::Entry], theme: &ColorfulTheme) -> Result<usize> {
     let labels: Vec<String> = candidates
         .iter()
-        .map(|(name, _, count)| {
+        .map(|entry| {
             format!(
-                "{name}  ({count} project{})",
-                if *count == 1 { "" } else { "s" }
+                "{}  ({} project{})",
+                entry.reference(),
+                entry.projects,
+                if entry.projects == 1 { "" } else { "s" }
             )
         })
         .collect();
-    let index = FuzzySelect::with_theme(theme)
+    Ok(FuzzySelect::with_theme(theme)
         .with_prompt("Workspace")
         .items(&labels)
         .default(0)
-        .interact()?;
-    Ok(candidates[index].1.clone())
+        .interact()?)
 }
 
 fn workspace_from_cwd() -> Result<Option<PathBuf>> {
@@ -189,63 +229,20 @@ fn workspace_from_cwd() -> Result<Option<PathBuf>> {
         Ok(root) => root,
         Err(_) => return Ok(None),
     };
-    let relative = match cwd.strip_prefix(&root) {
-        Ok(relative) => relative,
-        Err(_) => return Ok(None),
-    };
-    let Some(first) = relative.components().next() else {
+    if !cwd.starts_with(&root) {
         return Ok(None);
-    };
-    let workspace = root.join(first.as_os_str());
-    if workspace.is_dir() {
-        Ok(Some(workspace))
-    } else {
-        Ok(None)
     }
-}
-
-fn workspace_candidates() -> Result<Vec<(String, PathBuf, usize)>> {
-    let root = util::workspace_root()?;
-    if !root.is_dir() {
-        return Ok(Vec::new());
-    }
-    let mut candidates = Vec::new();
-    for entry in
-        fs::read_dir(&root).with_context(|| format!("cannot read directory {}", root.display()))?
-    {
-        let entry = entry?;
-        let name = entry.file_name().to_string_lossy().to_string();
-        if name.starts_with('.') {
-            continue;
+    let mut current = cwd.as_path();
+    while current != root.as_path() {
+        if workspace::is_workspace(current)? {
+            return Ok(Some(current.to_path_buf()));
         }
-        let path = entry.path();
-        if !path.is_dir() {
-            continue;
-        }
-        let count = count_worktrees(&path)?;
-        if count > 0 {
-            candidates.push((name, path, count));
+        match current.parent() {
+            Some(parent) => current = parent,
+            None => break,
         }
     }
-    candidates.sort_by_cached_key(|(name, _, _)| name.to_lowercase());
-    Ok(candidates)
-}
-
-fn count_worktrees(workspace: &Path) -> Result<usize> {
-    let mut count = 0;
-    for entry in fs::read_dir(workspace)
-        .with_context(|| format!("cannot read directory {}", workspace.display()))?
-    {
-        let entry = entry?;
-        if entry.file_name().to_string_lossy().starts_with('.') {
-            continue;
-        }
-        let path = entry.path();
-        if path.is_dir() && git::is_repo(&path) {
-            count += 1;
-        }
-    }
-    Ok(count)
+    Ok(None)
 }
 
 fn inspect_workspace(workspace: &Path, dir: Option<&Path>) -> Result<WorkspaceInfo> {
@@ -253,14 +250,7 @@ fn inspect_workspace(workspace: &Path, dir: Option<&Path>) -> Result<WorkspaceIn
     let mut parent: Option<PathBuf> = None;
     let mut existing = HashSet::new();
 
-    for entry in fs::read_dir(workspace)
-        .with_context(|| format!("cannot read directory {}", workspace.display()))?
-    {
-        let entry = entry?;
-        let worktree = entry.path();
-        if !worktree.is_dir() || !git::is_repo(&worktree) {
-            continue;
-        }
+    for worktree in workspace::worktrees(workspace)? {
         let info = git::worktree_info(&worktree)?;
         let current = info.branch.ok_or_else(|| {
             anyhow!(

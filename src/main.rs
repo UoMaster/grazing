@@ -5,6 +5,7 @@ mod doctor;
 mod git;
 mod project;
 mod util;
+mod workspace;
 mod worktree;
 mod ws;
 
@@ -17,7 +18,7 @@ use std::process::ExitCode;
     version,
     about = "Multi-project Git worktree workspaces",
     propagate_version = true,
-    after_help = "Examples:\n  grazing doctor\n  grazing doctor --json\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing add --workspace uo-work-tree --project B --base dev\n  grazing ws\n  grazing ws ls --json"
+    after_help = "Examples:\n  grazing doctor\n  grazing doctor --json\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing add --workspace apps/uo-work-tree --project B --base dev\n  grazing ws\n  grazing ws ls --json"
 )]
 struct Cli {
     #[command(subcommand)]

@@ -3,11 +3,11 @@
 Multi-project Git worktree workspaces.
 
 `grazing` looks at a directory that contains several Git projects, lets you pick the ones you
-want, and creates a workspace under `~/.grazing/workspace/<name>`. Every selected project gets
-a new branch named `<name>`, based on the branch you choose for that project, checked out in
-its own worktree inside the workspace. An `AGENTS.md` (or `agents.md`) in the parent directory
-is copied to the workspace root. Later, `grazing add` puts more projects into an existing
-workspace, and `grazing ws` lists the workspaces you have.
+want, and creates a workspace under `~/.grazing/workspace/<projects-dir>/<name>`. Every selected
+project gets a new branch named `<name>`, based on the branch you choose for that project,
+checked out in its own worktree inside the workspace. An `AGENTS.md` (or `agents.md`) in the
+parent directory is copied to the workspace root. Later, `grazing add` puts more projects into
+an existing workspace, and `grazing ws` lists the workspaces you have.
 
 ```
 ~/Code/apps
@@ -17,11 +17,15 @@ workspace, and `grazing ws` lists the workspaces you have.
 
         ↓  grazing create uo-work-tree --project api --project web
 
-~/.grazing/workspace/uo-work-tree
+~/.grazing/workspace/apps/uo-work-tree
 ├── AGENTS.md
 ├── api        (branch uo-work-tree, based on api's chosen branch)
 └── web        (branch uo-work-tree, based on web's chosen branch)
 ```
+
+The projects directory name (`apps` above) groups workspaces, so different project directories
+can use the same workspace name without colliding. Older workspaces stored directly under
+`~/.grazing/workspace` are still listed.
 
 ## Install
 
@@ -98,13 +102,14 @@ Add one or more projects to an existing workspace. The new worktrees use the wor
 existing branch, and each project can use a different base branch.
 
 ```bash
-grazing add --workspace uo-work-tree --project db --base origin/main
+grazing add --workspace apps/uo-work-tree --project db --base origin/main
 ```
 
-Run it from inside the workspace to omit `--workspace`:
+A bare name works when it is unique across workspace groups. Run it from inside the workspace
+to omit `--workspace`:
 
 ```bash
-cd ~/.grazing/workspace/uo-work-tree
+cd ~/.grazing/workspace/apps/uo-work-tree
 grazing add --project db
 ```
 
@@ -114,7 +119,7 @@ that are not in the workspace yet.
 
 | Option | Description |
 | --- | --- |
-| `-w, --workspace <NAME\|PATH>` | Workspace name under `~/.grazing/workspace`, or a workspace path. Omitted inside a workspace. |
+| `-w, --workspace <NAME\|GROUP/NAME\|PATH>` | Workspace reference or path. A bare name works when unique. Omitted inside a workspace. |
 | `--dir <DIR>` | Directory that contains the projects. Inferred from the workspace by default. |
 | `-p, --project <NAME>` | Project to add. Repeat for several projects. |
 | `-b, --base [PROJECT=]BRANCH` | Base branch for all projects, or `PROJECT=BRANCH` for one project. Repeatable. |
@@ -137,13 +142,15 @@ grazing workspace
 ```
 
 ```
-ID            WORKSPACE  BRANCH  PROJECTS
-8ac625bb85ed  alpha      alpha   api
-7627619b9546  beta       beta    api, web
+ID            PARENT  WORKSPACE    BRANCH        PROJECTS
+8ac625bb85ed  apps    uo-work-tree  uo-work-tree  api, web
+7627619b9546  apps    hotfix        hotfix        api
 ```
 
-The ID is derived from the workspace name, so it stays the same between runs. A workspace
-whose worktrees are on different branches shows all of them in the `BRANCH` column.
+The ID is derived from the workspace reference (`parent/name`), so it stays the same between
+runs and different groups can reuse a workspace name. A workspace whose worktrees are on
+different branches shows all of them in the `BRANCH` column. Workspaces created by older
+versions directly under `~/.grazing/workspace` are listed with `PARENT` set to `-`.
 
 ## Development
 
