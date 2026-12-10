@@ -102,6 +102,9 @@ fn print_human(details: &WorkspaceDetails) {
     println!("workspace  {}", details.reference);
     println!("id         {}", details.id);
     println!("branch     {}", details.branch);
+    if let Some(intent) = &details.intent {
+        println!("intent     {intent}");
+    }
     println!(
         "source     {}",
         util::display_path(Path::new(&details.source))

@@ -92,6 +92,8 @@ export const en = {
     tabBody: 'Already know the name? Switch to manual and type it.',
     scriptTag: 'scripts',
     scriptBody: 'Use --describe "..." --pick 2 when no one is at the keyboard.',
+    wsTag: 'ws',
+    wsBody: 'The description is saved with the workspace. Run grazing ws show to read it later.',
     setupLabel: 'one-time setup',
     setupPath: '~/.grazing/model.config.json',
     setupNote: '0600 · key stays on this machine',
@@ -176,7 +178,7 @@ export const en = {
     ws: {
       short: 'List workspaces or inspect one in detail.',
       caption:
-        'List every workspace with a stable ID, or show one with its source, AGENTS.md status, project bases, branches, and worktree paths.',
+        'List every workspace with a stable ID, or show one with its source, AGENTS.md status, project bases, branches, worktree paths, and the intent you described.',
       workspaces: 'workspaces',
       present: 'present',
       missing: 'missing',
@@ -184,6 +186,8 @@ export const en = {
       projects: 'projects',
       show: 'ws show',
       id: 'id',
+      intent: 'intent',
+      intentValue: 'add passkey login',
       agents: 'agents',
       projectCol: 'project',
       base: 'base',

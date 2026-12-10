@@ -34,8 +34,8 @@ can use the same workspace name without colliding. Older workspaces stored direc
 All metadata lives in `~/.grazing/workspace.json`: workspace IDs, source directories, branches,
 and the base branch of every project. There is no setup command; workspace commands create the
 registry when it is missing. If the registry is lost, it is rebuilt from the workspace
-directories (base branches cannot be recovered). The model config is separate and is only
-created by `grazing model login`.
+directories (base branches and workspace intents cannot be recovered). The model config is
+separate and is only created by `grazing model login`.
 
 ## Install
 
@@ -143,7 +143,8 @@ grazing create --describe "add passkey login" --pick 2 --dir ~/Code/apps \
 
 `--pick` is 1-based and defaults to 1 in a non-interactive run. `--describe` and a positional
 name cannot be combined. Suggestions are normalized into valid branch names and names that
-already exist in the selected projects are filtered out.
+already exist in the selected projects are filtered out. The description is recorded as the
+workspace intent (up to 2000 characters) and is shown by `grazing ws` and `grazing ws show`.
 
 After the name, `grazing` asks for the base branch of each project with fuzzy search when
 `--base` is not given. The base branch list shows five branches at a time and scrolls with the
@@ -279,6 +280,7 @@ grazing workspace
 ```
 ID            PARENT  WORKSPACE    BRANCH        PROJECTS
 8ac625bb85ed  apps    uo-work-tree  uo-work-tree  api, web
+                      ↳ add passkey login
 7627619b9546  apps    hotfix        hotfix        api
 ```
 
@@ -294,6 +296,7 @@ grazing ws show apps/uo-work-tree --json
 workspace  apps/uo-work-tree
 id         8ac625bb85ed
 branch     uo-work-tree
+intent     add passkey login
 source     ~/Code/apps
 path       ~/.grazing/workspace/apps/uo-work-tree
 agents     present
@@ -310,6 +313,10 @@ The ID is derived from the workspace reference (`parent/name`), so it stays the 
 runs and different groups can reuse a workspace name. A workspace whose worktrees are on
 different branches shows all of them in the `BRANCH` column. Workspaces created by older
 versions directly under `~/.grazing/workspace` are listed with `PARENT` set to `-`.
+
+When a workspace was created from a description, `ws` shows the original intent on a second
+line, `ws show` prints it as `intent`, and `--json` includes an `intent` field. Older
+workspaces simply have no intent.
 
 Remove a workspace and everything in its directory:
 
@@ -406,3 +413,7 @@ cargo install --path crates/grazing --locked
 - Homebrew via a tap: `brew install <you>/tap/grazing`
 - GitHub Releases with a shell installer, automated with
   [`cargo-dist`](https://opensource.axo.dev/cargo-dist/)
+
+## License
+
+MIT. See [LICENSE](LICENSE).

@@ -105,6 +105,10 @@ export function WsScene({ active, playKey }: SceneProps) {
             <span>{copy.agents}</span>
             <em className="ok">{copy.present}</em>
           </div>
+          <div className="detail-intent">
+            <span>{copy.intent}</span>
+            <p>{copy.intentValue}</p>
+          </div>
           <div className="table detail-table">
             <div className="thead">
               <span>{copy.projectCol}</span>

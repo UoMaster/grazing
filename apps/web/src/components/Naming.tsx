@@ -56,7 +56,8 @@ export function Naming() {
   const points = [
     { tag: copy.defaultTag, body: copy.defaultBody },
     { tag: copy.tabTag, body: copy.tabBody },
-    { tag: copy.scriptTag, body: copy.scriptBody }
+    { tag: copy.scriptTag, body: copy.scriptBody },
+    { tag: copy.wsTag, body: copy.wsBody }
   ];
 
   return (
@@ -83,7 +84,7 @@ export function Naming() {
               ))}
             </ul>
 
-            <div className="naming-setup reveal" style={{ '--i': 4 } as CSSProperties}>
+            <div className="naming-setup reveal" style={{ '--i': 5 } as CSSProperties}>
               <div className="naming-setup-label">
                 <SparkIcon /> {copy.setupLabel}
               </div>

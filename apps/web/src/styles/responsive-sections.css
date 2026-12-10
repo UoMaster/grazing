@@ -419,6 +419,11 @@
     justify-self: start;
   }
 
+  .detail-intent {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
   .cmd-caption {
     font-size: 10px;
   }

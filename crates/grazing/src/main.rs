@@ -7,6 +7,7 @@ mod deepseek;
 mod details;
 mod doctor;
 mod git;
+mod input;
 mod model;
 mod name;
 mod picker;

@@ -25,6 +25,8 @@ pub struct WorkspaceRecord {
     pub group: Option<String>,
     pub source: PathBuf,
     pub branch: String,
+    #[serde(default)]
+    pub intent: Option<String>,
     pub path: PathBuf,
     #[serde(default)]
     pub created_at: u64,
@@ -286,6 +288,7 @@ fn record_from_entry(entry: &workspace::Entry) -> Result<WorkspaceRecord> {
         group: entry.group.clone(),
         source: inspection.parent,
         branch: inspection.branch,
+        intent: None,
         path: entry.path.clone(),
         created_at: timestamp,
         updated_at: timestamp,

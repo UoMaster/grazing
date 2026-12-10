@@ -193,6 +193,134 @@ fn create_describe_reports_a_rejected_key() {
 }
 
 #[test]
+fn create_describe_records_the_intent_and_ws_shows_it() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    let mut server = MockServer::start(&suggestion_response(&[
+        "add-passkey-auth",
+        "add-login",
+        "passkey-login-flow",
+    ]));
+    write_model_config(&fixture.home, server.url(), "deepseek-flash");
+
+    let output = grazing(&fixture.home)
+        .args([
+            "create",
+            "--describe",
+            "  add\n passkey   login  ",
+            "--pick",
+            "1",
+            "--dir",
+        ])
+        .arg(&fixture.parent)
+        .args(["--project", "A", "--yes", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    server.finish();
+
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["intent"], "add passkey login");
+    assert_eq!(json["projects"][0]["branch"], "add-passkey-auth");
+
+    let registry = read_registry(&fixture);
+    let record = registry_record(&registry, "add-passkey-auth");
+    assert_eq!(record["intent"], "add passkey login");
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["workspaces"][0]["intent"], "add passkey login");
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "show", "add-passkey-auth", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["intent"], "add passkey login");
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "show", "add-passkey-auth"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("intent     add passkey login"), "{stdout}");
+
+    let output = grazing(&fixture.home).arg("ws").output().unwrap();
+    assert_success(&output);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("↳ add passkey login"), "{stdout}");
+}
+
+#[test]
+fn add_preserves_the_workspace_intent() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    fixture.repo("B");
+    let mut server = MockServer::start(&suggestion_response(&["add-passkey-auth"]));
+    write_model_config(&fixture.home, server.url(), "deepseek-flash");
+
+    let output = grazing(&fixture.home)
+        .args([
+            "create",
+            "--describe",
+            "add passkey login",
+            "--pick",
+            "1",
+            "--dir",
+        ])
+        .arg(&fixture.parent)
+        .args(["--project", "A", "--base", "main", "--yes", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    server.finish();
+
+    let output = run_add(
+        &fixture,
+        Some("add-passkey-auth"),
+        &["--project", "B", "--base", "main", "--yes", "--json"],
+        None,
+    );
+    assert_success(&output);
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "show", "add-passkey-auth", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["intent"], "add passkey login");
+}
+
+#[test]
+fn create_with_a_positional_name_has_no_intent() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    let output = run_create(&fixture, "manual", &["--project", "A", "--json"]);
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(json["intent"].is_null());
+
+    let registry = read_registry(&fixture);
+    let record = registry_record(&registry, "manual");
+    assert!(record["intent"].is_null());
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "show", "manual"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(!stdout.contains("intent"), "{stdout}");
+}
+
+#[test]
 fn create_describe_filters_invalid_and_existing_names() {
     let fixture = Fixture::new();
     fixture.repo("A");

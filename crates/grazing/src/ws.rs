@@ -7,7 +7,7 @@ use crate::util;
 use crate::workspace;
 use anyhow::Result;
 use clap::Subcommand;
-use console::Style;
+use console::{Style, truncate_str};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -36,6 +36,7 @@ struct Workspace {
     parent: Option<String>,
     name: String,
     path: PathBuf,
+    intent: Option<String>,
     branches: Vec<String>,
     projects: Vec<String>,
     present: bool,
@@ -110,6 +111,10 @@ fn collect(registry: &Registry) -> Vec<Workspace> {
                 parent: record.group.clone(),
                 name: record.name.clone(),
                 path: record.path.clone(),
+                intent: record
+                    .intent
+                    .clone()
+                    .filter(|intent| !intent.trim().is_empty()),
                 branches,
                 projects,
                 present,
@@ -180,6 +185,13 @@ fn print_human(root: &Path, workspaces: &[Workspace]) {
         "{:<id_width$}  {:<parent_width$}  {:<name_width$}  {:<branch_width$}  PROJECTS",
         "ID", "PARENT", "WORKSPACE", "BRANCH"
     );
+    let indent = id_width + 2 + parent_width + 2;
+    let columns = console::Term::stdout().size().1 as usize;
+    let intent_width = if columns == 0 {
+        80
+    } else {
+        columns.saturating_sub(indent + 4).max(20)
+    };
     for workspace in workspaces {
         println!(
             "{:<id_width$}  {:<parent_width$}  {:<name_width$}  {:<branch_width$}  {}",
@@ -189,6 +201,13 @@ fn print_human(root: &Path, workspaces: &[Workspace]) {
             workspace.branch_label(),
             workspace.projects_label()
         );
+        if let Some(intent) = &workspace.intent {
+            println!(
+                "{:indent$}↳ {}",
+                "",
+                truncate_str(intent, intent_width, "…")
+            );
+        }
     }
     println!();
     println!(

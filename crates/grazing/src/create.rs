@@ -67,6 +67,7 @@ pub struct CreateArgs {
 struct JsonOutput {
     workspace: String,
     id: String,
+    intent: Option<String>,
     agents: Option<String>,
     projects: Vec<JsonProject>,
 }
@@ -98,7 +99,7 @@ pub fn run(args: CreateArgs, registry: &mut Registry) -> Result<()> {
         }
     }
     let branch_lists = base::load_branches(&selected)?;
-    let name = resolve_name(&args, &selected, &branch_lists, &theme)?;
+    let (name, intent) = resolve_name(&args, &selected, &branch_lists, &theme)?;
     let workspace_root = util::workspace_root()?;
     let group = workspace_group(&parent)?;
     let group_path = workspace_root.join(&group);
@@ -139,6 +140,7 @@ pub fn run(args: CreateArgs, registry: &mut Registry) -> Result<()> {
         group: Some(group.clone()),
         source: parent.clone(),
         branch: name.clone(),
+        intent: intent.clone(),
         path: workspace.clone(),
         created_at: timestamp,
         updated_at: timestamp,
@@ -164,7 +166,13 @@ pub fn run(args: CreateArgs, registry: &mut Registry) -> Result<()> {
     }
 
     if !args.json {
-        print_plan(&workspace, &record.id, agents.as_deref(), &entries);
+        print_plan(
+            &workspace,
+            &record.id,
+            intent.as_deref(),
+            agents.as_deref(),
+            &entries,
+        );
     }
 
     if !args.yes && util::is_interactive() {
@@ -196,9 +204,21 @@ pub fn run(args: CreateArgs, registry: &mut Registry) -> Result<()> {
     }
 
     if args.json {
-        print_json(&workspace, &record.id, agents.as_deref(), &entries)?;
+        print_json(
+            &workspace,
+            &record.id,
+            intent.as_deref(),
+            agents.as_deref(),
+            &entries,
+        )?;
     } else {
-        print_success(&workspace, &record.id, agents.as_deref(), &entries);
+        print_success(
+            &workspace,
+            &record.id,
+            intent.as_deref(),
+            agents.as_deref(),
+            &entries,
+        );
         if !args.no_copy && util::is_interactive() {
             if clipboard::copy(&workspace.display().to_string()) {
                 println!("clipboard  workspace path copied");
@@ -279,11 +299,11 @@ fn resolve_name(
     selected: &[Project],
     branch_lists: &HashMap<String, Vec<String>>,
     theme: &ColorfulTheme,
-) -> Result<String> {
+) -> Result<(String, Option<String>)> {
     if let Some(name) = &args.name {
         let name = name.trim().to_string();
         branch::validate(&name)?;
-        return Ok(name);
+        return Ok((name, None));
     }
     let projects: Vec<String> = selected
         .iter()
@@ -313,7 +333,8 @@ fn resolve_name(
         avoid: &avoid,
     };
     if let Some(description) = &args.describe {
-        return name::from_description(description, args.pick, &context, theme);
+        let name = name::from_description(description, args.pick, &context, theme)?;
+        return Ok((name, name::intent(description)));
     }
     if !util::is_interactive() {
         bail!("missing workspace name; pass it as the first argument or use --describe");
@@ -356,9 +377,18 @@ fn find_agents_file(parent: &Path) -> Result<Option<PathBuf>> {
     Ok(fallback)
 }
 
-fn print_plan(workspace: &Path, id: &str, agents: Option<&Path>, entries: &[Spec]) {
+fn print_plan(
+    workspace: &Path,
+    id: &str,
+    intent: Option<&str>,
+    agents: Option<&Path>,
+    entries: &[Spec],
+) {
     println!("workspace  {}", workspace.display());
     println!("id         {id}");
+    if let Some(intent) = intent {
+        println!("intent     {intent}");
+    }
     match agents {
         Some(agents) => println!("agents     copy {}", agents.display()),
         None => println!("agents     none"),
@@ -393,9 +423,18 @@ fn print_plan(workspace: &Path, id: &str, agents: Option<&Path>, entries: &[Spec
     }
 }
 
-fn print_success(workspace: &Path, id: &str, agents: Option<&Path>, entries: &[Spec]) {
+fn print_success(
+    workspace: &Path,
+    id: &str,
+    intent: Option<&str>,
+    agents: Option<&Path>,
+    entries: &[Spec],
+) {
     println!("created {}", workspace.display());
     println!("  id {id}");
+    if let Some(intent) = intent {
+        println!("  intent {intent}");
+    }
     match agents {
         Some(agents) => println!("  AGENTS.md copied from {}", agents.display()),
         None => println!("  AGENTS.md not copied"),
@@ -411,10 +450,17 @@ fn print_success(workspace: &Path, id: &str, agents: Option<&Path>, entries: &[S
     }
 }
 
-fn print_json(workspace: &Path, id: &str, agents: Option<&Path>, entries: &[Spec]) -> Result<()> {
+fn print_json(
+    workspace: &Path,
+    id: &str,
+    intent: Option<&str>,
+    agents: Option<&Path>,
+    entries: &[Spec],
+) -> Result<()> {
     let output = JsonOutput {
         workspace: workspace.display().to_string(),
         id: id.to_string(),
+        intent: intent.map(str::to_string),
         agents: agents.map(|path| path.display().to_string()),
         projects: entries
             .iter()

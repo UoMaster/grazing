@@ -93,6 +93,8 @@ export const zh: Dictionary = {
     tabBody: '已经想好名字？切到手写模式直接输入。',
     scriptTag: '脚本',
     scriptBody: '没人守着终端时，用 --describe "..." --pick 2。',
+    wsTag: 'ws',
+    wsBody: '需求会随工作区一起保存，之后用 grazing ws show 随时查看。',
     setupLabel: '一次性配置',
     setupPath: '~/.grazing/model.config.json',
     setupNote: '0600 · key 只保存在本机',
@@ -177,7 +179,7 @@ export const zh: Dictionary = {
     ws: {
       short: '列出工作区，或查看其中一个的详情。',
       caption:
-        '列出每个工作区及其稳定 ID，或查看某个工作区的源目录、AGENTS.md 状态、项目基础分支、分支和工作树路径。',
+        '列出每个工作区及其稳定 ID，或查看某个工作区的源目录、AGENTS.md 状态、项目基础分支、分支、工作树路径，以及你描述过的需求。',
       workspaces: '工作区',
       present: '存在',
       missing: '缺失',
@@ -185,6 +187,8 @@ export const zh: Dictionary = {
       projects: '个项目',
       show: 'ws show',
       id: 'ID',
+      intent: '需求',
+      intentValue: '新增 Passkey 登录',
       agents: 'AGENTS',
       projectCol: '项目',
       base: '基础分支',

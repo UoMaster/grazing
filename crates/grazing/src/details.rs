@@ -15,6 +15,7 @@ pub struct WorkspaceDetails {
     pub source: String,
     pub path: String,
     pub branch: String,
+    pub intent: Option<String>,
     pub agents: bool,
     pub created_at: u64,
     pub updated_at: u64,
@@ -93,6 +94,10 @@ pub fn build(record: &WorkspaceRecord) -> Result<WorkspaceDetails> {
         source: record.source.display().to_string(),
         path: record.path.display().to_string(),
         branch: record.branch.clone(),
+        intent: record
+            .intent
+            .clone()
+            .filter(|intent| !intent.trim().is_empty()),
         agents: record.path.join("AGENTS.md").is_file(),
         created_at: record.created_at,
         updated_at: record.updated_at,
