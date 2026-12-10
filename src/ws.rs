@@ -1,5 +1,6 @@
 use crate::git;
 use crate::registry::{self, Registry};
+use crate::remove;
 use crate::show;
 use crate::util;
 use crate::workspace;
@@ -24,6 +25,8 @@ pub enum WsCommand {
     Ls,
     #[command(about = "Show workspace details")]
     Show(show::ShowArgs),
+    #[command(about = "Remove a workspace", alias = "remove")]
+    Rm(remove::RmArgs),
 }
 
 #[derive(Serialize)]
@@ -49,6 +52,10 @@ pub fn run(args: WsArgs, registry: &mut Registry) -> Result<()> {
         Some(WsCommand::Show(show)) => {
             registry::reconcile(registry)?;
             show::run(show.target.as_deref(), registry, args.json)
+        }
+        Some(WsCommand::Rm(rm)) => {
+            registry::reconcile(registry)?;
+            remove::workspace(rm, registry, args.json)
         }
     }
 }

@@ -86,9 +86,12 @@ pub fn worktree_info(path: &Path) -> Result<WorktreeInfo> {
 }
 
 pub fn change_count(path: &Path) -> usize {
+    status_count(path).unwrap_or(0)
+}
+
+pub fn status_count(path: &Path) -> Result<usize> {
     run_checked(path, &["status", "--porcelain"])
         .map(|text| text.lines().filter(|line| !line.trim().is_empty()).count())
-        .unwrap_or(0)
 }
 
 pub fn branches(path: &Path) -> Result<Vec<String>> {
@@ -166,4 +169,43 @@ pub fn remove_worktree(project: &Path, dest: &Path) -> Result<()> {
 
 pub fn delete_branch(project: &Path, branch: &str) -> Result<()> {
     run_checked(project, &["branch", "-D", branch]).map(|_| ())
+}
+
+pub fn branch_exists(project: &Path, branch: &str) -> bool {
+    run(
+        project,
+        &[
+            "show-ref",
+            "--verify",
+            "--quiet",
+            &format!("refs/heads/{branch}"),
+        ],
+    )
+    .map(|output| output.status.success())
+    .unwrap_or(false)
+}
+
+pub fn branch_worktree_paths(project: &Path, branch: &str) -> Result<Vec<PathBuf>> {
+    let output = run_checked(project, &["worktree", "list", "--porcelain"])?;
+    let target = format!("refs/heads/{branch}");
+    let mut paths = Vec::new();
+    let mut current: Option<PathBuf> = None;
+    for line in output.lines() {
+        if let Some(path) = line.strip_prefix("worktree ") {
+            current = Some(PathBuf::from(path));
+        } else if let Some(reference) = line.strip_prefix("branch ") {
+            if reference == target
+                && let Some(path) = current.take()
+            {
+                paths.push(path);
+            }
+        } else if line.trim().is_empty() {
+            current = None;
+        }
+    }
+    Ok(paths)
+}
+
+pub fn prune_worktrees(project: &Path) -> Result<()> {
+    run_checked(project, &["worktree", "prune"]).map(|_| ())
 }

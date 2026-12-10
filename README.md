@@ -7,8 +7,9 @@ want, and creates a workspace under `~/.grazing/workspace/<projects-dir>/<name>`
 project gets a new branch named `<name>`, based on the branch you choose for that project,
 checked out in its own worktree inside the workspace. An `AGENTS.md` (or `agents.md`) in the
 parent directory is copied to the workspace root. Later, `grazing add` puts more projects into
-an existing workspace, and `grazing ws` lists the workspaces you have. All workspace metadata
-is kept in a single `~/.grazing/workspace.json` registry, created automatically by the first
+an existing workspace, `grazing remove` takes one out, `grazing projects` shows every project
+across workspaces, and `grazing ws` lists the workspaces you have. All workspace metadata is
+kept in a single `~/.grazing/workspace.json` registry, created automatically by the first
 command.
 
 ```
@@ -138,6 +139,62 @@ If a project is already in the workspace, has no commits, or already has a branc
 workspace branch name, `add` aborts before changing anything. If creating a worktree fails,
 only the worktrees created by that run are rolled back.
 
+### remove
+
+Remove one project from a workspace. The project's worktree and workspace branch are deleted
+by default; pass `--keep-branches` to leave the branch in the source repository.
+
+```bash
+grazing remove --workspace apps/uo-work-tree --project db --yes
+grazing remove --workspace apps/uo-work-tree --project db --keep-branches --yes
+```
+
+A bare workspace name works when it is unique. Run it from inside a project worktree to infer
+both the workspace and the project:
+
+```bash
+cd ~/.grazing/workspace/apps/uo-work-tree/db
+grazing remove --yes
+```
+
+The last project cannot be removed this way; use `grazing ws rm` to remove the whole
+workspace. Untracked or modified files cause the command to stop unless `--force` is given.
+In a non-interactive session, `--yes` is required.
+
+| Option | Description |
+| --- | --- |
+| `-w, --workspace <ID\|GROUP/NAME\|PATH>` | Workspace reference or path. Inferred from the current directory. |
+| `-p, --project <NAME>` | Project to remove. Inferred from the current worktree, otherwise prompted. |
+| `--keep-branches` | Keep the workspace branch in the source project. |
+| `-f, --force` | Remove a worktree that has uncommitted changes. |
+| `--dry-run` | Show what would be removed without changing anything. |
+| `-y, --yes` | Skip the confirmation prompt. |
+| `--json` | Print the result as JSON. |
+
+### projects
+
+Show every project across all workspaces, with its branch, status, and worktree path. Projects
+are sorted by name so the same project across workspaces appears together.
+
+```bash
+grazing projects
+grazing projects api
+grazing projects --workspace apps/uo-work-tree
+grazing projects --dirty
+grazing projects --missing
+grazing projects api --json
+```
+
+```
+WORKSPACE          ID            PROJECT  BRANCH        STATUS    WORKTREE
+apps/uo-work-tree  8ac625bb85ed  api      uo-work-tree  clean     ~/.grazing/workspace/apps/uo-work-tree/api
+apps/hotfix        7627619b9546  api      hotfix        2 changes ~/.grazing/workspace/apps/hotfix/api
+```
+
+The positional filter matches project names case-insensitively as a substring. `--dirty` keeps
+only projects with uncommitted changes, and `--missing` keeps only worktrees that disappeared
+from disk.
+
 ### ws
 
 List the workspaces under `~/.grazing/workspace`, each with a stable ID.
@@ -183,6 +240,27 @@ The ID is derived from the workspace reference (`parent/name`), so it stays the 
 runs and different groups can reuse a workspace name. A workspace whose worktrees are on
 different branches shows all of them in the `BRANCH` column. Workspaces created by older
 versions directly under `~/.grazing/workspace` are listed with `PARENT` set to `-`.
+
+Remove a workspace and everything in its directory:
+
+```bash
+grazing ws rm apps/uo-work-tree --yes
+grazing ws rm apps/uo-work-tree --keep-branches --yes
+grazing ws rm apps/uo-work-tree --dry-run
+```
+
+Each project worktree and the workspace branch are deleted by default. `--keep-branches`
+leaves the branches in the source projects. Untracked or modified files cause the command to
+stop unless `--force` is given. The workspace is also removed from the registry; if its
+directory already disappeared, the registry entry and branches are cleaned up.
+
+| Option | Description |
+| --- | --- |
+| `--keep-branches` | Keep the workspace branch in every project. |
+| `-f, --force` | Remove worktrees that have uncommitted changes. |
+| `--dry-run` | Show what would be removed without changing anything. |
+| `-y, --yes` | Skip the confirmation prompt. Required in a non-interactive session. |
+| `--json` | Print the result as JSON. |
 
 The registry is created automatically by the first command. `ws` also imports workspace
 directories that are missing from the registry. If the registry file is corrupt, it is backed

@@ -1,11 +1,9 @@
-use crate::git;
+use crate::details::{self, WorkspaceDetails};
 use crate::registry::{self, Registry, WorkspaceRecord};
 use crate::util;
 use crate::workspace;
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use dialoguer::{FuzzySelect, theme::ColorfulTheme};
-use serde::Serialize;
-use std::collections::HashSet;
 use std::path::Path;
 
 #[derive(Debug, clap::Args)]
@@ -16,36 +14,10 @@ pub struct ShowArgs {
     pub target: Option<String>,
 }
 
-#[derive(Serialize)]
-struct Details {
-    id: String,
-    reference: String,
-    name: String,
-    group: Option<String>,
-    source: String,
-    path: String,
-    branch: String,
-    agents: bool,
-    created_at: u64,
-    updated_at: u64,
-    projects: Vec<ProjectDetails>,
-}
-
-#[derive(Serialize)]
-struct ProjectDetails {
-    name: String,
-    source: String,
-    worktree: String,
-    base: Option<String>,
-    branch: Option<String>,
-    changes: usize,
-    present: bool,
-}
-
 pub fn run(target: Option<&str>, registry: &Registry, json: bool) -> Result<()> {
     let theme = ColorfulTheme::default();
     let record = resolve(target, registry, &theme)?;
-    let details = build(record)?;
+    let details = details::build(record)?;
     if json {
         println!("{}", serde_json::to_string_pretty(&details)?);
         return Ok(());
@@ -54,7 +26,7 @@ pub fn run(target: Option<&str>, registry: &Registry, json: bool) -> Result<()> 
     Ok(())
 }
 
-fn resolve<'a>(
+pub(crate) fn resolve<'a>(
     target: Option<&str>,
     registry: &'a Registry,
     theme: &ColorfulTheme,
@@ -126,70 +98,7 @@ fn select_one<'a>(
     }
 }
 
-fn build(record: &WorkspaceRecord) -> Result<Details> {
-    let mut projects = Vec::new();
-    let mut seen = HashSet::new();
-    if record.path.is_dir() {
-        for worktree in workspace::worktrees(&record.path)? {
-            let info = git::worktree_info(&worktree)?;
-            let name = info
-                .common_dir
-                .parent()
-                .and_then(Path::file_name)
-                .map(|name| name.to_string_lossy().to_string())
-                .or_else(|| {
-                    worktree
-                        .file_name()
-                        .map(|name| name.to_string_lossy().to_string())
-                })
-                .context("cannot determine the project name")?;
-            let project = record.projects.iter().find(|project| project.name == name);
-            seen.insert(name.clone());
-            projects.push(ProjectDetails {
-                name,
-                source: project
-                    .map(|project| project.path.display().to_string())
-                    .unwrap_or_default(),
-                worktree: worktree.display().to_string(),
-                base: project.and_then(|project| project.base.clone()),
-                branch: info.branch,
-                changes: git::change_count(&worktree),
-                present: true,
-            });
-        }
-    }
-    for project in &record.projects {
-        if seen.contains(&project.name) {
-            continue;
-        }
-        projects.push(ProjectDetails {
-            name: project.name.clone(),
-            source: project.path.display().to_string(),
-            worktree: record.path.join(&project.name).display().to_string(),
-            base: project.base.clone(),
-            branch: None,
-            changes: 0,
-            present: false,
-        });
-    }
-    projects.sort_by_cached_key(|project| project.name.to_lowercase());
-
-    Ok(Details {
-        id: record.id.clone(),
-        reference: record.reference(),
-        name: record.name.clone(),
-        group: record.group.clone(),
-        source: record.source.display().to_string(),
-        path: record.path.display().to_string(),
-        branch: record.branch.clone(),
-        agents: record.path.join("AGENTS.md").is_file(),
-        created_at: record.created_at,
-        updated_at: record.updated_at,
-        projects,
-    })
-}
-
-fn print_human(details: &Details) {
+fn print_human(details: &WorkspaceDetails) {
     println!("workspace  {}", details.reference);
     println!("id         {}", details.id);
     println!("branch     {}", details.branch);
@@ -248,26 +157,5 @@ fn print_human(details: &Details) {
             project.status_label(),
             util::display_path(Path::new(&project.worktree))
         );
-    }
-}
-
-impl ProjectDetails {
-    fn base_label(&self) -> String {
-        self.base.clone().unwrap_or_else(|| "-".to_string())
-    }
-
-    fn branch_label(&self) -> String {
-        self.branch.clone().unwrap_or_else(|| "-".to_string())
-    }
-
-    fn status_label(&self) -> String {
-        if !self.present {
-            return "missing".to_string();
-        }
-        match self.changes {
-            0 => "clean".to_string(),
-            1 => "1 change".to_string(),
-            count => format!("{count} changes"),
-        }
     }
 }
