@@ -35,5 +35,8 @@ public           favicon and social preview image
 
 The home page includes a playable replica of the `grazing` terminal dashboard. It uses the same
 layout, keys, dialogs, and build flow as the TUI, with mock workspaces and an in-memory registry.
-Nothing is written, cloned, or executed. The window takes keyboard focus only after a click, so
-the surrounding page keeps its normal scrolling until the demo is engaged.
+Nothing is written, cloned, or executed.
+
+Click the window to capture the keyboard; `Esc` from the sidebar releases focus. The chrome can
+expand the demo to the full viewport or reset the mock registry. The demo follows the site's ink
+and paper themes, and every overlay, diff, job, and confirmation is rendered as DOM.
