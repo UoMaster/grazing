@@ -1,7 +1,8 @@
 use crate::git;
+use crate::metadata;
 use crate::util;
 use crate::workspace;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::Subcommand;
 use console::Style;
 use serde::Serialize;
@@ -30,6 +31,7 @@ struct Workspace {
     path: PathBuf,
     branches: Vec<String>,
     projects: Vec<String>,
+    initialized: bool,
 }
 
 #[derive(Serialize)]
@@ -46,8 +48,7 @@ pub fn run(args: WsArgs) -> Result<()> {
 
 fn list(json: bool) -> Result<()> {
     let root = util::workspace_root()?;
-    let mut workspaces = collect(&root)?;
-    assign_ids(&mut workspaces);
+    let workspaces = collect(&root)?;
     if json {
         let output = Output {
             directory: &root,
@@ -63,14 +64,26 @@ fn list(json: bool) -> Result<()> {
 fn collect(root: &Path) -> Result<Vec<Workspace>> {
     let mut workspaces = Vec::new();
     for entry in workspace::discover(root)? {
+        let metadata = metadata::load(&entry.path).with_context(|| {
+            format!(
+                "cannot read metadata for {}; run `grazing init --force` to rebuild it",
+                entry.reference()
+            )
+        })?;
+        let id = metadata
+            .as_ref()
+            .map(|metadata| metadata.id.clone())
+            .unwrap_or_else(|| workspace::id(&entry.reference()));
+        let initialized = metadata.is_some();
         let (branches, projects) = inspect(&entry.path)?;
         workspaces.push(Workspace {
-            id: String::new(),
+            id,
             parent: entry.group,
             name: entry.name,
             path: entry.path,
             branches,
             projects,
+            initialized,
         });
     }
     Ok(workspaces)
@@ -103,32 +116,6 @@ fn inspect(path: &Path) -> Result<(Vec<String>, Vec<String>)> {
     let mut branches: Vec<String> = branches.into_iter().collect();
     branches.sort();
     Ok((branches, projects))
-}
-
-fn assign_ids(workspaces: &mut [Workspace]) {
-    let mut length = 12;
-    loop {
-        let mut seen = HashSet::new();
-        let unique = workspaces
-            .iter()
-            .all(|workspace| seen.insert(workspace_id(&workspace.reference(), length)));
-        if unique || length == 16 {
-            break;
-        }
-        length = 16;
-    }
-    for workspace in workspaces.iter_mut() {
-        workspace.id = workspace_id(&workspace.reference(), length);
-    }
-}
-
-fn workspace_id(name: &str, length: usize) -> String {
-    let mut hash = 0xcbf29ce484222325u64;
-    for byte in name.as_bytes() {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(0x100000001b3);
-    }
-    format!("{hash:016x}")[..length].to_string()
 }
 
 fn print_human(root: &Path, workspaces: &[Workspace]) {
@@ -180,6 +167,29 @@ fn print_human(root: &Path, workspaces: &[Workspace]) {
         workspaces.len(),
         if workspaces.len() == 1 { "" } else { "s" }
     );
+
+    let uninitialized: Vec<&Workspace> = workspaces
+        .iter()
+        .filter(|workspace| !workspace.initialized)
+        .collect();
+    if !uninitialized.is_empty() {
+        let references = uninitialized
+            .iter()
+            .map(|workspace| workspace.reference())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let warning = Style::new().bold().yellow();
+        eprintln!(
+            "{} {} {} not initialized: {references}; run `grazing init`",
+            warning.apply_to("warning:").for_stderr(),
+            uninitialized.len(),
+            if uninitialized.len() == 1 {
+                "workspace is"
+            } else {
+                "workspaces are"
+            }
+        );
+    }
 }
 
 fn print_empty(root: &Path) {

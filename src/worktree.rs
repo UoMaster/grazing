@@ -32,3 +32,10 @@ fn rollback(created: &[&Spec]) {
         let _ = git::delete_branch(&entry.project, &entry.branch);
     }
 }
+
+pub fn remove_all(entries: &[Spec]) {
+    for entry in entries.iter().rev() {
+        let _ = git::remove_worktree(&entry.project, &entry.dest);
+        let _ = git::delete_branch(&entry.project, &entry.branch);
+    }
+}

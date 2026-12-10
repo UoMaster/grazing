@@ -7,7 +7,8 @@ want, and creates a workspace under `~/.grazing/workspace/<projects-dir>/<name>`
 project gets a new branch named `<name>`, based on the branch you choose for that project,
 checked out in its own worktree inside the workspace. An `AGENTS.md` (or `agents.md`) in the
 parent directory is copied to the workspace root. Later, `grazing add` puts more projects into
-an existing workspace, and `grazing ws` lists the workspaces you have.
+an existing workspace, and `grazing ws` lists the workspaces you have. Every workspace stores
+its metadata in a hidden `.grazing.json` file.
 
 ```
 ~/Code/apps
@@ -26,6 +27,9 @@ an existing workspace, and `grazing ws` lists the workspaces you have.
 The projects directory name (`apps` above) groups workspaces, so different project directories
 can use the same workspace name without colliding. Older workspaces stored directly under
 `~/.grazing/workspace` are still listed.
+
+Each workspace gets a `.grazing.json` file with its ID, parent projects directory, branch, and
+the base branch of every project. `create` and `add` keep it up to date.
 
 ## Install
 
@@ -130,6 +134,32 @@ If a project is already in the workspace, has no commits, or already has a branc
 workspace branch name, `add` aborts before changing anything. If creating a worktree fails,
 only the worktrees created by that run are rolled back.
 
+### init
+
+Initialize metadata for workspaces that do not have `.grazing.json` yet. `create` writes
+metadata automatically; this is for workspaces created by older versions or with the file
+removed.
+
+```bash
+grazing init
+grazing init mind/mo-tree
+grazing init <ID>
+grazing init --force
+```
+
+Without a target, every workspace is checked. Existing metadata is skipped unless `--force`
+is given. Base branches of existing projects are unknown after initialization and show up as
+`-`; `--force` preserves bases and IDs that are already recorded.
+
+Commands that modify a workspace require metadata. `grazing ws` still lists uninitialized
+workspaces and prints a hint to run `grazing init`.
+
+| Option | Description |
+| --- | --- |
+| `<ID\|GROUP/NAME\|NAME\|PATH>` | Workspace to initialize. Defaults to every workspace. |
+| `-f, --force` | Rewrite existing or corrupt metadata. Known bases and IDs are preserved. |
+| `--json` | Print the result as JSON. |
+
 ### ws
 
 List the workspaces under `~/.grazing/workspace`, each with a stable ID.
@@ -151,6 +181,9 @@ The ID is derived from the workspace reference (`parent/name`), so it stays the 
 runs and different groups can reuse a workspace name. A workspace whose worktrees are on
 different branches shows all of them in the `BRANCH` column. Workspaces created by older
 versions directly under `~/.grazing/workspace` are listed with `PARENT` set to `-`.
+
+Workspaces without `.grazing.json` are marked uninitialized in `--json` output and produce a
+warning in human output. Run `grazing init` to initialize them.
 
 ## Development
 

@@ -3,6 +3,8 @@ mod base;
 mod create;
 mod doctor;
 mod git;
+mod init;
+mod metadata;
 mod project;
 mod util;
 mod workspace;
@@ -18,7 +20,7 @@ use std::process::ExitCode;
     version,
     about = "Multi-project Git worktree workspaces",
     propagate_version = true,
-    after_help = "Examples:\n  grazing doctor\n  grazing doctor --json\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing add --workspace apps/uo-work-tree --project B --base dev\n  grazing ws\n  grazing ws ls --json"
+    after_help = "Examples:\n  grazing doctor\n  grazing doctor --json\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing add --workspace apps/uo-work-tree --project B --base dev\n  grazing init\n  grazing ws\n  grazing ws ls --json"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -33,6 +35,8 @@ enum Command {
     Create(create::CreateArgs),
     #[command(about = "Add projects to an existing workspace")]
     Add(add::AddArgs),
+    #[command(about = "Initialize workspace metadata for existing workspaces")]
+    Init(init::InitArgs),
     #[command(
         about = "Inspect workspaces under ~/.grazing/workspace",
         alias = "workspace"
@@ -51,6 +55,9 @@ fn main() -> ExitCode {
         Cli {
             command: Command::Add(args),
         } => finish(add::run(args)),
+        Cli {
+            command: Command::Init(args),
+        } => finish(init::run(args)),
         Cli {
             command: Command::Ws(args),
         } => finish(ws::run(args)),

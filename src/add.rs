@@ -1,5 +1,5 @@
 use crate::base;
-use crate::git;
+use crate::metadata;
 use crate::project::{self, Project};
 use crate::util;
 use crate::workspace;
@@ -55,6 +55,7 @@ struct WorkspaceInfo {
 #[derive(Serialize)]
 struct JsonOutput {
     workspace: String,
+    id: String,
     branch: String,
     projects: Vec<JsonProject>,
 }
@@ -70,7 +71,8 @@ struct JsonProject {
 pub fn run(args: AddArgs) -> Result<()> {
     let theme = ColorfulTheme::default();
     let workspace = resolve_workspace(args.workspace.as_deref(), &theme)?;
-    let info = inspect_workspace(&workspace, args.dir.as_deref())?;
+    let workspace_metadata = metadata::require(&workspace)?;
+    let info = inspect_workspace(&workspace, args.dir.as_deref(), &workspace_metadata)?;
 
     let available = project::scan(&info.parent)?;
     if available.is_empty() {
@@ -105,7 +107,7 @@ pub fn run(args: AddArgs) -> Result<()> {
         .collect();
 
     if !args.json {
-        print_plan(&workspace, &info.branch, &entries);
+        print_plan(&workspace, &workspace_metadata.id, &info.branch, &entries);
     }
 
     if !args.yes && util::is_interactive() {
@@ -123,10 +125,27 @@ pub fn run(args: AddArgs) -> Result<()> {
 
     worktree::create_all(&entries)?;
 
+    let mut updated = workspace_metadata.clone();
+    metadata::upsert_projects(
+        &mut updated,
+        entries
+            .iter()
+            .map(|entry| metadata::ProjectMetadata {
+                name: entry.name.clone(),
+                path: entry.project.clone(),
+                base: Some(entry.base.clone()),
+            })
+            .collect(),
+    );
+    if let Err(error) = metadata::save(&workspace, &updated) {
+        worktree::remove_all(&entries);
+        return Err(error);
+    }
+
     if args.json {
-        print_json(&workspace, &info.branch, &entries)?;
+        print_json(&workspace, &updated.id, &info.branch, &entries)?;
     } else {
-        print_success(&workspace, &entries);
+        print_success(&workspace, &updated.id, &entries);
     }
     Ok(())
 }
@@ -170,6 +189,20 @@ fn resolve_workspace_reference(value: &Path, theme: &ColorfulTheme) -> Result<Pa
     let candidates = workspace::discover(&root)?;
     if let Some(exact) = candidates.iter().find(|entry| entry.reference() == text) {
         return Ok(exact.path.clone());
+    }
+    let mut id_matches = Vec::new();
+    for entry in &candidates {
+        if let Ok(id) = metadata::entry_id(entry)
+            && id == text
+        {
+            id_matches.push(entry);
+        }
+    }
+    if id_matches.len() == 1 {
+        return Ok(id_matches[0].path.clone());
+    }
+    if id_matches.len() > 1 {
+        bail!("workspace id {text} is ambiguous");
     }
     if text.contains('/') {
         bail!("workspace {text} does not exist");
@@ -245,73 +278,40 @@ fn workspace_from_cwd() -> Result<Option<PathBuf>> {
     Ok(None)
 }
 
-fn inspect_workspace(workspace: &Path, dir: Option<&Path>) -> Result<WorkspaceInfo> {
-    let mut branch: Option<String> = None;
-    let mut parent: Option<PathBuf> = None;
-    let mut existing = HashSet::new();
-
-    for worktree in workspace::worktrees(workspace)? {
-        let info = git::worktree_info(&worktree)?;
-        let current = info.branch.ok_or_else(|| {
-            anyhow!(
-                "cannot read the branch checked out in {}; the worktree may have a detached HEAD",
-                worktree.display()
-            )
-        })?;
-        if let Some(known) = &branch {
-            if known != &current {
-                bail!(
-                    "workspace {} mixes branches {known} and {current}",
-                    workspace.display()
-                );
-            }
-        } else {
-            branch = Some(current);
-        }
-
-        let project = info
-            .common_dir
-            .parent()
-            .with_context(|| format!("cannot locate the project for {}", worktree.display()))?;
-        let name = project
-            .file_name()
-            .map(|name| name.to_string_lossy().to_string())
-            .with_context(|| format!("cannot read the project name for {}", worktree.display()))?;
-        existing.insert(name);
-        let project_parent = project.parent().with_context(|| {
-            format!(
-                "cannot locate the projects directory for {}",
-                worktree.display()
-            )
-        })?;
-        if let Some(known) = &parent {
-            if known != project_parent {
-                bail!(
-                    "workspace {} contains projects from different directories",
-                    workspace.display()
-                );
-            }
-        } else {
-            parent = Some(project_parent.to_path_buf());
-        }
+fn inspect_workspace(
+    workspace: &Path,
+    dir: Option<&Path>,
+    metadata: &metadata::Metadata,
+) -> Result<WorkspaceInfo> {
+    let inspection = workspace::inspect(workspace)?;
+    if inspection.branch != metadata.branch {
+        bail!(
+            "workspace {} metadata says branch {} but its worktrees are on {}; run `grazing init --force`",
+            workspace.display(),
+            metadata.branch,
+            inspection.branch
+        );
     }
-
-    let branch =
-        branch.with_context(|| format!("{} is not a grazing workspace", workspace.display()))?;
     let parent = match dir {
         Some(dir) => util::ensure_absolute_dir(dir)?,
-        None => {
-            let parent = parent.with_context(|| {
-                format!(
-                    "cannot infer the projects directory for {}; pass --dir",
-                    workspace.display()
-                )
-            })?;
-            util::ensure_absolute_dir(&parent)?
-        }
+        None => util::ensure_absolute_dir(&metadata.parent).with_context(|| {
+            format!(
+                "cannot open the projects directory {} recorded for {}; pass --dir",
+                metadata.parent.display(),
+                workspace.display()
+            )
+        })?,
     };
+    let mut existing: HashSet<String> = metadata
+        .projects
+        .iter()
+        .map(|project| project.name.clone())
+        .collect();
+    for (name, _) in &inspection.projects {
+        existing.insert(name.clone());
+    }
     Ok(WorkspaceInfo {
-        branch,
+        branch: metadata.branch.clone(),
         parent,
         existing,
     })
@@ -385,8 +385,9 @@ fn select_projects(
         .collect())
 }
 
-fn print_plan(workspace: &Path, branch: &str, entries: &[Spec]) {
+fn print_plan(workspace: &Path, id: &str, branch: &str, entries: &[Spec]) {
     println!("workspace  {}", workspace.display());
+    println!("id         {id}");
     println!("branch     {branch}");
     println!();
     let name_width = entries
@@ -415,8 +416,9 @@ fn print_plan(workspace: &Path, branch: &str, entries: &[Spec]) {
     }
 }
 
-fn print_success(workspace: &Path, entries: &[Spec]) {
+fn print_success(workspace: &Path, id: &str, entries: &[Spec]) {
     println!("added to {}", workspace.display());
+    println!("  id {id}");
     for entry in entries {
         println!(
             "  {}  branch {} from {}  -> {}",
@@ -428,9 +430,10 @@ fn print_success(workspace: &Path, entries: &[Spec]) {
     }
 }
 
-fn print_json(workspace: &Path, branch: &str, entries: &[Spec]) -> Result<()> {
+fn print_json(workspace: &Path, id: &str, branch: &str, entries: &[Spec]) -> Result<()> {
     let output = JsonOutput {
         workspace: workspace.display().to_string(),
+        id: id.to_string(),
         branch: branch.to_string(),
         projects: entries
             .iter()

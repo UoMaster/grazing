@@ -1,4 +1,5 @@
 use crate::base;
+use crate::metadata;
 use crate::project::{self, Project};
 use crate::util;
 use crate::workspace;
@@ -48,6 +49,7 @@ pub struct CreateArgs {
 #[derive(Serialize)]
 struct JsonOutput {
     workspace: String,
+    id: String,
     agents: Option<String>,
     projects: Vec<JsonProject>,
 }
@@ -109,8 +111,30 @@ pub fn run(args: CreateArgs) -> Result<()> {
         })
         .collect();
 
+    let workspace_metadata = metadata::Metadata {
+        version: metadata::CURRENT_VERSION,
+        id: workspace::id(&format!("{group}/{name}")),
+        name: name.clone(),
+        group: Some(group.clone()),
+        parent: parent.clone(),
+        branch: name.clone(),
+        projects: entries
+            .iter()
+            .map(|entry| metadata::ProjectMetadata {
+                name: entry.name.clone(),
+                path: entry.project.clone(),
+                base: Some(entry.base.clone()),
+            })
+            .collect(),
+    };
+
     if !args.json {
-        print_plan(&workspace, agents.as_deref(), &entries);
+        print_plan(
+            &workspace,
+            &workspace_metadata.id,
+            agents.as_deref(),
+            &entries,
+        );
     }
 
     if !args.yes && util::is_interactive() {
@@ -126,12 +150,22 @@ pub fn run(args: CreateArgs) -> Result<()> {
         }
     }
 
-    execute(&workspace, agents.as_deref(), &entries)?;
+    execute(&workspace, agents.as_deref(), &entries, &workspace_metadata)?;
 
     if args.json {
-        print_json(&workspace, agents.as_deref(), &entries)?;
+        print_json(
+            &workspace,
+            &workspace_metadata.id,
+            agents.as_deref(),
+            &entries,
+        )?;
     } else {
-        print_success(&workspace, agents.as_deref(), &entries);
+        print_success(
+            &workspace,
+            &workspace_metadata.id,
+            agents.as_deref(),
+            &entries,
+        );
     }
     Ok(())
 }
@@ -296,8 +330,9 @@ fn find_agents_file(parent: &Path) -> Result<Option<PathBuf>> {
     Ok(fallback)
 }
 
-fn print_plan(workspace: &Path, agents: Option<&Path>, entries: &[Spec]) {
+fn print_plan(workspace: &Path, id: &str, agents: Option<&Path>, entries: &[Spec]) {
     println!("workspace  {}", workspace.display());
+    println!("id         {id}");
     match agents {
         Some(agents) => println!("agents     copy {}", agents.display()),
         None => println!("agents     none"),
@@ -332,8 +367,9 @@ fn print_plan(workspace: &Path, agents: Option<&Path>, entries: &[Spec]) {
     }
 }
 
-fn print_success(workspace: &Path, agents: Option<&Path>, entries: &[Spec]) {
+fn print_success(workspace: &Path, id: &str, agents: Option<&Path>, entries: &[Spec]) {
     println!("created {}", workspace.display());
+    println!("  id {id}");
     match agents {
         Some(agents) => println!("  AGENTS.md copied from {}", agents.display()),
         None => println!("  AGENTS.md not copied"),
@@ -349,9 +385,10 @@ fn print_success(workspace: &Path, agents: Option<&Path>, entries: &[Spec]) {
     }
 }
 
-fn print_json(workspace: &Path, agents: Option<&Path>, entries: &[Spec]) -> Result<()> {
+fn print_json(workspace: &Path, id: &str, agents: Option<&Path>, entries: &[Spec]) -> Result<()> {
     let output = JsonOutput {
         workspace: workspace.display().to_string(),
+        id: id.to_string(),
         agents: agents.map(|path| path.display().to_string()),
         projects: entries
             .iter()
@@ -367,7 +404,12 @@ fn print_json(workspace: &Path, agents: Option<&Path>, entries: &[Spec]) -> Resu
     Ok(())
 }
 
-fn execute(workspace: &Path, agents: Option<&Path>, entries: &[Spec]) -> Result<()> {
+fn execute(
+    workspace: &Path,
+    agents: Option<&Path>,
+    entries: &[Spec],
+    metadata: &metadata::Metadata,
+) -> Result<()> {
     if let Some(parent) = workspace.parent() {
         fs::create_dir_all(parent)
             .with_context(|| format!("cannot create directory {}", parent.display()))?;
@@ -382,6 +424,12 @@ fn execute(workspace: &Path, agents: Option<&Path>, entries: &[Spec]) -> Result<
     }
 
     if let Err(error) = worktree::create_all(entries) {
+        let _ = fs::remove_dir_all(workspace);
+        return Err(error);
+    }
+
+    if let Err(error) = metadata::save(workspace, metadata) {
+        worktree::remove_all(entries);
         let _ = fs::remove_dir_all(workspace);
         return Err(error);
     }
