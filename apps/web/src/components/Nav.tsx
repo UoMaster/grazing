@@ -29,6 +29,7 @@ export function Nav({ ground, onGround }: NavProps) {
   const [open, setOpen] = useState(false);
   const links = [
     [t.nav.commands, '#commands'],
+    [t.nav.loop, '#loop'],
     [t.nav.naming, '#naming'],
     [t.nav.details, '#details'],
     [t.nav.agents, '#agents'],

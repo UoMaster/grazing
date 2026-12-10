@@ -13,6 +13,7 @@ import './styles/commands.css';
 import './styles/naming.css';
 import './styles/problem.css';
 import './styles/features.css';
+import './styles/workspace.css';
 import './styles/agents.css';
 import './styles/quickstart.css';
 import './styles/end.css';

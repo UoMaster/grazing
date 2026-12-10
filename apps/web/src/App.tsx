@@ -10,6 +10,7 @@ import { Nav } from './components/Nav';
 import { Problem } from './components/Problem';
 import { Quickstart } from './components/Quickstart';
 import { Stats } from './components/Stats';
+import { WorkspaceLoop } from './components/WorkspaceLoop';
 import { useTheme } from './hooks/useTheme';
 import { useI18n } from './i18n';
 
@@ -38,6 +39,7 @@ export default function App() {
         <Stats />
         <Problem />
         <Commands />
+        <WorkspaceLoop />
         <Naming />
         <Features />
         <Agents />

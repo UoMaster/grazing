@@ -4,7 +4,7 @@ export const zh: Dictionary = {
   meta: {
     title: 'grazing — 一个分支，覆盖所有 Git 项目',
     description:
-      'grazing 把一个包含多个 Git 仓库的目录变成一个工作区，每个项目都检出同一个分支。描述要做的事，让 DeepSeek 帮你命名分支。一条命令，一个注册表，无需守护进程。'
+      'grazing 把一个包含多个 Git 仓库的目录变成一个工作区，每个项目都检出同一个分支。查看状态、跨仓 diff、并行执行命令、把每个分支同步到基础分支；AI 分支命名，一个 JSON 注册表，无需守护进程。'
   },
   common: {
     skip: '跳到正文',
@@ -26,6 +26,7 @@ export const zh: Dictionary = {
   },
   nav: {
     commands: '命令',
+    loop: '日常工作流',
     naming: 'AI 命名',
     details: '细节',
     agents: '智能体',
@@ -73,7 +74,7 @@ export const zh: Dictionary = {
   },
   commands: {
     label: '02 — 命令',
-    title: '八条命令。',
+    title: '这些命令。',
     titleAccent: '一个心智模型。',
     bodyBefore: '每条命令都是纯参数 CLI，支持 ',
     bodyCode: '--json',
@@ -81,8 +82,112 @@ export const zh: Dictionary = {
     tablist: 'grazing 命令',
     auto: '自动'
   },
+  loop: {
+    label: '03 — 日常工作流',
+    title: '创建只是开始。',
+    titleAccent: '之后每天都在用。',
+    body:
+      '工作区不是一次性脚手架。一眼看清每个项目、审查跨仓库改动、跑测试、让分支保持最新，都不用离开工作区。',
+    status: {
+      tag: 'status',
+      title: '一个工作区，一张体检表。',
+      body: '每个项目的分支、基础分支、改动、领先/落后、未推送提交、冲突和最近一次提交。',
+      command: 'grazing status --fetch',
+      points: [
+        '按需 fetch；网络失败也保留本地状态。',
+        '冲突、缺失工作树、失效基础分支都会单独报告。',
+        'JSON 输出给脚本和智能体。'
+      ],
+      preview: [
+        'PROJECT  BASE  DIRTY  AHEAD  BEHIND  UNPUSHED',
+        'api      main  clean      3       1         2',
+        'web      main      2      1       0         1',
+        'db       main  clean      -       -         -'
+      ]
+    },
+    diff: {
+      tag: 'diff',
+      title: '一次审查所有仓库。',
+      body: '查看工作区改动、暂存区，或相对记录的基础分支的全部改动，按项目分组。',
+      command: 'grazing diff --base -p api',
+      points: [
+        'patch、diffstat 或文件名。',
+        '按项目过滤。',
+        '只包含 tracked 改动；未跟踪文件由 status 统计。'
+      ],
+      preview: [
+        '== api  checkout  base main ==',
+        'src/auth.ts | 12 ++++++----',
+        '1 file changed, 8 insertions(+), 4 deletions(-)'
+      ]
+    },
+    exec: {
+      tag: 'exec',
+      title: '一条命令，跑遍所有项目。',
+      body: '在工作区里并行跑测试、lint、安装或任意命令，并发数可控。',
+      command: 'grazing exec --changed -- cargo test',
+      points: [
+        '带项目前缀的流式输出；单项目直接透传。',
+        'JSON / JSONL、fail-fast、超时、shell。',
+        '每个子进程都有工作区上下文。'
+      ],
+      preview: [
+        'api  ok       1.2s',
+        'web  exit 1   0.8s',
+        'db   ok       1.1s',
+        '3 projects  ·  2 ok  ·  1 failed'
+      ]
+    },
+    sync: {
+      tag: 'sync',
+      title: '让长期分支保持最新。',
+      body: 'fetch 后把每个 workspace 分支 rebase 或 merge 到它的基础分支，内置冲突处理流程。',
+      command: 'grazing sync --dry-run',
+      points: [
+        '本地基础分支自动解析 upstream。',
+        '冲突只停住一个项目，其他项目继续。',
+        '用 sync --continue 继续，或安全地 --abort。'
+      ],
+      preview: [
+        'api  main -> origin/main  rebased',
+        'web  main -> origin/main  conflict (1 file)',
+        'db   main -> origin/main  up to date',
+        'web is paused in a rebase → grazing sync --continue'
+      ]
+    },
+    path: {
+      tag: 'path',
+      title: '和 shell 组合使用。',
+      body: '打印工作区或项目路径，用于 cd、编辑器集成和脚本。',
+      command: 'cd "$(grazing path -p api)"',
+      points: ['不需要 shell hook。', '从当前目录推断工作区。', 'JSON 输出包含稳定 ID。'],
+      preview: [
+        '$ grazing path apps/checkout',
+        '~/.grazing/workspace/apps/checkout',
+        '$ grazing path -p api',
+        '~/.grazing/workspace/apps/checkout/api'
+      ]
+    },
+    automation: {
+      tag: 'automation',
+      title: '默认可被机器读取。',
+      body: '同一套命令同时服务人类、脚本和智能体。不需要 TTY，没有提示，没有隐藏状态。',
+      command: 'grazing exec --jsonl -- cargo test',
+      points: [
+        '需要时提供 JSON 和 JSONL。',
+        '退出码区分失败和冲突。',
+        'status、diff、exec、sync 都支持非交互。'
+      ],
+      preview: [
+        '{"project":"api","exit_code":0,"timed_out":false}',
+        '{"project":"web","exit_code":1,"timed_out":false}',
+        '{"project":"db","exit_code":0,"timed_out":false}'
+      ]
+    },
+    foot: 'create 负责创建工作区；status、diff、exec、sync、path 让它在每一天都好用。'
+  },
   naming: {
-    label: '03 — AI 分支命名',
+    label: '04 — AI 分支命名',
     title1: '描述要做的事。',
     titleAccent: '挑一个分支名。',
     body:
@@ -231,7 +336,7 @@ export const zh: Dictionary = {
     }
   },
   features: {
-    label: '04 — 细节',
+    label: '05 — 细节',
     title: '表面很小。',
     titleAccent: '锋利边缘都处理好了。',
     body:
@@ -261,7 +366,7 @@ export const zh: Dictionary = {
     agentsTesting: '测试中'
   },
   agents: {
-    label: '05 — 为智能体而做',
+    label: '06 — 为智能体而做',
     title1: '两个智能体。',
     title2: '同一批仓库。',
     titleAccent: '零冲突。',
@@ -279,7 +384,7 @@ export const zh: Dictionary = {
     clean: '干净'
   },
   quickstart: {
-    label: '06 — 快速开始',
+    label: '07 — 快速开始',
     title: '从零到一个工作区，',
     titleAccent: '只需要一条命令。',
     body:
@@ -306,7 +411,7 @@ export const zh: Dictionary = {
     readme: '阅读 README'
   },
   end: {
-    label: '07 — 安装',
+    label: '08 — 安装',
     title1: '给每个任务',
     titleAccent: '一片自己的牧场。',
     body:
