@@ -20,6 +20,14 @@ set, and `grazing ship` runs the whole flow with one confirmation. All workspace
 kept in a single `~/.grazing/workspace.json` registry, created automatically by the first
 command.
 
+## Demo
+
+https://github.com/user-attachments/assets/bcd985de-8e18-4d77-bca5-6f9014aa4fa5
+
+Three minutes, one feature across three repositories: the branch-by-branch ritual, `grazing
+create`, one workspace, status and cross-repo diffs, the dashboard, parallel tests, and a linked
+pull request set through CI and merge. Chinese voice-over with bilingual subtitles.
+
 ```
 ~/Code/apps
 ├── AGENTS.md
