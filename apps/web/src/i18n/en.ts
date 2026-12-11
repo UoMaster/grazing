@@ -31,7 +31,7 @@ export const en = {
     details: 'Details',
     agents: 'Agents',
     quickstart: 'Quickstart',
-    version: 'v0.4.0'
+    version: 'v0.5.0'
   },
   hero: {
     eyebrow: 'Multi-project Git worktree workspaces',
