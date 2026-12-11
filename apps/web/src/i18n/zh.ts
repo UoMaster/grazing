@@ -33,7 +33,7 @@ export const zh: Dictionary = {
     details: '细节',
     agents: '智能体',
     quickstart: '快速开始',
-    version: 'v0.3.0'
+    version: 'v0.4.0'
   },
   hero: {
     eyebrow: '多项目 Git Worktree 工作区',

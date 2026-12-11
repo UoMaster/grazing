@@ -59,7 +59,19 @@ jobs:
           cp install.sh dist/install.sh
           cd dist
           sha256sum *.tar.gz > SHA256SUMS
+      - name: Release notes
+        id: notes
+        run: |
+          file=".github/release-notes/${GITHUB_REF_NAME}.md"
+          if [ -f "$file" ]; then
+            {
+              echo "body<<GRAZING_RELEASE_NOTES"
+              cat "$file"
+              echo "GRAZING_RELEASE_NOTES"
+            } >> "$GITHUB_OUTPUT"
+          fi
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
-          generate_release_notes: true
+          body: ${{ steps.notes.outputs.body }}
+          generate_release_notes: ${{ steps.notes.outputs.body == '' }}
