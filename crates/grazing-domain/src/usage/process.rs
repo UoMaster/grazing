@@ -142,11 +142,11 @@ fn scan() -> Vec<ProcessUsage> {
             .parse::<u64>()
             .unwrap_or(0)
             .saturating_mul(page_size);
-        let cpu_ms = if ticks == 0 {
-            0
-        } else {
-            utime.saturating_add(stime).saturating_mul(1000) / ticks
-        };
+        let cpu_ms = utime
+            .saturating_add(stime)
+            .saturating_mul(1000)
+            .checked_div(ticks)
+            .unwrap_or(0);
         output.push(ProcessUsage {
             pid,
             rss,
