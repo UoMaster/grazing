@@ -5,7 +5,7 @@ export const zh: Dictionary = {
   meta: {
     title: 'grazing — 一个分支，所有项目，一块面板',
     description:
-      'grazing 把一个包含多个 Git 仓库的目录变成一个工作区，每个项目都检出同一个分支。查看状态、跨仓 diff、并行执行命令、把每个分支同步到基础分支，并交付一组互链 PR；AI 分支命名，一个 JSON 注册表，无需守护进程。交互式 TUI 面板现在可以直接在浏览器里体验。'
+      'grazing 把一个包含多个 Git 仓库的目录变成一个工作区，每个项目都检出同一个分支。查看状态、跨仓 diff、并行执行命令、把每个分支同步到基础分支，并交付一组互链 PR；AI 分支命名，一个 JSON 注册表，CLI 无需守护进程，面板共享一个本地 Core 服务。交互式 TUI 面板现在可以直接在浏览器里体验。'
   },
   common: {
     skip: '跳到正文',
@@ -33,7 +33,7 @@ export const zh: Dictionary = {
     details: '细节',
     agents: '智能体',
     quickstart: '快速开始',
-    version: 'v0.5.0'
+    version: 'v0.6.0'
   },
   hero: {
     eyebrow: '多项目 Git Worktree 工作区',
@@ -43,7 +43,7 @@ export const zh: Dictionary = {
     ledeStrong: '工作区',
     ledeAfter: '，每个项目都检出同一个分支。选好项目，为每个项目选好基础分支，然后回到代码。',
     watch: '试用交互面板',
-    meta: ['Rust 单文件二进制', '交互式 TUI', '无守护进程', '一个 JSON 注册表', 'AI 分支名', '所有命令支持 --json'],
+    meta: ['Rust 单文件二进制', '交互式 TUI', 'CLI 无守护进程', '一个 JSON 注册表', 'AI 分支名', '所有命令支持 --json'],
     chrome: 'grazing — create · ~/Code/apps',
     workspace: '工作区',
     worktrees: '个工作树',
@@ -57,7 +57,7 @@ export const zh: Dictionary = {
     branch: '个分支贯穿整个技术栈',
     commands: '条命令，一个模型',
     registry: '个注册表文件',
-    daemons: '个守护进程'
+    daemons: '个本地 Core'
   },
   dashboard: {
     label: '00 — 交互面板',
@@ -308,7 +308,7 @@ export const zh: Dictionary = {
     title: '表面很小。',
     titleAccent: '锋利边缘都处理好了。',
     body:
-      '没有守护进程，没有数据库，没有隐藏状态。一个 JSON 注册表和 Git 完成所有工作，其余部分用来把锋利边缘变安全。',
+      'CLI 保持无守护进程；面板共享一个本地 Core 服务。Git 和一个 JSON 注册表仍然是事实来源，其余部分用来把锋利边缘变安全。',
     registryTag: '注册表',
     registryTitle: '唯一事实来源。',
     registryBody: '在首次使用时创建，每条命令都会校准；如果文件丢失，会从工作区目录重建。',
@@ -383,7 +383,7 @@ export const zh: Dictionary = {
     title1: '给每个任务',
     titleAccent: '一片自己的牧场。',
     body:
-      '一个分支贯穿整个技术栈。一条命令完成设置。描述要做的事，或者自己输入名字。没有守护进程，没有数据库，没有额外状态需要同步。',
+      '一个分支贯穿整个技术栈。一条命令完成设置。描述要做的事，或者自己输入名字。CLI 无守护进程，面板共享一个本地 Core，没有额外状态需要同步。',
     star: '在 GitHub 上加星',
     commands: '查看命令',
     meta: 'Rust 二进制 · macOS 与 Linux · 一个 JSON 注册表 · AI 分支名 · 所有命令支持 --json'

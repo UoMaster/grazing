@@ -1,0 +1,195 @@
+mod run;
+mod state;
+
+pub use state::JobStore;
+
+use crate::cli::Cli;
+use crate::error::CoreError;
+use crate::events::EventBus;
+use grazing_schema::{JobRequest, JobSnapshot, JobStatus, LogLine};
+use state::{JobInner, now_millis};
+use std::collections::HashSet;
+use std::sync::Arc;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+const ALLOWED: &[&str] = &[
+    "add", "checks", "commit", "create", "diff", "exec", "land", "pr", "push", "remove", "ship",
+    "status", "sync", "usage", "ws",
+];
+
+#[derive(Clone)]
+pub struct JobManager {
+    cli: Cli,
+    events: EventBus,
+    store: JobStore,
+    sequence: Arc<AtomicU64>,
+    active: Arc<Mutex<HashSet<String>>>,
+}
+
+impl JobManager {
+    pub fn new(cli: Cli, events: EventBus) -> Self {
+        Self {
+            cli,
+            events,
+            store: JobStore::default(),
+            sequence: Arc::new(AtomicU64::new(1)),
+            active: Arc::new(Mutex::new(HashSet::new())),
+        }
+    }
+
+    pub fn start(&self, request: JobRequest) -> Result<JobSnapshot, CoreError> {
+        validate(&request)?;
+        if let Some(workspace) = &request.workspace {
+            let mut active = self.active.lock().unwrap();
+            if !active.insert(workspace.clone()) {
+                return Err(CoreError::conflict(
+                    "workspace_busy",
+                    format!("workspace {workspace} already has a running job"),
+                ));
+            }
+        }
+        let sequence = self.sequence.fetch_add(1, Ordering::Relaxed);
+        let id = format!("{}-{sequence}", now_millis());
+        let title = request
+            .title
+            .clone()
+            .filter(|title| !title.trim().is_empty())
+            .unwrap_or_else(|| request.args.join(" "));
+        let snapshot = JobSnapshot {
+            id: id.clone(),
+            client_id: request.client_id,
+            workspace: request.workspace.clone(),
+            title,
+            status: JobStatus::Queued,
+            pid: None,
+            started_at: now_millis(),
+            finished_at: None,
+            exit_code: None,
+            error: None,
+        };
+        let inner = Arc::new(Mutex::new(JobInner::new(snapshot.clone())));
+        self.store.insert(id.clone(), inner.clone());
+        self.events.publish("job.queued", &snapshot);
+        let cli = self.cli.clone();
+        let events = self.events.clone();
+        let args = request.args;
+        let active = self.active.clone();
+        let workspace = request.workspace;
+        tokio::spawn(async move {
+            let _ = run::run(cli, events, id, inner, args).await;
+            if let Some(workspace) = workspace {
+                active.lock().unwrap().remove(&workspace);
+            }
+        });
+        Ok(snapshot)
+    }
+
+    pub fn list(&self) -> Vec<JobSnapshot> {
+        self.store.snapshots()
+    }
+
+    pub fn get(&self, id: &str) -> Option<JobSnapshot> {
+        let inner = self.store.get(id)?;
+        inner.lock().ok().map(|inner| inner.snapshot.clone())
+    }
+
+    pub fn log(&self, id: &str) -> Option<Vec<LogLine>> {
+        self.store.logs(id)
+    }
+
+    pub fn cancel(&self, id: &str) -> Result<JobSnapshot, CoreError> {
+        let inner = self.store.get(id).ok_or_else(|| {
+            CoreError::not_found("job_not_found", format!("job {id} does not exist"))
+        })?;
+        let (pid, snapshot) = {
+            let mut inner = inner.lock().unwrap();
+            inner.cancel_requested = true;
+            (inner.snapshot.pid, inner.snapshot.clone())
+        };
+        let pid = pid.ok_or_else(|| {
+            CoreError::bad_request("job_not_running", format!("job {id} is not running"))
+        })?;
+        run::terminate(pid);
+        Ok(snapshot)
+    }
+}
+
+fn validate(request: &JobRequest) -> Result<(), CoreError> {
+    if request.args.is_empty() {
+        return Err(CoreError::bad_request(
+            "invalid_job",
+            "job args cannot be empty",
+        ));
+    }
+    if request.args.len() > 64 {
+        return Err(CoreError::bad_request(
+            "invalid_job",
+            "job args are too long",
+        ));
+    }
+    let command = request.args[0].as_str();
+    if !ALLOWED.contains(&command) {
+        return Err(CoreError::bad_request(
+            "invalid_job",
+            format!("command {command} cannot run as a job"),
+        ));
+    }
+    if command == "ws" && !matches!(request.args.get(1).map(String::as_str), Some("ls" | "show")) {
+        return Err(CoreError::bad_request(
+            "invalid_job",
+            "only ws ls and ws show can run as jobs",
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn request(args: &[&str]) -> JobRequest {
+        JobRequest {
+            workspace: None,
+            title: None,
+            client_id: None,
+            args: args.iter().map(|arg| arg.to_string()).collect(),
+        }
+    }
+
+    #[test]
+    fn rejects_unknown_commands() {
+        assert!(validate(&request(&["serve"])).is_err());
+        assert!(validate(&request(&["ws", "rm"])).is_err());
+        assert!(validate(&request(&["status"])).is_ok());
+        assert!(validate(&request(&["ws", "show"])).is_ok());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn rejects_a_second_job_in_the_same_workspace() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let directory = tempfile::tempdir().unwrap();
+        let script = directory.path().join("fake-grazing");
+        std::fs::write(&script, "#!/bin/sh\nsleep 1\n").unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let manager = JobManager::new(Cli::new(script), EventBus::new(16));
+        let first = manager
+            .start(JobRequest {
+                workspace: Some("demo".to_string()),
+                title: Some("first".to_string()),
+                client_id: Some(1),
+                args: vec!["usage".to_string()],
+            })
+            .unwrap();
+        let second = manager.start(JobRequest {
+            workspace: Some("demo".to_string()),
+            title: Some("second".to_string()),
+            client_id: Some(2),
+            args: vec!["usage".to_string()],
+        });
+        assert!(second.is_err());
+        let _ = manager.cancel(&first.id);
+    }
+}

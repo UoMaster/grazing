@@ -1,0 +1,9 @@
+[package]
+name = "grazing-schema"
+version = "0.6.0"
+edition = "2024"
+description = "Shared wire contracts for grazing clients and core"
+license = "MIT"
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }

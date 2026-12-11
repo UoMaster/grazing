@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/grazing"]
+members = ["crates/grazing", "crates/grazing-client", "crates/grazing-core", "crates/grazing-domain", "crates/grazing-protocol", "crates/grazing-schema", "crates/grazing-server", "crates/grazing-tui"]
 
 [profile.release]
 lto = true

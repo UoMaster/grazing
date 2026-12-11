@@ -1,0 +1,117 @@
+use grazing_schema::{Project, ProjectCheck, ShipSummary, WorkspaceDetails};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::path::PathBuf;
+
+pub const INFO: &str = "/api/info";
+pub const HEALTH: &str = "/api/health";
+pub const SNAPSHOT: &str = "/api/snapshot";
+pub const USAGE: &str = "/api/usage";
+pub const SCAN: &str = "/api/scan";
+pub const BRANCHES: &str = "/api/branches";
+pub const SUGGEST: &str = "/api/suggest";
+pub const JOBS: &str = "/api/jobs";
+pub const EVENTS: &str = "/api/events";
+pub const WORKSPACE: &str = "/api/workspaces/{id}";
+pub const WORKSPACE_STATUS: &str = "/api/workspaces/{id}/status";
+pub const WORKSPACE_DIFF: &str = "/api/workspaces/{id}/diff";
+pub const WORKSPACE_PATCH: &str = "/api/workspaces/{id}/diff/patch";
+pub const WORKSPACE_CHECKS: &str = "/api/workspaces/{id}/checks";
+pub const JOB: &str = "/api/jobs/{id}";
+pub const JOB_LOG: &str = "/api/jobs/{id}/log";
+pub const JOB_CANCEL: &str = "/api/jobs/{id}/cancel";
+
+pub fn workspace(id: &str) -> String {
+    format!("/api/workspaces/{id}")
+}
+
+pub fn workspace_status(id: &str) -> String {
+    format!("/api/workspaces/{id}/status")
+}
+
+pub fn workspace_diff(id: &str) -> String {
+    format!("/api/workspaces/{id}/diff")
+}
+
+pub fn workspace_patch(id: &str) -> String {
+    format!("/api/workspaces/{id}/diff/patch")
+}
+
+pub fn workspace_checks(id: &str) -> String {
+    format!("/api/workspaces/{id}/checks")
+}
+
+pub fn job(id: &str) -> String {
+    format!("/api/jobs/{id}")
+}
+
+pub fn job_log(id: &str) -> String {
+    format!("/api/jobs/{id}/log")
+}
+
+pub fn job_cancel(id: &str) -> String {
+    format!("/api/jobs/{id}/cancel")
+}
+
+pub mod event {
+    pub const CONNECTED: &str = "server.connected";
+    pub const JOB_QUEUED: &str = "job.queued";
+    pub const JOB_STARTED: &str = "job.started";
+    pub const JOB_OUTPUT: &str = "job.output";
+    pub const JOB_FINISHED: &str = "job.finished";
+    pub const WORKSPACE_UPDATED: &str = "workspace.updated";
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct SnapshotPayload {
+    pub workspaces: Vec<WorkspaceDetails>,
+    #[serde(default)]
+    pub warnings: Vec<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct DiffPayload {
+    pub files: Vec<grazing_schema::FileEntry>,
+    #[serde(default)]
+    pub errors: Vec<(String, String)>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct PatchPayload {
+    pub text: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ChecksPayload {
+    pub projects: Vec<ProjectCheck>,
+    pub summary: ShipSummary,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ScanPayload {
+    pub directory: PathBuf,
+    pub projects: Vec<Project>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct BranchesPayload {
+    pub branches: HashMap<String, Vec<String>>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct SuggestPayload {
+    pub names: Vec<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct JobOutputEvent {
+    pub job: String,
+    pub client_id: Option<u64>,
+    pub stream: String,
+    pub line: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct WorkspaceEvent {
+    pub id: String,
+}

@@ -1,0 +1,10 @@
+[package]
+name = "grazing-protocol"
+version = "0.6.0"
+edition = "2024"
+description = "Wire protocol for grazing clients and server"
+license = "MIT"
+
+[dependencies]
+grazing-schema = { path = "../grazing-schema" }
+serde = { version = "1.0.230", features = ["derive"] }

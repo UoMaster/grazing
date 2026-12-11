@@ -19,6 +19,7 @@ while IFS= read -r -d '' file; do
   case "$file" in
     *.min.js|*.min.css|*.pb.go|*_pb2.py|*.generated.*|*.g.rs|*.freezed.dart|*.g.dart) continue ;;
   esac
+  [ -f "$file" ] || continue
   lines="$(awk 'END { print NR }' "$file")"
   checked=$((checked + 1))
   if (( lines > limit )); then

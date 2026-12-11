@@ -136,7 +136,7 @@ Inside the changes view, `S` selects the staged diff instead of shipping.
 
 The dashboard is mouse-friendly: click workspaces and tabs, click project rows, right-click a
 workspace or project for its context menu, and scroll lists and patches with the wheel. Jobs keep
-streaming while you move around, and a running job is stopped when you quit after confirming.
+streaming while you move around and continue running in the core service after you quit.
 
 Bare `grazing` requires a terminal. When stdin or stdout is not a terminal, it prints the command
 help and exits with status 2 so scripts and batch usage never hang.
@@ -145,6 +145,27 @@ The website includes a playable in-browser replica of this dashboard:
 <https://uomaster.github.io/grazing/#dashboard>. It uses mock workspaces and an in-memory
 registry, so it performs no Git operations. The same keys apply; click the window to capture the
 keyboard, expand it to full screen, and press `Esc` from the sidebar to release focus.
+
+## Core service
+
+The dashboard is a client of a local core service. The first `grazing` run, or the first
+`grazing service start`, starts the core and records it in `~/.grazing/service.json` with a
+private token. The core owns the registry, Git worktrees, jobs, caches, and events. Closing the
+dashboard does not stop it; a running `sync`, `ship`, or `exec` continues in the background.
+
+```bash
+grazing serve                  # run the core in the foreground
+grazing serve --service        # run the managed core
+grazing service status         # show the running core
+grazing service status --json
+grazing service start          # start a detached core
+grazing service restart
+grazing service stop
+```
+
+The core listens on `127.0.0.1` only, requires its token for `/api`, and rejects cross-site
+requests. The HTTP API exposes the same data the dashboard renders: workspaces, status, diffs,
+pull request checks, usage, jobs, and a Server-Sent Events feed for job output.
 
 ## Commands
 
@@ -845,14 +866,35 @@ are marked `present: false` in JSON and produce a warning in human output.
 ## Repository layout
 
 ```text
-crates/grazing   the CLI
-apps/web         the official website
-apps/desktop     future desktop client
-scripts          repository checks
+crates/grazing-schema    shared domain and wire types
+crates/grazing-protocol  API paths, event names, and request/response payloads
+crates/grazing-domain    registry, Git, status, diff, usage, and ship behavior
+crates/grazing-core      jobs, events, and the CLI bridge
+crates/grazing-server    HTTP/SSE transport, auth, and service lifecycle
+crates/grazing-client    HTTP/SSE client and service discovery
+crates/grazing-tui       terminal dashboard client
+crates/grazing           CLI and composition root
+apps/web                 the official website
+apps/desktop             future desktop client
+scripts                  repository checks
 ```
 
-The CLI keeps Git-specific worktree code in dedicated modules so another repository backend
-can be added without restructuring the workspace.
+```text
+grazing-schema → grazing-protocol → grazing-core → grazing-server
+       ↓
+grazing-domain
+
+grazing-client → schema + protocol
+grazing-tui    → client + schema
+grazing        → domain + server + tui
+```
+
+The TUI talks to the server over HTTP and SSE. It depends only on `grazing-client` and
+`grazing-schema`; it does not import domain/core/server code, read the registry, or run Git
+directly. `scripts/check-core-boundary.sh` enforces the package boundary in CI.
+
+The domain crate keeps Git-specific worktree code in dedicated modules so another repository
+backend can be added without restructuring the CLI or clients.
 
 ## Website
 
@@ -874,6 +916,7 @@ Pages with **GitHub Actions** as the source and run the **Pages** workflow.
 
 ```bash
 cargo run -p grazing -- --help
+cargo run -p grazing -- serve
 cargo build
 cargo test
 ```

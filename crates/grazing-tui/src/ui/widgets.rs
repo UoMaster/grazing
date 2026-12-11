@@ -1,0 +1,196 @@
+use crate::input::{TextInput, fit};
+use crate::theme::Theme;
+use ratatui::buffer::Buffer;
+use ratatui::layout::Rect;
+use ratatui::style::{Modifier, Style};
+
+pub fn fill(buf: &mut Buffer, area: Rect, style: Style) {
+    if area.width == 0 || area.height == 0 {
+        return;
+    }
+    buf.set_style(area, style);
+    for y in area.y..area.bottom() {
+        for x in area.x..area.right() {
+            buf[(x, y)].set_symbol(" ");
+        }
+    }
+}
+
+pub fn put(buf: &mut Buffer, x: u16, y: u16, max: u16, text: &str, style: Style) {
+    if max == 0 {
+        return;
+    }
+    let text = fit(text, max as usize);
+    buf.set_stringn(x, y, &text, max as usize, style);
+}
+
+pub fn put_right(buf: &mut Buffer, area: Rect, y: u16, text: &str, style: Style) {
+    let width = console::measure_text_width(text).min(area.width as usize) as u16;
+    put(
+        buf,
+        area.right().saturating_sub(width),
+        y,
+        width,
+        text,
+        style,
+    );
+}
+
+pub fn hline(buf: &mut Buffer, area: Rect, y: u16, style: Style) {
+    for x in area.x..area.right() {
+        buf[(x, y)].set_symbol("─").set_style(style);
+    }
+}
+
+pub fn panel(buf: &mut Buffer, rect: Rect, border: Style, background: Style) -> Option<Rect> {
+    if rect.width < 2 || rect.height < 2 {
+        return None;
+    }
+    fill(buf, rect, background);
+    for x in rect.x..rect.right() {
+        buf[(x, rect.y)].set_symbol("─").set_style(border);
+        buf[(x, rect.bottom() - 1)]
+            .set_symbol("─")
+            .set_style(border);
+    }
+    for y in rect.y..rect.bottom() {
+        buf[(rect.x, y)].set_symbol("│").set_style(border);
+        buf[(rect.right() - 1, y)].set_symbol("│").set_style(border);
+    }
+    buf[(rect.x, rect.y)].set_symbol("┌").set_style(border);
+    buf[(rect.right() - 1, rect.y)]
+        .set_symbol("┐")
+        .set_style(border);
+    buf[(rect.x, rect.bottom() - 1)]
+        .set_symbol("└")
+        .set_style(border);
+    buf[(rect.right() - 1, rect.bottom() - 1)]
+        .set_symbol("┘")
+        .set_style(border);
+    Some(Rect::new(
+        rect.x + 1,
+        rect.y + 1,
+        rect.width.saturating_sub(2),
+        rect.height.saturating_sub(2),
+    ))
+}
+
+pub fn panel_title(buf: &mut Buffer, rect: Rect, title: &str, style: Style, bg_style: Style) {
+    if rect.width < 6 || rect.height < 2 {
+        return;
+    }
+    let text = format!(" {title} ");
+    let width =
+        console::measure_text_width(&text).min(rect.width.saturating_sub(4) as usize) as u16;
+    let x = rect.x + 2;
+    for offset in 0..width {
+        buf[(x + offset, rect.y)]
+            .set_symbol(" ")
+            .set_style(bg_style);
+    }
+    put(buf, x, rect.y, width, &text, style.patch(bg_style));
+}
+
+pub fn centered(area: Rect, width: u16, height: u16) -> Option<Rect> {
+    let width = width.min(area.width.saturating_sub(4));
+    let height = height.min(area.height.saturating_sub(2));
+    if width < 4 || height < 3 {
+        return None;
+    }
+    Some(Rect::new(
+        area.x + area.width.saturating_sub(width) / 2,
+        area.y + area.height.saturating_sub(height) / 2,
+        width,
+        height,
+    ))
+}
+
+pub fn field(buf: &mut Buffer, rect: Rect, input: &TextInput, active: bool, theme: &Theme) {
+    let bg = if active {
+        theme.surface_hi
+    } else {
+        theme.surface
+    };
+    let style = Style::new().fg(theme.text).bg(bg);
+    fill(buf, rect, style);
+    if rect.width < 3 {
+        return;
+    }
+    let (value, cursor) = input.view(rect.width.saturating_sub(2) as usize);
+    put(
+        buf,
+        rect.x + 1,
+        rect.y,
+        rect.width.saturating_sub(1),
+        &value,
+        style,
+    );
+    if active {
+        let x = rect.x + 1 + cursor as u16;
+        if x < rect.right() {
+            let cell = &mut buf[(x, rect.y)];
+            let symbol = cell.symbol().to_string();
+            cell.set_symbol(if symbol.trim().is_empty() {
+                " "
+            } else {
+                &symbol
+            })
+            .set_style(Style::new().fg(theme.accent_text).bg(theme.accent));
+        }
+    }
+}
+
+pub fn button(buf: &mut Buffer, rect: Rect, label: &str, style: Style) {
+    if rect.width == 0 || rect.height == 0 {
+        return;
+    }
+    fill(buf, rect, style);
+    let x = rect.x
+        + rect
+            .width
+            .saturating_sub(console::measure_text_width(label) as u16)
+            / 2;
+    put(buf, x, rect.y, rect.width, label, style);
+}
+
+pub fn scrollbar(
+    buf: &mut Buffer,
+    track: Rect,
+    offset_from_bottom: usize,
+    max_offset: usize,
+    theme: &Theme,
+) {
+    if track.height == 0 || max_offset == 0 {
+        return;
+    }
+    let track_height = track.height as usize;
+    let total = max_offset + track_height;
+    let viewport = track_height;
+    let thumb_len = ((viewport * track_height) / total).max(1).min(track_height);
+    let scroll = max_offset.saturating_sub(offset_from_bottom);
+    let thumb_top = if total > viewport {
+        (scroll * (track_height.saturating_sub(thumb_len))) / total.saturating_sub(viewport)
+    } else {
+        0
+    };
+    for row in 0..track.height {
+        let in_thumb = (row as usize) >= thumb_top && (row as usize) < thumb_top + thumb_len;
+        let style = if in_thumb {
+            Style::new().fg(theme.dim).bg(theme.panel)
+        } else {
+            Style::new().fg(theme.faint).bg(theme.panel)
+        };
+        buf[(track.x, track.y + row)]
+            .set_symbol("▐")
+            .set_style(style);
+    }
+}
+
+pub fn dim(buf: &mut Buffer, area: Rect) {
+    for y in area.y..area.bottom() {
+        for x in area.x..area.right() {
+            let cell = &mut buf[(x, y)];
+            cell.set_style(cell.style().add_modifier(Modifier::DIM));
+        }
+    }
+}

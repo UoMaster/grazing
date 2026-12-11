@@ -1,6 +1,6 @@
 [package]
 name = "grazing"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 description = "Multi-project Git worktree workspaces"
 readme = "README.md"
@@ -12,11 +12,14 @@ categories = ["command-line-utilities", "development-tools"]
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
 console = "0.16.8"
-crossterm = "0.29.0"
 dialoguer = { version = "0.12.1", default-features = false, features = ["fuzzy-select", "password"] }
+fs2 = "0.4"
 fuzzy-matcher = "0.3.7"
+grazing-domain = { path = "../grazing-domain" }
+grazing-server = { path = "../grazing-server" }
+grazing-tui = { path = "../grazing-tui" }
+grazing-schema = { path = "../grazing-schema" }
 libc = "0.2.191"
-ratatui = "0.30.0"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 ureq = { version = "3.6.0", features = ["json"] }

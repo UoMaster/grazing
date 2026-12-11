@@ -1,102 +1,28 @@
 use crate::registry::{self, Registry};
 use anyhow::Result;
-use serde::Serialize;
-use std::path::PathBuf;
 
-mod disk;
-mod process;
 mod render;
 
-pub use disk::scan as scan_disk;
-pub use process::{memory, runtime};
-
-#[derive(Clone, Debug, Default, Serialize)]
-pub struct ProcessUsage {
-    pub pid: u32,
-    pub rss: u64,
-    pub virtual_size: u64,
-    pub cpu_ms: u64,
-    pub command: String,
-}
-
-#[derive(Clone, Debug, Default, Serialize)]
-pub struct RuntimeUsage {
-    pub processes: Vec<ProcessUsage>,
-    pub rss: u64,
-    pub virtual_size: u64,
-    pub cpu_ms: u64,
-}
-
-#[derive(Clone, Debug, Default, Serialize)]
-pub struct MemoryUsage {
-    pub total: u64,
-    pub available: u64,
-}
-
-#[derive(Clone, Debug, Default, Serialize)]
-pub struct WorkspaceUsage {
-    pub id: String,
-    pub reference: String,
-    pub path: PathBuf,
-    pub projects: usize,
-    pub present: bool,
-    pub bytes: u64,
-}
-
-#[derive(Clone, Debug, Default, Serialize)]
-pub struct DiskUsage {
-    pub total: u64,
-    pub registry: u64,
-    pub volume_total: u64,
-    pub volume_available: u64,
-    pub workspaces: Vec<WorkspaceUsage>,
-}
-
-#[derive(Clone, Debug, Default, Serialize)]
-pub struct Usage {
-    pub runtime: RuntimeUsage,
-    pub memory: MemoryUsage,
-    pub disk: DiskUsage,
-    pub workspaces: usize,
-    pub projects: usize,
-}
+use grazing_domain::usage::collect_with_disk;
+pub use grazing_domain::usage::{DiskUsage, Usage};
 
 #[derive(Debug, clap::Args)]
 pub struct UsageArgs {
     #[arg(long, help = "Print the result as JSON")]
     pub json: bool,
+    #[arg(long, help = "Skip the workspace disk scan")]
+    pub no_disk: bool,
 }
 
 pub fn run(args: UsageArgs, registry: &mut Registry) -> Result<()> {
     registry::reconcile(registry)?;
-    let usage = collect(registry);
+    let usage = collect_with_disk(registry, !args.no_disk);
     if args.json {
         println!("{}", serde_json::to_string_pretty(&usage)?);
     } else {
         render::print_human(&usage);
     }
     Ok(())
-}
-
-pub fn collect(registry: &Registry) -> Usage {
-    let (runtime, memory, disk) = std::thread::scope(|scope| {
-        let handle = scope.spawn(|| disk::scan(&registry.workspaces));
-        let runtime = process::runtime();
-        let memory = process::memory();
-        let disk = handle.join().unwrap_or_default();
-        (runtime, memory, disk)
-    });
-    Usage {
-        runtime,
-        memory,
-        disk,
-        workspaces: registry.workspaces.len(),
-        projects: registry
-            .workspaces
-            .iter()
-            .map(|record| record.projects.len())
-            .sum(),
-    }
 }
 
 pub fn format_bytes(bytes: u64) -> String {
@@ -139,14 +65,6 @@ pub fn format_duration(ms: u64) -> String {
         format!("{minutes}m {seconds}s")
     } else {
         format!("{seconds}s")
-    }
-}
-
-pub fn format_percent(value: f32) -> String {
-    if value < 10.0 {
-        format!("{value:.1}%")
-    } else {
-        format!("{value:.0}%")
     }
 }
 

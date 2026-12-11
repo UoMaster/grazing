@@ -34,6 +34,8 @@ export function StatusBar({ state }: Props) {
       <span className="tui-status-item is-dim">
         {state.workspaces.length} ws · {projects} projects
       </span>
+      <span className="tui-status-sep">·</span>
+      <span className="tui-status-core">core online</span>
       <span className="tui-status-sys">sys 18.9 GB free</span>
     </div>
   );

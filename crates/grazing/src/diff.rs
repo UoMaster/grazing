@@ -1,4 +1,3 @@
-use crate::git;
 use crate::registry::{self, ProjectRecord, Registry, WorkspaceRecord};
 use crate::report;
 use crate::show;
@@ -6,9 +5,10 @@ use crate::util;
 use anyhow::{Result, anyhow, bail};
 use console::colors_enabled;
 use dialoguer::theme::ColorfulTheme;
+use grazing_domain::diff::{Options as DomainOptions, ProjectDiff, collect};
 use serde::Serialize;
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 #[derive(Debug, clap::Args)]
 pub struct DiffArgs {
@@ -88,18 +88,6 @@ struct Totals {
     deletions: usize,
 }
 
-struct ProjectDiff {
-    name: String,
-    worktree: PathBuf,
-    branch: Option<String>,
-    base: Option<String>,
-    present: bool,
-    files: Vec<git::DiffFile>,
-    patch: Option<String>,
-    stat: Option<String>,
-    error: Option<String>,
-}
-
 pub fn run(args: DiffArgs, registry: &mut Registry) -> Result<()> {
     let theme = ColorfulTheme::default();
     registry::reconcile(registry)?;
@@ -123,7 +111,15 @@ pub fn run(args: DiffArgs, registry: &mut Registry) -> Result<()> {
     }
 
     let color = !args.json && colors_enabled();
-    let reports = collect(&selected, &args, color);
+    let options = DomainOptions {
+        staged: args.staged,
+        base: args.base,
+        stat: args.stat,
+        name_only: args.name_only,
+        json: args.json,
+        color,
+    };
+    let reports = collect(&selected, &options);
     for report in &reports {
         if let Some(error) = &report.error {
             report::warning(&format!("{}: {error}", report.name));
@@ -181,91 +177,6 @@ fn select_projects<'a>(
         selected.push(project);
     }
     Ok(selected)
-}
-
-fn collect(projects: &[&ProjectRecord], args: &DiffArgs, color: bool) -> Vec<ProjectDiff> {
-    if projects.is_empty() {
-        return Vec::new();
-    }
-    let workers = workers(projects.len());
-    let chunk_size = projects.len().div_ceil(workers);
-    std::thread::scope(|scope| {
-        let handles: Vec<_> = projects
-            .chunks(chunk_size)
-            .map(|chunk| {
-                scope.spawn(move || {
-                    chunk
-                        .iter()
-                        .map(|project| inspect_project(project, args, color))
-                        .collect::<Vec<_>>()
-                })
-            })
-            .collect();
-        let mut reports = Vec::with_capacity(projects.len());
-        for handle in handles {
-            if let Ok(chunk) = handle.join() {
-                reports.extend(chunk);
-            }
-        }
-        reports
-    })
-}
-
-fn inspect_project(project: &ProjectRecord, args: &DiffArgs, color: bool) -> ProjectDiff {
-    let present = project.worktree.join(".git").is_file();
-    let mut report = ProjectDiff {
-        name: project.name.clone(),
-        worktree: project.worktree.clone(),
-        branch: None,
-        base: project.base.clone(),
-        present,
-        files: Vec::new(),
-        patch: None,
-        stat: None,
-        error: None,
-    };
-    if !present {
-        report.error = Some("worktree is missing".to_string());
-        return report;
-    }
-    report.branch = git::current_branch(&project.worktree);
-    let extra = if args.staged {
-        vec!["--cached".to_string()]
-    } else if args.base {
-        match &project.base {
-            Some(base) => vec![base.clone()],
-            None => {
-                report.error = Some("no recorded base branch".to_string());
-                return report;
-            }
-        }
-    } else {
-        Vec::new()
-    };
-    let extra_refs = extra.iter().map(String::as_str).collect::<Vec<_>>();
-    match git::diff_numstat(&project.worktree, &extra_refs) {
-        Ok(files) => report.files = files,
-        Err(error) => {
-            report.error = Some(format!("{error:#}"));
-            return report;
-        }
-    }
-    if args.stat {
-        if !args.json {
-            match git::diff_stat(&project.worktree, &extra_refs, color) {
-                Ok(text) if !text.is_empty() => report.stat = Some(text),
-                Ok(_) => {}
-                Err(error) => report.error = Some(format!("{error:#}")),
-            }
-        }
-    } else if !args.name_only {
-        match git::diff_text(&project.worktree, &extra_refs, color) {
-            Ok(text) if !text.is_empty() => report.patch = Some(text),
-            Ok(_) => {}
-            Err(error) => report.error = Some(format!("{error:#}")),
-        }
-    }
-    report
 }
 
 fn build_output(record: &WorkspaceRecord, args: &DiffArgs, reports: Vec<ProjectDiff>) -> Output {
@@ -399,14 +310,6 @@ fn branch_label(branch: Option<&str>, present: bool) -> String {
 
 fn base_label(base: Option<&str>) -> String {
     base.unwrap_or("-").to_string()
-}
-
-fn workers(len: usize) -> usize {
-    std::thread::available_parallelism()
-        .map(|value| value.get())
-        .unwrap_or(4)
-        .min(8)
-        .min(len.max(1))
 }
 
 #[cfg(test)]

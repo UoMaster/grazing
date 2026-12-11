@@ -31,6 +31,10 @@
   color: var(--tui-yellow);
 }
 
+.tui-status-core {
+  color: var(--tui-green);
+}
+
 .tui-status-sys {
   margin-left: auto;
   color: var(--tui-faint);
@@ -38,6 +42,8 @@
 
 @media (max-width: 760px) {
   .tui-status-sys,
+  .tui-status-core,
+  .tui-status-core + .tui-status-sep,
   .tui-status-item.is-dim,
   .tui-status-item.is-dim + .tui-status-sep {
     display: none;

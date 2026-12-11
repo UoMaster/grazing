@@ -3,7 +3,7 @@ export const en = {
   meta: {
     title: 'grazing — one branch, every project, one dashboard',
     description:
-      'grazing turns a directory of Git repositories into one workspace, with the same branch checked out in every project. Inspect status, diff across repos, run commands in parallel, sync every branch with its base, and ship a linked pull request set. AI branch names, one JSON registry, no daemon. The interactive TUI dashboard is playable in the browser.'
+      'grazing turns a directory of Git repositories into one workspace, with the same branch checked out in every project. Inspect status, diff across repos, run commands in parallel, sync every branch with its base, and ship a linked pull request set. AI branch names, one JSON registry, a daemonless CLI, and one local core service for the dashboard. The interactive TUI dashboard is playable in the browser.'
   },
   common: {
     skip: 'Skip to content',
@@ -31,7 +31,7 @@ export const en = {
     details: 'Details',
     agents: 'Agents',
     quickstart: 'Quickstart',
-    version: 'v0.5.0'
+    version: 'v0.6.0'
   },
   hero: {
     eyebrow: 'Multi-project Git worktree workspaces',
@@ -42,7 +42,7 @@ export const en = {
     ledeAfter:
       ', with the same branch checked out in every project. Pick the projects, pick each base branch, and get back to the code.',
     watch: 'Try the dashboard',
-    meta: ['Rust binary', 'Interactive TUI', 'No daemon', 'One JSON registry', 'AI branch names', '--json everywhere'],
+    meta: ['Rust binary', 'Interactive TUI', 'Daemonless CLI', 'One JSON registry', 'AI branch names', '--json everywhere'],
     chrome: 'grazing — create · ~/Code/apps',
     workspace: 'workspace',
     worktrees: 'worktrees',
@@ -56,7 +56,7 @@ export const en = {
     branch: 'branch across the stack',
     commands: 'commands, one model',
     registry: 'registry file',
-    daemons: 'daemons running'
+    daemons: 'core service'
   },
   dashboard: {
     label: '00 — The dashboard',
@@ -307,7 +307,7 @@ export const en = {
     title: 'Small surface.',
     titleAccent: 'Sharp edges handled.',
     body:
-      'No daemon, no database, no hidden state. A single JSON registry and Git do the work. The rest is there to make the sharp edges safe.',
+      'The CLI stays daemonless. The dashboard shares one local core service, while Git and a single JSON registry remain the source of truth. The rest is there to make the sharp edges safe.',
     registryTag: 'registry',
     registryTitle: 'One source of truth.',
     registryBody:
@@ -386,7 +386,7 @@ export const en = {
     title1: 'Give every task',
     titleAccent: 'its own pasture.',
     body:
-      'One branch across the whole stack. One command to set it up. Describe the work, or type the name yourself. No daemon, no database, no extra state to keep in sync.',
+      'One branch across the whole stack. One command to set it up. Describe the work, or type the name yourself. A daemonless CLI, one local core for the dashboard, and no extra state to keep in sync.',
     star: 'Star on GitHub',
     commands: 'See the commands',
     meta: 'Rust binary · macOS & Linux · one JSON registry · AI branch names · --json everywhere'

@@ -25,6 +25,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check 500-line limit
         run: ./scripts/check-line-limit.sh
+      - name: Check core boundary
+        run: ./scripts/check-core-boundary.sh
 
   rust:
     name: Rust

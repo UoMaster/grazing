@@ -1,0 +1,18 @@
+[package]
+name = "grazing-tui"
+version = "0.6.0"
+edition = "2024"
+description = "Terminal dashboard for grazing"
+license = "MIT"
+
+[dependencies]
+anyhow = "1.0.105"
+console = "0.16.8"
+crossterm = "0.29.0"
+fuzzy-matcher = "0.3.7"
+grazing-client = { path = "../grazing-client" }
+grazing-schema = { path = "../grazing-schema" }
+ratatui = "0.30.0"
+
+[dev-dependencies]
+tempfile = "3.27.0"
