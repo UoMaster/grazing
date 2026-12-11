@@ -1,6 +1,6 @@
-# grazing website
+# grazing docs and website
 
-The official site for grazing, built with React, TypeScript, and Vite.
+The official site and documentation for grazing, built with React, TypeScript, and Vite.
 
 ## Development
 

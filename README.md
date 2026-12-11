@@ -874,7 +874,7 @@ crates/grazing-server    HTTP/SSE transport, auth, and service lifecycle
 crates/grazing-client    HTTP/SSE client and service discovery
 crates/grazing-tui       terminal dashboard client
 crates/grazing           CLI and composition root
-apps/web                 the official website
+apps/docs                the documentation and official website
 apps/desktop             future desktop client
 scripts                  repository checks
 ```
@@ -896,14 +896,14 @@ directly. `scripts/check-core-boundary.sh` enforces the package boundary in CI.
 The domain crate keeps Git-specific worktree code in dedicated modules so another repository
 backend can be added without restructuring the CLI or clients.
 
-## Website
+## Docs and website
 
-The official site lives in `apps/web` and is built with React, TypeScript, and Vite. It has an
-English and a Chinese view, a light and a dark ground, a scripted animation for the main
+The official site and documentation live in `apps/docs` and are built with React, TypeScript, and
+Vite. It has an English and a Chinese view, a light and a dark ground, a scripted animation for the main
 workspace commands, and an AI branch naming section with a `model login` demo.
 
 ```bash
-cd apps/web
+cd apps/docs
 npm install
 npm run dev
 npm run build
