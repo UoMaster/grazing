@@ -6,6 +6,7 @@ import { DoctorScene } from './DoctorScene';
 import { ModelScene } from './ModelScene';
 import { ProjectsScene } from './ProjectsScene';
 import { RemoveScene } from './RemoveScene';
+import { UsageScene } from './UsageScene';
 import { WsScene } from './WsScene';
 import { WsRmScene } from './WsRmScene';
 import type { Scene } from './types';
@@ -65,8 +66,18 @@ export const scenes: Scene[] = [
     Component: ProjectsScene
   },
   {
-    id: 'ws',
+    id: 'usage',
     index: '06',
+    title: 'usage',
+    short: { en: en.scenes.usage.short, zh: zh.scenes.usage.short },
+    command: 'grazing usage',
+    caption: { en: en.scenes.usage.caption, zh: zh.scenes.usage.caption },
+    duration: 9800,
+    Component: UsageScene
+  },
+  {
+    id: 'ws',
+    index: '07',
     title: 'ws',
     short: { en: en.scenes.ws.short, zh: zh.scenes.ws.short },
     command: 'grazing ws show apps/checkout',
@@ -76,7 +87,7 @@ export const scenes: Scene[] = [
   },
   {
     id: 'remove',
-    index: '07',
+    index: '08',
     title: 'remove',
     short: { en: en.scenes.remove.short, zh: zh.scenes.remove.short },
     command: 'grazing remove --workspace apps/checkout --project web --yes',
@@ -86,7 +97,7 @@ export const scenes: Scene[] = [
   },
   {
     id: 'ws-rm',
-    index: '08',
+    index: '09',
     title: 'ws rm',
     short: { en: en.scenes.wsrm.short, zh: zh.scenes.wsrm.short },
     command: 'grazing ws rm apps/checkout --yes',

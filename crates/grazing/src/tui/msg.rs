@@ -17,6 +17,11 @@ impl App {
                 self.last_list = Instant::now();
                 self.registry = registry;
                 self.workspaces = details;
+                if self.disk_ready
+                    && self.usage.disk.workspaces.len() != self.registry.workspaces.len()
+                {
+                    self.request_disk(true);
+                }
                 let known = self
                     .workspaces
                     .iter()
@@ -120,6 +125,24 @@ impl App {
                 self.list_loading = false;
                 self.toast(ToastKind::Error, error.clone());
                 self.activity.push(LogKind::Error, &error);
+            }
+            Msg::StatsLoaded { runtime, memory } => {
+                let elapsed = self.stats_at.elapsed().as_millis().max(1) as u64;
+                if self.stats_ready {
+                    let delta = runtime.cpu_ms.saturating_sub(self.usage.runtime.cpu_ms);
+                    let percent = delta as f32 * 100.0 / elapsed as f32;
+                    self.stats_cpu = Some(percent.min(999.0));
+                }
+                self.usage.runtime = runtime;
+                self.usage.memory = memory;
+                self.stats_ready = true;
+                self.stats_loading = false;
+                self.stats_at = Instant::now();
+            }
+            Msg::DiskLoaded { disk } => {
+                self.usage.disk = disk;
+                self.disk_ready = true;
+                self.disk_loading = false;
             }
             Msg::SnapshotLoaded {
                 workspace,
@@ -310,6 +333,8 @@ impl App {
                 }
                 self.request_list();
                 self.request_snapshot(true);
+                self.request_stats(true);
+                self.request_disk(true);
                 if self.view == View::Changes {
                     self.request_diff(true);
                 } else {

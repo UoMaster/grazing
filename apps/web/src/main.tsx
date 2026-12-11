@@ -21,6 +21,7 @@ import './styles/scenes-base.css';
 import './styles/scenes-create.css';
 import './styles/scenes-model.css';
 import './styles/scenes-projects.css';
+import './styles/scenes-usage.css';
 import './styles/scenes-remove.css';
 import './styles/tui-section.css';
 import './styles/tui-window.css';

@@ -1,3 +1,49 @@
+.tui-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  flex-shrink: 0;
+  padding: 0 9px;
+  border-bottom: 1px solid var(--tui-line);
+  background: var(--tui-surface);
+  color: var(--tui-muted);
+  font-size: 8.5px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.tui-status-item b {
+  color: var(--tui-dim);
+  font-weight: 500;
+}
+
+.tui-status-sep,
+.tui-status-item.is-dim {
+  color: var(--tui-faint);
+}
+
+.tui-status-cpu.is-ok {
+  color: var(--tui-green);
+}
+
+.tui-status-cpu.is-warn {
+  color: var(--tui-yellow);
+}
+
+.tui-status-sys {
+  margin-left: auto;
+  color: var(--tui-faint);
+}
+
+@media (max-width: 760px) {
+  .tui-status-sys,
+  .tui-status-item.is-dim,
+  .tui-status-item.is-dim + .tui-status-sep {
+    display: none;
+  }
+}
+
 .tui-main {
   display: flex;
   flex: 1;

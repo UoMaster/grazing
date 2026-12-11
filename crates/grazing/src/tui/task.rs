@@ -30,8 +30,10 @@ pub struct JobSpec {
 
 mod data;
 mod run;
+mod stats;
 
 pub use run::{cancel, open_path, run_job};
+pub use stats::{load_disk, load_stats};
 
 use data::{build_details, collect_diff, expand, mode_args};
 
@@ -43,6 +45,13 @@ pub enum Msg {
         warnings: Vec<String>,
     },
     ListFailed(String),
+    StatsLoaded {
+        runtime: crate::usage::RuntimeUsage,
+        memory: crate::usage::MemoryUsage,
+    },
+    DiskLoaded {
+        disk: crate::usage::DiskUsage,
+    },
     SnapshotLoaded {
         workspace: String,
         snapshot: Snapshot,

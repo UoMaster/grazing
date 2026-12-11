@@ -6,12 +6,15 @@ use crate::tui::input::TextInput;
 use crate::tui::overlay::Overlay;
 use crate::tui::task::{self, Msg};
 use crate::tui::theme::SPINNER;
+use crate::usage::Usage;
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
+mod display;
 mod nav;
 mod state;
+mod stats;
 #[cfg(test)]
 mod tests;
 
@@ -142,6 +145,15 @@ pub struct App {
     pub quit: bool,
     pub list_loading: bool,
     pub last_list: Instant,
+    pub usage: Usage,
+    pub stats_ready: bool,
+    pub stats_loading: bool,
+    pub stats_at: Instant,
+    pub last_stats: Instant,
+    pub stats_cpu: Option<f32>,
+    pub disk_ready: bool,
+    pub disk_loading: bool,
+    pub last_disk: Instant,
     pub last_snapshot_try: Instant,
     pub last_ship_try: Instant,
     pub pending_select_ref: Option<String>,
@@ -216,6 +228,15 @@ impl App {
             quit: false,
             list_loading: false,
             last_list: Instant::now(),
+            usage: Usage::default(),
+            stats_ready: false,
+            stats_loading: false,
+            stats_at: Instant::now(),
+            last_stats: Instant::now(),
+            stats_cpu: None,
+            disk_ready: false,
+            disk_loading: false,
+            last_disk: Instant::now(),
             last_snapshot_try: Instant::now(),
             last_ship_try: Instant::now(),
             pending_select_ref: None,
@@ -231,6 +252,8 @@ impl App {
     pub fn start(&mut self) {
         self.request_list();
         self.request_snapshot(true);
+        self.request_stats(true);
+        self.request_disk(true);
     }
 
     pub fn selected_record(&self) -> Option<&WorkspaceRecord> {
@@ -374,6 +397,8 @@ impl App {
     pub fn refresh(&mut self) {
         self.request_list();
         self.request_snapshot(true);
+        self.request_stats(true);
+        self.request_disk(true);
         if self.view == View::Changes {
             self.request_diff(true);
         }
@@ -405,6 +430,12 @@ impl App {
             if self.last_list.elapsed() > Duration::from_secs(120) {
                 self.request_list();
             }
+            if self.last_disk.elapsed() > Duration::from_secs(180) {
+                self.request_disk(false);
+            }
+        }
+        if self.last_stats.elapsed() > Duration::from_secs(5) {
+            self.request_stats(false);
         }
         if self.view == View::Ship
             && self.overlays.is_empty()
@@ -451,36 +482,6 @@ impl App {
             || build_active
             || self.toast.is_some();
         self.dirty |= dirty || active;
-    }
-
-    pub fn updated_ago(&self) -> String {
-        match self.selected_snapshot() {
-            Some(snapshot) => {
-                let seconds = snapshot.loaded_at.elapsed().as_secs();
-                if seconds < 2 {
-                    "just now".to_string()
-                } else if seconds < 60 {
-                    format!("{seconds}s ago")
-                } else {
-                    format!("{}m ago", seconds / 60)
-                }
-            }
-            None => "loading".to_string(),
-        }
-    }
-
-    pub fn sidebar_width(&self, total: u16) -> u16 {
-        if total < 76 {
-            return 0;
-        }
-        let longest = self
-            .workspaces
-            .iter()
-            .map(|workspace| console::measure_text_width(&workspace.reference))
-            .max()
-            .unwrap_or(0);
-        let width = (longest + 12).clamp(26, 46) as u16;
-        width.min(total.saturating_sub(40))
     }
 }
 

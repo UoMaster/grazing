@@ -5,6 +5,7 @@ import { Footer } from './Footer';
 import { Overview } from './Overview';
 import { Ship } from './Ship';
 import { Sidebar } from './Sidebar';
+import { StatusBar } from './StatusBar';
 import { TuiTabs } from './TuiTabs';
 import { BuildOverlay } from './overlays/Build';
 import { ConfirmOverlay } from './overlays/Confirm';
@@ -170,6 +171,8 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
           </button>
         </div>
       </div>
+
+      <StatusBar state={state} />
 
       <div className="tui-body">
         <Sidebar state={state} dispatch={dispatch} onContext={onContext} />

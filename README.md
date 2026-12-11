@@ -9,8 +9,9 @@ project gets a new branch named `<name>`, based on the branch you choose for tha
 checked out in its own worktree inside the workspace. An `AGENTS.md` (or `agents.md`) in the
 parent directory is copied to the workspace root. Later, `grazing add` puts more projects into
 an existing workspace, `grazing remove` takes one out, `grazing projects` shows every project
-across workspaces, `grazing status` shows the state of one workspace, `grazing diff` shows its
-changes, `grazing exec` runs a command in every project, `grazing sync` updates every workspace
+across workspaces, `grazing status` shows the state of one workspace, `grazing usage` reports
+runtime memory and workspace disk space, `grazing diff` shows its changes, `grazing exec` runs a
+command in every project, `grazing sync` updates every workspace
 branch from its base, `grazing path` prints workspace or project paths, and `grazing ws` lists
 the workspaces you have. The ship commands close the loop: `grazing commit` commits every
 project, `grazing push` pushes every branch, `grazing pr` opens a linked pull request per
@@ -71,7 +72,10 @@ grazing
 
 The left sidebar lists every workspace, grouped by the directory that contains the source projects.
 Each row shows the workspace health dot, its dirty count, ahead/behind markers, and the workspace
-intent or project names. The main area has four views:
+intent or project names. The top status bar shows the memory used by every running `grazing`
+process, the disk space used by all workspaces, CPU load, workspace and project counts, and the
+system memory still available. It refreshes in the background without blocking the dashboard. The
+main area has four views:
 
 - `overview` — workspace metadata and a project table with branch, base, changes, ahead/behind,
   unpushed commits, conflicts, and the latest commit. The selected project's path and status are
@@ -388,6 +392,37 @@ The target can be an ID, `GROUP/NAME`, a bare name when it is unique, or a path.
 workspace, the target can be omitted. `--fetch` fetches each project's remote first; it is the
 only network access and failures are reported as warnings. `--json` includes staged, unstaged,
 and untracked counts per project, the latest commit, and a summary.
+
+### usage
+
+Show how much memory the running `grazing` processes use and how much disk space the workspaces
+take. Workspace sizes count the files in each workspace directory, including its working trees,
+and are measured in 512-byte blocks so hard links inside a workspace are counted once. The
+command itself appears in the process list, like any other `grazing` process.
+
+```bash
+grazing usage
+grazing usage --json
+```
+
+```
+runtime    2 processes  ·  54.3 MB rss  ·  7m 14s cpu
+memory     18.9 GB available of 48 GB
+disk       3.62 GB in 6 workspaces  ·  1.31 KB registry  ·  411 GB free of 926 GB
+
+PROCESS  RSS      CPU     PID   COMMAND
+grazing  48.1 MB  6m 2s   4812  ~/.local/bin/grazing
+grazing  6.2 MB   1m 12s  4930  ~/.local/bin/grazing exec -- cargo test
+
+WORKSPACE          SIZE     PROJECTS  PATH
+apps/checkout      1.42 GB  5         ~/.grazing/workspace/apps/checkout
+apps/hotfix        612 MB   3         ~/.grazing/workspace/apps/hotfix
+```
+
+The process list covers every `grazing` binary on the machine, so other dashboards and running
+`exec` jobs are included. Disk sizes include files, not just Git objects. `--json` includes every
+process and workspace entry plus byte totals, the registry size, and the workspace volume's total
+and free bytes.
 
 ### diff
 

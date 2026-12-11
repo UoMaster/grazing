@@ -231,6 +231,23 @@ export const en = {
       sorted: 'sorted by project name · all workspaces',
       dirtyOnly: '--dirty keeps only worktrees with changes'
     },
+    usage: {
+      short: 'See the memory and disk the scaffold really uses.',
+      caption:
+        'usage counts every running grazing process and walks every workspace once. The dashboard status bar keeps the same numbers fresh, and --json feeds scripts, budgets, and alerts.',
+      runtime: 'runtime',
+      memory: 'system memory',
+      disk: 'workspace disk',
+      processes: 'processes',
+      process: 'process',
+      workspaces: 'workspaces',
+      workspace: 'workspace',
+      size: 'size',
+      path: 'path',
+      rss: 'rss',
+      free: 'free',
+      summary: '2 processes · 3.62 GB across 6 workspaces'
+    },
     ws: {
       short: 'List workspaces or inspect one in detail.',
       caption:

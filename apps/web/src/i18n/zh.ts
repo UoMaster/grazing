@@ -232,6 +232,23 @@ export const zh: Dictionary = {
       sorted: '按项目名排序 · 所有工作区',
       dirtyOnly: '--dirty 只保留有改动的工作树'
     },
+    usage: {
+      short: '看清脚手架真正占用的内存和硬盘。',
+      caption:
+        'usage 会统计所有正在运行的 grazing 进程，并遍历每个工作区。TUI 顶部状态栏会持续刷新同样的数据，也可以用 --json 接到脚本、预算和告警里。',
+      runtime: '运行时',
+      memory: '系统内存',
+      disk: '工作区磁盘',
+      processes: '进程',
+      process: '进程',
+      workspaces: '工作区',
+      workspace: '工作区',
+      size: '大小',
+      path: '路径',
+      rss: '常驻',
+      free: '可用',
+      summary: '2 个进程 · 3.62 GB · 6 个工作区'
+    },
     ws: {
       short: '列出工作区，或查看其中一个的详情。',
       caption:

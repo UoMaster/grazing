@@ -2,6 +2,8 @@ use super::{App, SideRow, nav::workspace_matches};
 use crate::registry::{Registry, WorkspaceRecord};
 use crate::tui::app::{Command, View};
 use crate::tui::overlay::{ConfirmAction, Overlay};
+use ratatui::Terminal;
+use ratatui::backend::TestBackend;
 use std::path::PathBuf;
 
 fn app_with(group: Option<&str>) -> App {
@@ -103,4 +105,30 @@ fn ship_view_is_in_the_tab_cycle() {
     assert_eq!(View::Activity.next(), View::Ship);
     assert_eq!(View::Ship.next(), View::Overview);
     assert_eq!(View::Overview.previous(), View::Ship);
+}
+
+#[test]
+fn renders_a_runtime_status_bar_above_the_tabs() {
+    let mut app = app_with(Some("parent"));
+    app.stats_ready = true;
+    app.disk_ready = true;
+    app.usage.runtime.rss = 42 * 1024 * 1024;
+    app.usage.disk.total = 3 * 1024 * 1024 * 1024;
+    let backend = TestBackend::new(100, 30);
+    let mut terminal = Terminal::new(backend).unwrap();
+    terminal
+        .draw(|frame| {
+            crate::tui::ui::render(&mut app, frame);
+        })
+        .unwrap();
+    let buffer = terminal.backend().buffer();
+    let status = (0..100)
+        .map(|x| buffer[(x, 0)].symbol())
+        .collect::<String>();
+    let tabs = (0..100)
+        .map(|x| buffer[(x, 1)].symbol())
+        .collect::<String>();
+    assert!(status.contains("mem 42 MB rss"), "{status}");
+    assert!(status.contains("disk 3 GB"), "{status}");
+    assert!(tabs.contains("overview"), "{tabs}");
 }

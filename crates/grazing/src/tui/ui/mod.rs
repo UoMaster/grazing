@@ -6,6 +6,7 @@ mod overlay;
 mod overview;
 mod ship;
 mod sidebar;
+mod status;
 mod widgets;
 
 use crate::tui::app::{App, View};
@@ -24,6 +25,13 @@ pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
         render_small(area, buf);
         return Vec::new();
     }
+    status::render(app, Rect::new(area.x, area.y, area.width, 1), buf);
+    let body = Rect::new(
+        area.x,
+        area.y + 1,
+        area.width,
+        area.height.saturating_sub(1),
+    );
     let sidebar_width = app.sidebar_width(area.width);
     app.sidebar_visible = sidebar_width > 0;
     if !app.sidebar_visible {
@@ -31,21 +39,31 @@ pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
     }
     let main = Rect::new(
         sidebar_width,
-        0,
+        body.y,
         area.width.saturating_sub(sidebar_width),
-        area.height,
+        body.height,
     );
     let mut hits = Vec::new();
     if sidebar_width > 0 {
         sidebar::render(
             app,
-            Rect::new(area.x, area.y, sidebar_width, area.height),
+            Rect::new(body.x, body.y, sidebar_width, body.height),
             buf,
             &mut hits,
         );
     }
-    render_tabs(app, Rect::new(main.x, 0, main.width, 1), buf, &mut hits);
-    let content = Rect::new(main.x, 1, main.width, area.height.saturating_sub(2));
+    render_tabs(
+        app,
+        Rect::new(main.x, main.y, main.width, 1),
+        buf,
+        &mut hits,
+    );
+    let content = Rect::new(
+        main.x,
+        main.y + 1,
+        main.width,
+        main.height.saturating_sub(2),
+    );
     match app.view {
         View::Overview => overview::render(app, content, buf, &mut hits),
         View::Changes => changes::render(app, content, buf, &mut hits),
