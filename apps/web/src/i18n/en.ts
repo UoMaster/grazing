@@ -29,6 +29,7 @@ export const en = {
     loop: 'Daily loop',
     naming: 'AI naming',
     details: 'Details',
+    core: 'Core',
     agents: 'Agents',
     quickstart: 'Quickstart',
     version: 'v0.6.0'
@@ -335,6 +336,41 @@ export const en = {
       'AGENTS.md is copied into each workspace. Parallel agents get isolated worktrees instead of sharing a checkout.',
     agentsEditing: 'editing',
     agentsTesting: 'testing'
+  },
+  core: {
+    label: 'The core',
+    title: 'One core.',
+    titleAccent: 'Every client.',
+    body:
+      'The dashboard is no longer a local app. It is a client of a local core service. The same core will serve the web and desktop clients, so state, jobs, and events stay in one place.',
+    clients: ['TUI', 'Web', 'Desktop'],
+    coreTitle: 'grazing core',
+    coreBody: 'jobs · events · cache · service discovery',
+    bridge: 'executes domain commands',
+    domainTitle: 'grazing domain',
+    domainBody: 'registry · worktrees · status · diff · usage · ship',
+    notes: [
+      {
+        title: 'Jobs survive the window.',
+        body: 'Close the dashboard and a sync, ship, or exec keeps running in the core. Reopen it and reconnect.'
+      },
+      {
+        title: 'The CLI stays daemonless.',
+        body: 'One-shot commands still run in-process. The core starts when a client needs it and stops with grazing service stop.'
+      },
+      {
+        title: 'Local by default.',
+        body: 'The core binds 127.0.0.1, uses a private token from ~/.grazing/service.json, and rejects cross-site requests.'
+      }
+    ],
+    commands: [
+      { command: 'grazing serve', body: 'Run the core in the foreground.' },
+      { command: 'grazing service status', body: 'Show the running core and its port.' },
+      { command: 'grazing service stop', body: 'Stop the core and its jobs explicitly.' }
+    ],
+    layers: 'schema → protocol → domain · core → server · clients',
+    release: 'Read the v0.6.0 release notes',
+    releaseHref: 'https://github.com/UoMaster/grazing/releases/tag/v0.6.0'
   },
   agents: {
     label: '06 — For agents',

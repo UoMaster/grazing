@@ -33,6 +33,7 @@ export function Nav({ ground, onGround }: NavProps) {
     [t.nav.loop, '#loop'],
     [t.nav.naming, '#naming'],
     [t.nav.details, '#details'],
+    [t.nav.core, '#core'],
     [t.nav.agents, '#agents'],
     [t.nav.quickstart, '#quickstart']
   ];

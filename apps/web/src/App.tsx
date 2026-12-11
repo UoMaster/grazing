@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Agents } from './components/Agents';
 import { Commands } from './components/Commands';
+import { Core } from './components/Core';
 import { End } from './components/End';
 import { Features } from './components/Features';
 import { Footer } from './components/Footer';
@@ -44,6 +45,7 @@ export default function App() {
         <WorkspaceLoop />
         <Naming />
         <Features />
+        <Core />
         <Agents />
         <Quickstart />
         <End />

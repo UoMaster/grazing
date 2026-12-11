@@ -31,6 +31,7 @@ export const zh: Dictionary = {
     loop: '日常工作流',
     naming: 'AI 命名',
     details: '细节',
+    core: '核心',
     agents: '智能体',
     quickstart: '快速开始',
     version: 'v0.6.0'
@@ -332,6 +333,41 @@ export const zh: Dictionary = {
     agentsBody: 'AGENTS.md 会复制到每个工作区。并行的智能体各自拥有隔离的工作树，不再共享同一个 checkout。',
     agentsEditing: '编辑中',
     agentsTesting: '测试中'
+  },
+  core: {
+    label: '核心',
+    title: '一个 Core。',
+    titleAccent: '所有客户端。',
+    body:
+      '面板不再是本地应用，而是本地 Core 的客户端。未来的 Web 和桌面端也会连接同一个 Core，状态、任务和事件都集中在一个地方。',
+    clients: ['TUI', 'Web', 'Desktop'],
+    coreTitle: 'grazing core',
+    coreBody: '任务 · 事件 · 缓存 · 服务发现',
+    bridge: '执行领域命令',
+    domainTitle: 'grazing domain',
+    domainBody: 'registry · worktree · status · diff · usage · ship',
+    notes: [
+      {
+        title: '关掉窗口，任务还在跑。',
+        body: '关闭面板后，sync、ship 或 exec 仍然在 Core 中运行；重新打开会重新连接。'
+      },
+      {
+        title: 'CLI 仍然无守护进程。',
+        body: '一次性命令仍在进程内执行；只有客户端需要时才启动 Core，用 grazing service stop 显式停止。'
+      },
+      {
+        title: '默认只在本机。',
+        body: 'Core 只监听 127.0.0.1，使用 ~/.grazing/service.json 中的私有 token，并拒绝跨站请求。'
+      }
+    ],
+    commands: [
+      { command: 'grazing serve', body: '前台运行 Core。' },
+      { command: 'grazing service status', body: '查看运行中的 Core 和端口。' },
+      { command: 'grazing service stop', body: '显式停止 Core 及其任务。' }
+    ],
+    layers: 'schema → protocol → domain · core → server · 客户端',
+    release: '阅读 v0.6.0 更新公告',
+    releaseHref: 'https://github.com/UoMaster/grazing/releases/tag/v0.6.0'
   },
   agents: {
     label: '06 — 为智能体而做',

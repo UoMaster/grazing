@@ -1,0 +1,160 @@
+.core-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(280px, 0.92fr);
+  gap: 24px;
+  margin-top: 38px;
+}
+
+.core-diagram {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 28px;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+}
+
+.core-clients {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.core-client {
+  padding: 8px 14px;
+  border: 1px solid var(--line-2);
+  background: var(--bg);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.core-flow {
+  padding: 4px 0;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.core-node {
+  padding: 18px;
+  border: 1px solid var(--line-2);
+  background: var(--panel-2);
+  text-align: center;
+}
+
+.core-node b {
+  display: block;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.core-node span {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.core-node-domain {
+  border-style: dashed;
+  background: transparent;
+}
+
+.core-node-domain b {
+  color: var(--ink-soft);
+}
+
+.core-notes {
+  display: grid;
+  align-content: start;
+  border-top: 1px solid var(--line-2);
+}
+
+.core-note {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.core-note b {
+  font-size: 16px;
+  font-stretch: 86%;
+  letter-spacing: -0.02em;
+}
+
+.core-note p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.62;
+}
+
+.core-commands {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.core-command {
+  padding: 16px;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+}
+
+.core-command .install-bar {
+  margin: 0;
+}
+
+.core-command p {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.core-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-2);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.core-foot a {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.core-foot a svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+@media (max-width: 900px) {
+  .core-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .core-commands {
+    grid-template-columns: 1fr;
+  }
+}
