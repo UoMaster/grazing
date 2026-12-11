@@ -1,5 +1,7 @@
 use super::{App, SideRow, nav::workspace_matches};
 use crate::registry::{Registry, WorkspaceRecord};
+use crate::tui::app::{Command, View};
+use crate::tui::overlay::{ConfirmAction, Overlay};
 use std::path::PathBuf;
 
 fn app_with(group: Option<&str>) -> App {
@@ -56,4 +58,49 @@ fn matches_intent_and_projects() {
     assert!(workspace_matches(details, "dashboard"));
     assert!(workspace_matches(details, "parent/demo"));
     assert!(!workspace_matches(details, "missing"));
+}
+
+#[test]
+fn palette_lists_the_ship_commands() {
+    let app = app_with(Some("parent"));
+    let items = app.palette_items();
+    assert!(items.iter().any(|item| item.label == "ship workspace"));
+    assert!(items.iter().any(|item| item.label == "check pull requests"));
+    assert!(items.iter().any(|item| item.label == "land pull requests"));
+}
+
+#[test]
+fn ship_command_opens_a_prefilled_input() {
+    let mut app = app_with(Some("parent"));
+    app.execute(Command::ShipWorkspace);
+    match app.overlays.last() {
+        Some(Overlay::Input(input)) => {
+            assert_eq!(input.action.primary(), "ship");
+            assert_eq!(input.input.value, "try the dashboard");
+            assert_eq!(input.label, "commit message");
+        }
+        _ => panic!("expected a ship input overlay"),
+    }
+}
+
+#[test]
+fn land_command_opens_a_confirmation() {
+    let mut app = app_with(Some("parent"));
+    app.execute(Command::LandWorkspace);
+    match app.overlays.last() {
+        Some(Overlay::Confirm(confirm)) => {
+            assert!(matches!(confirm.action, ConfirmAction::Land { .. }));
+            assert!(!confirm.danger);
+        }
+        _ => panic!("expected a land confirmation overlay"),
+    }
+}
+
+#[test]
+fn ship_view_is_in_the_tab_cycle() {
+    assert_eq!(View::Ship.index(), 3);
+    assert_eq!(View::Ship.label(), "ship");
+    assert_eq!(View::Activity.next(), View::Ship);
+    assert_eq!(View::Ship.next(), View::Overview);
+    assert_eq!(View::Overview.previous(), View::Ship);
 }

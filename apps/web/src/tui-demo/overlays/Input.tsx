@@ -7,6 +7,7 @@ type Props = {
 };
 
 export function InputOverlay({ input, dispatch }: Props) {
+  const primary = input.purpose === 'ship' ? 'ship' : 'run';
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
       event.preventDefault();
@@ -23,7 +24,7 @@ export function InputOverlay({ input, dispatch }: Props) {
     <div className="tui-dialog tui-prompt" role="dialog" aria-label={input.title}>
       <div className="tui-dialog-bar">
         <b>{input.title}</b>
-        <span>sh -c</span>
+        <span>{input.purpose === 'ship' ? 'all projects' : 'sh -c'}</span>
       </div>
       <div className="tui-prompt-body">
         <label>
@@ -45,12 +46,12 @@ export function InputOverlay({ input, dispatch }: Props) {
           cancel <kbd>esc</kbd>
         </button>
         <button type="button" tabIndex={-1} className="tui-button is-accent" onClick={() => dispatch({ type: 'modalSubmit' })}>
-          run <kbd>↵</kbd>
+          {primary} <kbd>↵</kbd>
         </button>
       </div>
       <div className="tui-dialog-foot">
-        <span>↵ run</span>
-        <span>↑↓ history</span>
+        <span>↵ {primary}</span>
+        {input.purpose === 'ship' ? null : <span>↑↓ history</span>}
         <span>esc cancel</span>
       </div>
     </div>

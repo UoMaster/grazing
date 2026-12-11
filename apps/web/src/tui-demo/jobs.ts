@@ -1,4 +1,4 @@
-import type { JobSpec, LogLine, Project, Workspace } from './types';
+import type { JobSpec, LogLine, Project, Pull, Workspace } from './types';
 
 function scope(workspace: Workspace, project?: string) {
   return project ? workspace.projects.filter((item) => item.name === project) : workspace.projects;
@@ -159,5 +159,137 @@ export function addJob(workspace: Workspace, projects: Project[], bases: Record<
     lines,
     effect: { kind: 'add', workspaceId: workspace.id, projects },
     result: { kind: 'success', text: `${projects.map((item) => item.name).join(', ')} added to ${workspace.reference}` }
+  };
+}
+
+function shippedProjects(workspace: Workspace): Project[] {
+  const changed = workspace.projects.filter((item) => item.dirty > 0 || (item.ahead ?? 0) > 0 || (item.unpushed ?? 0) > 0);
+  return changed.length > 0 ? changed : workspace.projects;
+}
+
+export function pullsFor(workspace: Workspace): Pull[] {
+  if (workspace.pulls && workspace.pulls.length > 0) return workspace.pulls;
+  return [];
+}
+
+function pullLines(workspace: Workspace, mode: 'created' | 'merged' | 'checked'): LogLine[] {
+  const pulls = pullsFor(workspace);
+  if (pulls.length === 0) {
+    return [{ text: 'no open pull requests · press S to ship', kind: 'dim', pause: 240 }];
+  }
+  return pulls.map<LogLine>((pull, index) => {
+    if (mode === 'checked') {
+      return {
+        text: `${pull.project.padEnd(6)} #${pull.number}  ${pull.checks}  ${pull.ready ? 'ready' : 'not ready'}`,
+        kind: pull.checks === 'failing' ? 'error' : pull.ready ? 'output' : 'stderr',
+        pause: 240 + index * 40
+      };
+    }
+    if (mode === 'merged') {
+      return {
+        text: `${pull.project.padEnd(6)} #${pull.number}  ${pull.ready ? 'merged' : 'blocked'}  ${pull.url}`,
+        kind: pull.ready ? 'success' : 'error',
+        pause: 240 + index * 40
+      };
+    }
+    return {
+      text: `${pull.project.padEnd(6)} #${pull.number}  created  ${pull.url}`,
+      kind: 'success',
+      pause: 240 + index * 40
+    };
+  });
+}
+
+export function shipJob(workspace: Workspace, message: string): JobSpec {
+  const items = workspace.projects;
+  const shipped = shippedProjects(workspace);
+  const lines: LogLine[] = [
+    { text: `commit ${workspace.reference}`, kind: 'dim', pause: 200 },
+    ...items.map<LogLine>((item) => ({
+      text: `${item.name.padEnd(6)} ${item.dirty > 0 ? 'committed' : 'clean'}  ${item.last?.hash ?? '-------'}  ${message}`,
+      kind: item.dirty > 0 ? 'output' : 'dim',
+      pause: 220
+    })),
+    { text: 'push', kind: 'dim', pause: 180 },
+    ...items.map<LogLine>((item) => ({
+      text: `${item.name.padEnd(6)} origin/${item.branch}  pushed`,
+      kind: 'output',
+      pause: 200
+    })),
+    { text: 'pull requests', kind: 'dim', pause: 180 },
+    ...shipped.map<LogLine>((item, index) => ({
+      text: `${item.name.padEnd(6)} #${41 + index}  created  https://github.com/acme/${item.name}/pull/${41 + index}`,
+      kind: 'success',
+      pause: 280
+    })),
+    { text: `✓ ${shipped.length} pull request${shipped.length === 1 ? '' : 's'} · ${workspace.reference}`, kind: 'success', pause: 260 }
+  ];
+  return {
+    title: `ship ${workspace.name}`,
+    command: `grazing ship --workspace ${workspace.reference} --all --message "${message}" --yes`,
+    lines,
+    effect: { kind: 'ship', workspaceId: workspace.id },
+    result: {
+      kind: 'success',
+      text: `${workspace.reference} shipped · ${shipped.length} pull request${shipped.length === 1 ? '' : 's'}`
+    }
+  };
+}
+
+export function checkJob(workspace: Workspace): JobSpec {
+  const pulls = pullsFor(workspace);
+  const ready = pulls.filter((pull) => pull.ready).length;
+  const failing = pulls.filter((pull) => pull.checks === 'failing').length;
+  const pending = pulls.filter((pull) => pull.checks === 'pending').length;
+  const lines: LogLine[] = [
+    { text: `check ${workspace.reference}`, kind: 'dim', pause: 220 },
+    ...pullLines(workspace, 'checked'),
+    pulls.length === 0
+      ? { text: 'nothing to check yet', kind: 'dim', pause: 200 }
+      : failing > 0
+        ? { text: `! ${failing} failing · ${ready} ready · ${pending} pending`, kind: 'error', pause: 240 }
+        : ready === pulls.length
+          ? { text: `✓ ${ready} pull request${ready === 1 ? '' : 's'} ready`, kind: 'success', pause: 240 }
+          : { text: `· ${ready} ready · ${pending} pending`, kind: 'stderr', pause: 240 }
+  ];
+  return {
+    title: `checks ${workspace.name}`,
+    command: `grazing checks --workspace ${workspace.reference} --wait`,
+    lines,
+    effect: { kind: 'none' },
+    result:
+      pulls.length === 0
+        ? { kind: 'info', text: 'no open pull requests · press S to ship' }
+        : failing > 0
+          ? { kind: 'error', text: `${failing} failing · ${ready} ready` }
+          : ready === pulls.length
+            ? { kind: 'success', text: `${ready} pull request${ready === 1 ? '' : 's'} ready` }
+            : { kind: 'info', text: `${ready} ready · ${pending} pending` }
+  };
+}
+
+export function landJob(workspace: Workspace): JobSpec {
+  const pulls = pullsFor(workspace);
+  const blocked = pulls.filter((pull) => !pull.ready);
+  const lines: LogLine[] = [
+    { text: `land ${workspace.reference}`, kind: 'dim', pause: 220 },
+    ...pullLines(workspace, 'merged'),
+    pulls.length === 0
+      ? { text: 'nothing to land yet', kind: 'dim', pause: 200 }
+      : blocked.length > 0
+        ? { text: `! ${blocked.length} pull request${blocked.length === 1 ? '' : 's'} not ready · press C to check`, kind: 'error', pause: 240 }
+        : { text: `✓ ${pulls.length} pull request${pulls.length === 1 ? '' : 's'} merged`, kind: 'success', pause: 240 }
+  ];
+  return {
+    title: `land ${workspace.name}`,
+    command: `grazing land --workspace ${workspace.reference} --wait --yes`,
+    lines,
+    effect: pulls.length > 0 && blocked.length === 0 ? { kind: 'land', workspaceId: workspace.id } : { kind: 'none' },
+    result:
+      pulls.length === 0
+        ? { kind: 'info', text: 'no open pull requests · press S to ship' }
+        : blocked.length > 0
+          ? { kind: 'error', text: `${blocked.length} pull request${blocked.length === 1 ? '' : 's'} not ready` }
+          : { kind: 'success', text: `${pulls.length} pull request${pulls.length === 1 ? '' : 's'} merged` }
   };
 }

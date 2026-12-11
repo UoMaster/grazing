@@ -133,6 +133,7 @@ pub fn run(args: AddArgs, registry: &mut Registry) -> Result<()> {
             path: entry.project.clone(),
             worktree: entry.dest.clone(),
             base: Some(entry.base.clone()),
+            pull_request: None,
         })
         .collect();
     let original = registry.workspaces[index].clone();

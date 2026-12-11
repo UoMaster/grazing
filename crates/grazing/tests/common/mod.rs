@@ -201,6 +201,98 @@ pub fn write_model_config(home: &Path, base_url: &str, model: &str) {
     .unwrap();
 }
 
+pub fn bare_remote(fixture: &Fixture, name: &str) -> PathBuf {
+    let path = fixture.temp().join(format!("{name}.git"));
+    fs::create_dir_all(&path).unwrap();
+    git(&path, &["init", "--bare", "-q"]);
+    git(&path, &["symbolic-ref", "HEAD", "refs/heads/main"]);
+    path
+}
+
+pub fn add_remote(repo: &Path, name: &str, remote: &Path) {
+    let url = remote.to_string_lossy().to_string();
+    git(repo, &["remote", "add", name, &url]);
+}
+
+pub struct FakeGh {
+    script: PathBuf,
+    log: PathBuf,
+    counter: PathBuf,
+    views: PathBuf,
+}
+
+impl FakeGh {
+    pub fn new(fixture: &Fixture) -> Self {
+        let dir = fixture.temp().join("fake-gh");
+        let views = dir.join("views");
+        fs::create_dir_all(&views).unwrap();
+        let script = dir.join("gh");
+        let log = dir.join("calls.log");
+        let counter = dir.join("counter");
+        fs::write(
+            &script,
+            r#"#!/bin/sh
+echo "$PWD $*" >> "$GH_LOG"
+case "$1 $2" in
+  "--version ")
+    echo "gh version 2.0.0"
+    ;;
+  "pr create")
+    n=$(cat "$GH_COUNTER" 2>/dev/null || echo 0)
+    n=$((n + 1))
+    echo "$n" > "$GH_COUNTER"
+    project=$(basename "$PWD")
+    echo "https://github.com/acme/$project/pull/$n"
+    ;;
+  "pr edit")
+    ;;
+  "pr view")
+    cat "$GH_VIEW_DIR/$3.json"
+    ;;
+  "pr merge")
+    ;;
+  *)
+    echo "unexpected gh call: $*" >&2
+    exit 2
+    ;;
+esac
+"#,
+        )
+        .unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        FakeGh {
+            script,
+            log,
+            counter,
+            views,
+        }
+    }
+
+    pub fn configure(&self, command: &mut Command) {
+        command
+            .env("GRAZING_GH", &self.script)
+            .env("GH_LOG", &self.log)
+            .env("GH_COUNTER", &self.counter)
+            .env("GH_VIEW_DIR", &self.views);
+    }
+
+    pub fn view(&self, number: u64, value: &serde_json::Value) {
+        fs::write(
+            self.views.join(format!("{number}.json")),
+            serde_json::to_string(value).unwrap(),
+        )
+        .unwrap();
+    }
+
+    pub fn log(&self) -> String {
+        fs::read_to_string(&self.log).unwrap_or_default()
+    }
+}
+
 pub struct MockServer {
     url: String,
     requests: Arc<Mutex<Vec<String>>>,

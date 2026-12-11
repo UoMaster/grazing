@@ -1,5 +1,5 @@
 import { fuzzy, initialLines, initialWorkspaces } from './data';
-import type { BuildState, JobSpec, LogLine, Overlay, TuiState, Workspace } from './types';
+import type { BuildState, JobSpec, LogLine, Overlay, Pull, TuiState, Workspace } from './types';
 
 export function initialState(): TuiState {
   const workspaces = initialWorkspaces();
@@ -193,7 +193,7 @@ export function applyJobEffect(state: TuiState, spec: JobSpec): TuiState {
       workspaces: state.workspaces.map((workspace) => {
         if (workspace.id !== effect.workspaceId) return workspace;
         const projects = workspace.projects.filter((item) => item.name !== effect.project);
-        return { ...workspace, projects };
+        return { ...workspace, projects, pulls: workspace.pulls?.filter((pull) => pull.project !== effect.project) };
       }),
       project:
         state.project === effect.project
@@ -212,6 +212,52 @@ export function applyJobEffect(state: TuiState, spec: JobSpec): TuiState {
       project: workspace?.projects[0]?.name ?? null,
       changes: { ...state.changes, project: undefined, selected: 0, patchFocus: false },
       view: 'overview'
+    };
+  }
+  if (effect.kind === 'ship') {
+    return {
+      ...state,
+      workspaces: state.workspaces.map((workspace) => {
+        if (workspace.id !== effect.workspaceId) return workspace;
+        const changed = workspace.projects.filter(
+          (project) => project.dirty > 0 || (project.ahead ?? 0) > 0 || (project.unpushed ?? 0) > 0
+        );
+        const shipped = changed.length > 0 ? changed : workspace.projects;
+        const pulls: Pull[] = shipped.map((project, index) => ({
+          project: project.name,
+          number: 41 + index,
+          url: `https://github.com/acme/${project.name}/pull/${41 + index}`,
+          checks: 'passing',
+          merge: 'clean',
+          ready: true
+        }));
+        return {
+          ...workspace,
+          pulls,
+          projects: workspace.projects.map((project) => ({
+            ...project,
+            dirty: 0,
+            staged: 0,
+            unstaged: 0,
+            untracked: 0,
+            unpushed: 0
+          }))
+        };
+      })
+    };
+  }
+  if (effect.kind === 'land') {
+    return {
+      ...state,
+      workspaces: state.workspaces.map((workspace) =>
+        workspace.id === effect.workspaceId
+          ? {
+              ...workspace,
+              pulls: [],
+              projects: workspace.projects.map((project) => ({ ...project, ahead: 0, unpushed: 0 }))
+            }
+          : workspace
+      )
     };
   }
   return state;

@@ -144,6 +144,53 @@ impl Client {
         Ok(names)
     }
 
+    pub fn complete(
+        &self,
+        system: &str,
+        user: &str,
+        max_tokens: u32,
+        temperature: f64,
+    ) -> Result<String> {
+        if self.model.trim().is_empty() {
+            bail!("no model selected; run `grazing model login`");
+        }
+        let body = json!({
+            "model": self.model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user}
+            ],
+            "thinking": {"type": "disabled"},
+            "response_format": {"type": "json_object"},
+            "max_tokens": max_tokens,
+            "temperature": temperature,
+            "stream": false
+        });
+        let url = format!("{}/chat/completions", self.base_url);
+        let mut response = self
+            .agent
+            .post(&url)
+            .header("Authorization", format!("Bearer {}", self.api_key))
+            .header("Accept", "application/json")
+            .header("User-Agent", user_agent())
+            .send_json(&body)
+            .map_err(transport)?;
+        let status = response.status().as_u16();
+        let text = response
+            .body_mut()
+            .read_to_string()
+            .context("cannot read DeepSeek response")?;
+        if !(200..300).contains(&status) {
+            return Err(api_error(status, &text));
+        }
+        let value: Value = serde_json::from_str(&text).context("DeepSeek returned invalid JSON")?;
+        value
+            .pointer("/choices/0/message/content")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .context("DeepSeek response did not include a message")
+    }
+
     fn with_key(api_key: &str, base_url: &str) -> Self {
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(25)))

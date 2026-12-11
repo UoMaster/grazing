@@ -5,7 +5,7 @@ use crate::model;
 use crate::project::{self, Project};
 use crate::registry::{self, Registry, WorkspaceRecord};
 use crate::status;
-use crate::tui::data::{DiffMode, DiffSnapshot, PatchKey, Snapshot};
+use crate::tui::data::{DiffMode, DiffSnapshot, PatchKey, ShipSnapshot, Snapshot};
 use crate::util;
 use anyhow::{Context, Result, anyhow, bail};
 use std::collections::HashMap;
@@ -48,6 +48,14 @@ pub enum Msg {
         snapshot: Snapshot,
     },
     SnapshotFailed {
+        workspace: String,
+        error: String,
+    },
+    ShipLoaded {
+        workspace: String,
+        snapshot: ShipSnapshot,
+    },
+    ShipFailed {
         workspace: String,
         error: String,
     },
@@ -156,6 +164,37 @@ pub fn load_snapshot(tx: Sender<Msg>, record: WorkspaceRecord) {
                 snapshot,
             },
             Err(error) => Msg::SnapshotFailed {
+                workspace,
+                error: format!("{error:#}"),
+            },
+        };
+        let _ = tx.send(message);
+    });
+}
+
+pub fn load_ship(tx: Sender<Msg>, record: WorkspaceRecord) {
+    std::thread::spawn(move || {
+        let workspace = record.id.clone();
+        let result = (|| -> Result<ShipSnapshot> {
+            let selection = crate::ship::Selection {
+                record: record.clone(),
+                projects: record.projects.clone(),
+            };
+            crate::ship::ensure_gh(&selection)?;
+            let projects = crate::ship::checks::snapshot(&selection)?;
+            let summary = crate::ship::checks::summarize(&projects);
+            Ok(ShipSnapshot {
+                projects,
+                summary,
+                loaded_at: Instant::now(),
+            })
+        })();
+        let message = match result {
+            Ok(snapshot) => Msg::ShipLoaded {
+                workspace,
+                snapshot,
+            },
+            Err(error) => Msg::ShipFailed {
                 workspace,
                 error: format!("{error:#}"),
             },

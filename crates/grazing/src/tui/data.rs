@@ -1,8 +1,10 @@
 use crate::details::WorkspaceDetails;
 use crate::registry::WorkspaceRecord;
+use crate::ship::checks::{ProjectCheck, Summary as CheckSummary};
 use crate::status::render::{ProjectStatus, Summary};
 use ratatui::style::Color;
 use std::time::Instant;
+
 #[derive(Clone)]
 pub struct Snapshot {
     pub details: WorkspaceDetails,
@@ -14,6 +16,19 @@ pub struct Snapshot {
 impl Snapshot {
     pub fn project(&self, name: &str) -> Option<&ProjectStatus> {
         self.projects.iter().find(|project| project.name == name)
+    }
+}
+
+#[derive(Clone)]
+pub struct ShipSnapshot {
+    pub projects: Vec<ProjectCheck>,
+    pub summary: CheckSummary,
+    pub loaded_at: Instant,
+}
+
+impl ShipSnapshot {
+    pub fn project(&self, name: &str) -> Option<&ProjectCheck> {
+        self.projects.iter().find(|project| project.project == name)
     }
 }
 

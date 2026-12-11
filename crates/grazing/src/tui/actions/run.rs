@@ -39,28 +39,92 @@ impl App {
         };
         let command = input.input.value.trim().to_string();
         if command.is_empty() {
-            input.error = Some("enter a command".to_string());
+            let message = match &input.action {
+                InputAction::Run { .. } => "enter a command",
+                InputAction::Ship { .. } => "enter a commit message",
+            };
+            input.error = Some(message.to_string());
             self.overlays.push(Overlay::Input(input));
             return;
         }
-        let InputAction::Run { project } = input.action;
+        match input.action {
+            InputAction::Run { project } => {
+                let Some(record) = self.selected_record().cloned() else {
+                    self.toast(ToastKind::Error, "select a workspace first");
+                    return;
+                };
+                self.push_command(&command);
+                let mut args = vec![
+                    "exec".to_string(),
+                    "--workspace".to_string(),
+                    record.reference(),
+                    "--shell".to_string(),
+                ];
+                if let Some(project) = &project {
+                    args.extend(["--project".to_string(), project.clone()]);
+                }
+                args.push("--".to_string());
+                args.push(command.clone());
+                self.launch(format!("exec {}", input::fit(&command, 60)), args, None);
+            }
+            InputAction::Ship { workspace } => {
+                self.launch(
+                    format!("ship {workspace}"),
+                    vec![
+                        "ship".to_string(),
+                        "--workspace".to_string(),
+                        workspace.clone(),
+                        "--all".to_string(),
+                        "--message".to_string(),
+                        command,
+                        "--yes".to_string(),
+                    ],
+                    Some(workspace),
+                );
+            }
+        }
+    }
+
+    pub fn open_ship(&mut self) {
         let Some(record) = self.selected_record().cloned() else {
             self.toast(ToastKind::Error, "select a workspace first");
             return;
         };
-        self.push_command(&command);
-        let mut args = vec![
-            "exec".to_string(),
-            "--workspace".to_string(),
-            record.reference(),
-            "--shell".to_string(),
-        ];
-        if let Some(project) = &project {
-            args.extend(["--project".to_string(), project.clone()]);
+        if self.activity.running() {
+            self.toast(ToastKind::Error, "a job is already running");
+            return;
         }
-        args.push("--".to_string());
-        args.push(command.clone());
-        self.launch(format!("exec {}", input::fit(&command, 60)), args, None);
+        let input = TextInput::new(record.intent.clone().unwrap_or_default());
+        self.overlays.push(Overlay::Input(InputOverlay {
+            title: format!("ship {}", record.reference()),
+            label: "commit message".to_string(),
+            hint: "stages every project · pushes · opens PRs · enter ship · esc cancel".to_string(),
+            input,
+            action: InputAction::Ship {
+                workspace: record.reference(),
+            },
+            error: None,
+            history_index: None,
+        }));
+        self.dirty = true;
+    }
+
+    pub fn check_workspace(&mut self) {
+        let Some(record) = self.selected_record().cloned() else {
+            self.toast(ToastKind::Error, "select a workspace first");
+            return;
+        };
+        let reference = record.reference();
+        self.launch(
+            format!("checks {reference}"),
+            vec![
+                "checks".to_string(),
+                "--workspace".to_string(),
+                reference.clone(),
+                "--wait".to_string(),
+            ],
+            Some(reference),
+        );
     }
 
     pub fn copy_workspace(&mut self) {

@@ -43,6 +43,18 @@ pub struct ProjectRecord {
     pub worktree: PathBuf,
     #[serde(default)]
     pub base: Option<String>,
+    #[serde(default)]
+    pub pull_request: Option<PullRequestRecord>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PullRequestRecord {
+    pub number: u64,
+    pub url: String,
+    #[serde(default)]
+    pub branch: Option<String>,
+    #[serde(default)]
+    pub created_at: u64,
 }
 
 impl WorkspaceRecord {
@@ -301,6 +313,7 @@ fn record_from_entry(entry: &workspace::Entry) -> Result<WorkspaceRecord> {
                         .find(|project| &project.name == name)
                 })
                 .and_then(|project| project.base.clone()),
+            pull_request: None,
         })
         .collect();
     let timestamp = now();

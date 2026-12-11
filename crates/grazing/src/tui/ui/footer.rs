@@ -45,6 +45,7 @@ pub fn hints(app: &App) -> Vec<Hint> {
                 hint("↵", "menu", None),
                 hint("d", "changes", Some(Command::OpenChanges(None))),
                 hint("s", "sync", Some(Command::SyncWorkspace)),
+                hint("S", "ship", Some(Command::ShipWorkspace)),
                 hint("x", "run", Some(Command::Run)),
             ],
             View::Changes if app.changes.patch_focus => {
@@ -63,6 +64,14 @@ pub fn hints(app: &App) -> Vec<Hint> {
                 }
                 hints
             }
+            View::Ship => vec![
+                hint("j/k", "project", None),
+                hint("↵", "menu", None),
+                hint("S", "ship", Some(Command::ShipWorkspace)),
+                hint("C", "check", Some(Command::CheckWorkspace)),
+                hint("L", "land", Some(Command::LandWorkspace)),
+                hint("r", "refresh", Some(Command::Refresh)),
+            ],
         },
     }
 }
@@ -87,8 +96,8 @@ fn overlay_hints(overlay: &Overlay) -> Vec<Hint> {
             hint("↵", "choose", None),
             hint("esc", "back", None),
         ],
-        Overlay::Input(_) => vec![
-            hint("↵", "run", None),
+        Overlay::Input(input) => vec![
+            hint("↵", input.action.primary(), None),
             hint("↑↓", "history", None),
             hint("esc", "cancel", None),
         ],

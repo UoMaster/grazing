@@ -30,7 +30,7 @@ function moveSidebar(state: TuiState, delta: number): TuiState {
 function moveMain(state: TuiState, delta: number): TuiState {
   const workspace = selectedWorkspace(state);
   if (!workspace) return state;
-  if (state.view === 'overview') {
+  if (state.view === 'overview' || state.view === 'ship') {
     if (workspace.projects.length === 0) return state;
     const current = workspace.projects.findIndex((project) => project.name === state.project);
     const next = Math.min(Math.max((current < 0 ? 0 : current) + delta, 0), workspace.projects.length - 1);
@@ -97,7 +97,7 @@ export function reducer(state: TuiState, action: Action): TuiState {
         };
       }
       if (!workspace) return state;
-      if (state.view === 'overview' && workspace.projects.length > 0) {
+      if ((state.view === 'overview' || state.view === 'ship') && workspace.projects.length > 0) {
         const project = action.last ? workspace.projects[workspace.projects.length - 1] : workspace.projects[0];
         return { ...state, project: project.name, focus: 'main' };
       }
@@ -139,7 +139,7 @@ export function reducer(state: TuiState, action: Action): TuiState {
     }
     case 'enter': {
       if (state.focus === 'sidebar') return { ...state, focus: 'main' };
-      if (state.view === 'overview') return reduceOverlay(state, { type: 'openContext' }) ?? state;
+      if (state.view === 'overview' || state.view === 'ship') return reduceOverlay(state, { type: 'openContext' }) ?? state;
       if (state.view === 'changes') {
         const workspace = selectedWorkspace(state);
         if (!workspace) return state;

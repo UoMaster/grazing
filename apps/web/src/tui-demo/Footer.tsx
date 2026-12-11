@@ -17,7 +17,7 @@ const nextMode: Record<DiffMode, DiffMode> = { working: 'staged', staged: 'base'
 export function Footer({ state, dispatch, activityRef, patchRef }: Props) {
   if (state.ended) return null;
   const entries: Entry[] = [];
-  const command = (kind: 'newWorkspace' | 'changes' | 'syncWorkspace' | 'runAll' | 'help' | 'refresh') => {
+  const command = (kind: 'newWorkspace' | 'changes' | 'syncWorkspace' | 'shipWorkspace' | 'checkWorkspace' | 'landWorkspace' | 'runAll' | 'help' | 'refresh') => {
     dispatch({ type: 'runCommand', command: { kind } });
   };
 
@@ -43,7 +43,17 @@ export function Footer({ state, dispatch, activityRef, patchRef }: Props) {
       { keys: '↵', label: 'menu', run: () => dispatch({ type: 'openContext' }) },
       { keys: 'd', label: 'changes', run: () => command('changes') },
       { keys: 's', label: 'sync', run: () => command('syncWorkspace') },
+      { keys: 'S', label: 'ship', run: () => command('shipWorkspace') },
       { keys: 'x', label: 'run', run: () => command('runAll') }
+    );
+  } else if (state.view === 'ship') {
+    entries.push(
+      { keys: 'j/k', label: 'project', run: () => dispatch({ type: 'move', delta: 1 }) },
+      { keys: '↵', label: 'menu', run: () => dispatch({ type: 'openContext' }) },
+      { keys: 'S', label: 'ship', run: () => command('shipWorkspace') },
+      { keys: 'C', label: 'check', run: () => command('checkWorkspace') },
+      { keys: 'L', label: 'land', run: () => command('landWorkspace') },
+      { keys: 'r', label: 'refresh', run: () => command('refresh') }
     );
   } else if (state.view === 'changes') {
     if (state.changes.patchFocus) {

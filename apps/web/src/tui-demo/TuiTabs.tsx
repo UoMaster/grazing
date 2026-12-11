@@ -12,7 +12,8 @@ type Props = {
 const tabs: { view: View; index: string; label: string }[] = [
   { view: 'overview', index: '1', label: 'overview' },
   { view: 'changes', index: '2', label: 'changes' },
-  { view: 'activity', index: '3', label: 'activity' }
+  { view: 'activity', index: '3', label: 'activity' },
+  { view: 'ship', index: '4', label: 'ship' }
 ];
 
 export function TuiTabs({ state, dispatch }: Props) {

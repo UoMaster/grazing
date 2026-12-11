@@ -103,6 +103,41 @@ impl App {
         self.dirty = true;
     }
 
+    pub fn confirm_land(&mut self) {
+        let Some(record) = self.selected_record().cloned() else {
+            self.toast(ToastKind::Error, "select a workspace first");
+            return;
+        };
+        if self.activity.running() {
+            self.toast(ToastKind::Error, "a job is already running");
+            return;
+        }
+        let mut lines = vec![
+            line(record.reference(), ConfirmLineKind::Text),
+            line(
+                "wait for checks, then merge every ready pull request",
+                ConfirmLineKind::Muted,
+            ),
+        ];
+        if let Some(intent) = &record.intent {
+            lines.push(line(intent.clone(), ConfirmLineKind::Muted));
+        }
+        self.overlays.push(Overlay::Confirm(ConfirmOverlay {
+            title: "land pull requests".to_string(),
+            lines,
+            action: ConfirmAction::Land {
+                workspace: record.id.clone(),
+            },
+            danger: false,
+            force: false,
+            keep_branches: false,
+            autostash: false,
+            toggles: false,
+            sync_toggle: false,
+        }));
+        self.dirty = true;
+    }
+
     pub fn confirm_remove_workspace(&mut self) {
         let Some(details) = self.selected_details().cloned() else {
             self.toast(ToastKind::Error, "select a workspace first");
@@ -328,6 +363,29 @@ impl App {
                         "--abort".to_string(),
                     ],
                     None,
+                );
+            }
+            ConfirmAction::Land { workspace } => {
+                let Some(record) = self
+                    .registry
+                    .workspaces
+                    .iter()
+                    .find(|record| record.id == workspace)
+                    .cloned()
+                else {
+                    self.toast(ToastKind::Error, "workspace is missing");
+                    return;
+                };
+                self.launch(
+                    format!("land {}", record.reference()),
+                    vec![
+                        "land".to_string(),
+                        "--workspace".to_string(),
+                        record.reference(),
+                        "--wait".to_string(),
+                        "--yes".to_string(),
+                    ],
+                    Some(record.reference()),
                 );
             }
             ConfirmAction::RemoveWorkspace { reference } => {

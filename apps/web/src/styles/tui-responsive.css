@@ -27,6 +27,10 @@
     display: none;
   }
 
+  .tui-ship-row {
+    grid-template-columns: 12px minmax(44px, 0.8fr) 40px 56px 60px 40px minmax(90px, 1.4fr);
+  }
+
   .tui-files {
     width: 38%;
     min-width: 180px;
@@ -81,6 +85,14 @@
   .tui-col-ahead,
   .tui-col-behind,
   .tui-col-unpushed {
+    display: none;
+  }
+
+  .tui-ship-row {
+    grid-template-columns: 11px minmax(42px, 0.9fr) 38px 54px 48px minmax(80px, 1.5fr);
+  }
+
+  .tui-ship-row .tui-col-merge {
     display: none;
   }
 

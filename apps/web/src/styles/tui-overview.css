@@ -102,6 +102,30 @@
   white-space: nowrap;
 }
 
+.tui-ship-row {
+  grid-template-columns: 12px minmax(50px, 0.8fr) 44px 64px 68px 44px minmax(120px, 1.6fr);
+}
+
+.tui-col-pr {
+  color: var(--tui-accent);
+}
+
+.tui-col-checks,
+.tui-col-ready {
+  font-weight: 600;
+}
+
+.tui-col-merge {
+  color: var(--tui-dim);
+}
+
+.tui-col-detail {
+  overflow: hidden;
+  color: var(--tui-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .tui-col-dirty.is-yellow,
 .tui-col-behind.is-blue,
 .tui-col-unpushed.is-blue {

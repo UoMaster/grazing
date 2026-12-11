@@ -147,6 +147,7 @@ pub fn run(args: CreateArgs, registry: &mut Registry) -> Result<()> {
                 path: entry.project.clone(),
                 worktree: entry.dest.clone(),
                 base: Some(entry.base.clone()),
+                pull_request: None,
             })
             .collect(),
     };

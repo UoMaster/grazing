@@ -8,7 +8,7 @@ type Refs = {
   help: RefObject<HTMLDivElement | null>;
 };
 
-const order: View[] = ['overview', 'changes', 'activity'];
+const order: View[] = ['overview', 'changes', 'activity', 'ship'];
 
 function scroll(element: RefObject<HTMLDivElement | null>, delta: number) {
   element.current?.scrollBy({ top: delta * 48 });
@@ -201,6 +201,18 @@ export function handleTuiKey(
     dispatch({ type: 'runCommand', command: { kind: 'syncWorkspace' } });
     return;
   }
+  if (key === 'S' && state.view !== 'changes') {
+    dispatch({ type: 'runCommand', command: { kind: 'shipWorkspace' } });
+    return;
+  }
+  if (key === 'C') {
+    dispatch({ type: 'runCommand', command: { kind: 'checkWorkspace' } });
+    return;
+  }
+  if (key === 'L') {
+    dispatch({ type: 'runCommand', command: { kind: 'landWorkspace' } });
+    return;
+  }
   if (key === 'x') {
     dispatch({ type: 'runCommand', command: { kind: 'runAll' } });
     return;
@@ -228,6 +240,10 @@ export function handleTuiKey(
   }
   if (key === '3') {
     dispatch({ type: 'setView', view: 'activity' });
+    return;
+  }
+  if (key === '4') {
+    dispatch({ type: 'setView', view: 'ship' });
     return;
   }
   if (key === 'Tab' || (key === 'Tab' && event.shiftKey)) {

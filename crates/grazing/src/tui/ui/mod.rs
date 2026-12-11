@@ -4,6 +4,7 @@ mod changes;
 mod footer;
 mod overlay;
 mod overview;
+mod ship;
 mod sidebar;
 mod widgets;
 
@@ -49,6 +50,7 @@ pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
         View::Overview => overview::render(app, content, buf, &mut hits),
         View::Changes => changes::render(app, content, buf, &mut hits),
         View::Activity => activity::render(app, content, buf, &mut hits),
+        View::Ship => ship::render(app, content, buf, &mut hits),
     }
     let footer = Rect::new(main.x, area.height - 1, main.width, 1);
     let hints = footer::hints(app);
@@ -89,8 +91,14 @@ fn render_small(area: Rect, buf: &mut Buffer) {
 fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     widgets::fill(buf, area, Style::new().bg(THEME.panel));
     let mut x = area.x + 1;
-    for view in [View::Overview, View::Changes, View::Activity] {
-        let label = if view == View::Activity && app.activity.running() {
+    for view in [View::Overview, View::Changes, View::Activity, View::Ship] {
+        let ship_loading = view == View::Ship
+            && app
+                .selected
+                .as_ref()
+                .is_some_and(|id| app.ship_loading.contains(id));
+        let spinner = (view == View::Activity && app.activity.running()) || ship_loading;
+        let label = if spinner {
             format!(" {} {} {} ", view.index() + 1, app.spinner(), view.label())
         } else {
             format!(" {} {} ", view.index() + 1, view.label())

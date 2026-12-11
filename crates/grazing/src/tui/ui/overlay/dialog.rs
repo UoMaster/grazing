@@ -202,7 +202,7 @@ pub(super) fn render_input(input: &InputOverlay, buf: &mut Buffer, hits: &mut Ve
         widgets::button(
             buf,
             primary,
-            " ↵ run ",
+            &format!(" ↵ {} ", input.action.primary()),
             Style::new()
                 .fg(theme.accent_text)
                 .bg(theme.accent)

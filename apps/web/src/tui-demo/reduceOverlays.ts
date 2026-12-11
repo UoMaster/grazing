@@ -1,5 +1,6 @@
-import { applyCommand, cancelJobConfirm, contextItems, paletteItems, visiblePalette } from './commands';
-import { removeProjectJob, removeWorkspaceJob, runJob, syncJob } from './jobs';
+import { applyCommand, contextItems, paletteItems, visiblePalette } from './commands';
+import { cancelJobConfirm } from './confirms';
+import { landJob, removeProjectJob, removeWorkspaceJob, runJob, shipJob, syncJob } from './jobs';
 import { choosePicker, pickerBranches, reduceBuild } from './reduceBuild';
 import { selectedWorkspace, startJob, toastState, topOverlay } from './state';
 import type { Action, DemoCommand, TuiState } from './types';
@@ -152,6 +153,10 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
           seq: state.seq + 1
         };
       }
+      if (action.kind === 'land') {
+        if (!workspace) return toastState(state, 'workspace is missing', 'error');
+        return startJob({ ...state, overlays: [] }, landJob(workspace));
+      }
       if (action.kind === 'cancelJob') {
         if (!state.job) return { ...state, overlays: [] };
         return {
@@ -210,7 +215,10 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
             ...state,
             overlays: state.overlays.map((overlay, index) =>
               index === state.overlays.length - 1 && overlay.kind === 'input'
-                ? { ...overlay, error: 'command cannot be empty' }
+                ? {
+                    ...overlay,
+                    error: overlay.purpose === 'ship' ? 'commit message cannot be empty' : 'command cannot be empty'
+                  }
                 : overlay
             )
           };
@@ -218,6 +226,9 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
         const workspace = selectedWorkspace(state);
         if (!workspace) return toastState(state, 'select a workspace first', 'error');
         if (state.job) return toastState(state, 'a job is already running', 'error');
+        if (top.purpose === 'ship') {
+          return startJob({ ...state, overlays: [] }, shipJob(workspace, value));
+        }
         const history = [value, ...state.history.filter((item) => item !== value)].slice(0, 30);
         return startJob({ ...state, lastCommand: value, history, overlays: [] }, runJob(workspace, top.project, value));
       }
@@ -232,6 +243,7 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
     }
     case 'history': {
       if (!top || top.kind !== 'input') return null;
+      if (top.purpose === 'ship') return state;
       if (state.history.length === 0) return state;
       const index = state.history.indexOf(top.value);
       let next: string;

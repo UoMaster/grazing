@@ -28,6 +28,11 @@ export function initialWorkspaces(): Workspace[] {
       source: '~/Code/apps',
       path: '~/.grazing/workspace/apps/checkout',
       agents: true,
+      pulls: [
+        { project: 'api', number: 41, url: 'https://github.com/acme/api/pull/41', checks: 'passing', merge: 'clean', ready: true },
+        { project: 'web', number: 42, url: 'https://github.com/acme/web/pull/42', checks: 'pending', merge: 'unstable', ready: false },
+        { project: 'docs', number: 43, url: 'https://github.com/acme/docs/pull/43', checks: 'failing', merge: 'blocked', ready: false }
+      ],
       projects: [
         project({
           name: 'api',
@@ -73,6 +78,10 @@ export function initialWorkspaces(): Workspace[] {
       source: '~/Code/apps',
       path: '~/.grazing/workspace/apps/hotfix',
       agents: true,
+      pulls: [
+        { project: 'api', number: 44, url: 'https://github.com/acme/api/pull/44', checks: 'passing', merge: 'clean', ready: true },
+        { project: 'web', number: 45, url: 'https://github.com/acme/web/pull/45', checks: 'passing', merge: 'clean', ready: true }
+      ],
       projects: [
         project({
           name: 'api',

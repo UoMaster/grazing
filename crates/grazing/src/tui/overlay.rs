@@ -86,6 +86,9 @@ pub enum ConfirmAction {
     SyncAbort {
         workspace: String,
     },
+    Land {
+        workspace: String,
+    },
     CancelJob,
     Quit,
 }
@@ -126,6 +129,16 @@ pub struct InputOverlay {
 
 pub enum InputAction {
     Run { project: Option<String> },
+    Ship { workspace: String },
+}
+
+impl InputAction {
+    pub fn primary(&self) -> &'static str {
+        match self {
+            InputAction::Run { .. } => "run",
+            InputAction::Ship { .. } => "ship",
+        }
+    }
 }
 
 pub struct PickerOverlay {

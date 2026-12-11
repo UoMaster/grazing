@@ -1,4 +1,4 @@
-export type View = 'overview' | 'changes' | 'activity';
+export type View = 'overview' | 'changes' | 'activity' | 'ship';
 export type Focus = 'sidebar' | 'main';
 export type DiffMode = 'working' | 'staged' | 'base';
 export type ToastKind = 'info' | 'success' | 'error';
@@ -28,6 +28,15 @@ export type Project = {
   error?: string;
 };
 
+export type Pull = {
+  project: string;
+  number: number;
+  url: string;
+  checks: 'passing' | 'pending' | 'failing' | 'none';
+  merge: string;
+  ready: boolean;
+};
+
 export type Workspace = {
   id: string;
   group: string;
@@ -39,6 +48,7 @@ export type Workspace = {
   path: string;
   agents: boolean;
   projects: Project[];
+  pulls?: Pull[];
 };
 
 export type FileEntry = {
@@ -62,6 +72,9 @@ export type DemoCommand =
   | { kind: 'syncProject'; project: string }
   | { kind: 'syncContinue' }
   | { kind: 'syncAbort' }
+  | { kind: 'shipWorkspace' }
+  | { kind: 'checkWorkspace' }
+  | { kind: 'landWorkspace' }
   | { kind: 'runAll' }
   | { kind: 'runIn'; project: string }
   | { kind: 'changes'; project?: string }
@@ -97,6 +110,7 @@ export type ConfirmAction =
   | { kind: 'removeProject'; workspaceId: string; project: string }
   | { kind: 'removeWorkspace'; workspaceId: string }
   | { kind: 'syncAbort'; workspaceId: string }
+  | { kind: 'land'; workspaceId: string }
   | { kind: 'cancelJob' }
   | { kind: 'quit' };
 
@@ -118,6 +132,8 @@ export type JobEffect =
   | { kind: 'add'; workspaceId: string; projects: Project[] }
   | { kind: 'removeProject'; workspaceId: string; project: string }
   | { kind: 'removeWorkspace'; workspaceId: string }
+  | { kind: 'ship'; workspaceId: string }
+  | { kind: 'land'; workspaceId: string }
   | { kind: 'run' }
   | { kind: 'none' };
 
@@ -166,7 +182,7 @@ export type Overlay =
   | { kind: 'palette'; value: string; selected: number }
   | { kind: 'context'; title: string; items: ContextItem[]; selected: number; x?: number; y?: number }
   | { kind: 'confirm'; confirm: ConfirmState }
-  | { kind: 'input'; title: string; label: string; hint: string; value: string; project?: string; error?: string }
+  | { kind: 'input'; title: string; label: string; hint: string; value: string; project?: string; purpose?: 'run' | 'ship'; error?: string }
   | { kind: 'picker'; title: string; project: string; value: string; selected: number }
   | { kind: 'build'; build: BuildState };
 

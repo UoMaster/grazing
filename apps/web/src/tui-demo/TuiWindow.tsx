@@ -3,6 +3,7 @@ import { Activity } from './Activity';
 import { Changes } from './Changes';
 import { Footer } from './Footer';
 import { Overview } from './Overview';
+import { Ship } from './Ship';
 import { Sidebar } from './Sidebar';
 import { TuiTabs } from './TuiTabs';
 import { BuildOverlay } from './overlays/Build';
@@ -185,6 +186,7 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
           {state.view === 'overview' ? <Overview state={state} dispatch={dispatch} onContext={onContext} /> : null}
           {state.view === 'changes' ? <Changes state={state} dispatch={dispatch} patchRef={refs.patch} /> : null}
           {state.view === 'activity' ? <Activity state={state} activityRef={refs.activity} /> : null}
+          {state.view === 'ship' ? <Ship state={state} dispatch={dispatch} onContext={onContext} /> : null}
           <Footer state={state} dispatch={dispatch} activityRef={refs.activity} patchRef={refs.patch} />
         </div>
       </div>

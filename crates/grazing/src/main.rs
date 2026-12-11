@@ -8,6 +8,7 @@ mod details;
 mod diff;
 mod doctor;
 mod exec;
+mod forge;
 mod git;
 mod input;
 mod model;
@@ -20,6 +21,7 @@ mod registry;
 mod removal;
 mod remove;
 mod report;
+mod ship;
 mod show;
 mod status;
 mod sync;
@@ -39,7 +41,7 @@ use std::process::ExitCode;
     version,
     about = "Multi-project Git worktree workspaces",
     propagate_version = true,
-    after_help = "Run `grazing` with no command for the interactive dashboard.\n\nExamples:\n  grazing\n  grazing doctor\n  grazing doctor --json\n  grazing model login\n  grazing create --describe \"add passkey login\" --project web --project api\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing status\n  grazing status --fetch --json\n  grazing diff --stat\n  grazing path apps/uo-work-tree\n  grazing exec -- cargo test\n  grazing exec -p api -p web --jobs 4 -- npm run lint\n  grazing sync\n  grazing sync --dry-run\n  grazing sync --continue\n  grazing add --workspace apps/uo-work-tree --project B --base dev\n  grazing remove --workspace apps/uo-work-tree --project B --yes\n  grazing projects api\n  grazing ws\n  grazing ws show apps/uo-work-tree\n  grazing ws rm apps/uo-work-tree --yes\n  grazing ws ls --json"
+    after_help = "Run `grazing` with no command for the interactive dashboard.\n\nExamples:\n  grazing\n  grazing doctor\n  grazing doctor --json\n  grazing model login\n  grazing create --describe \"add passkey login\" --project web --project api\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing status\n  grazing status --fetch --json\n  grazing diff --stat\n  grazing path apps/uo-work-tree\n  grazing exec -- cargo test\n  grazing exec -p api -p web --jobs 4 -- npm run lint\n  grazing sync\n  grazing sync --dry-run\n  grazing sync --continue\n  grazing commit -a -m \"feat: add passkey login\"\n  grazing push\n  grazing pr --draft --label feature\n  grazing checks --wait\n  grazing land --yes\n  grazing ship -a -m \"feat: add passkey login\" --yes\n  grazing add --workspace apps/uo-work-tree --project B --base dev\n  grazing remove --workspace apps/uo-work-tree --project B --yes\n  grazing projects api\n  grazing ws\n  grazing ws show apps/uo-work-tree\n  grazing ws rm apps/uo-work-tree --yes\n  grazing ws ls --json"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -60,6 +62,18 @@ enum Command {
     Exec(exec::ExecArgs),
     #[command(about = "Sync workspace branches with their recorded base branches")]
     Sync(sync::SyncArgs),
+    #[command(about = "Commit changes across the workspace")]
+    Commit(ship::commit::CommitArgs),
+    #[command(about = "Push workspace branches to their remotes")]
+    Push(ship::push::PushArgs),
+    #[command(about = "Open pull requests for the workspace")]
+    Pr(ship::pr::PrArgs),
+    #[command(about = "Inspect pull request checks and merge readiness")]
+    Checks(ship::checks::ChecksArgs),
+    #[command(about = "Merge workspace pull requests")]
+    Land(ship::land::LandArgs),
+    #[command(about = "Commit, push, and open pull requests in one flow")]
+    Ship(ship::run::ShipArgs),
     #[command(about = "Print a workspace or project path")]
     Path(path::PathArgs),
     #[command(about = "Configure the model used for AI branch names")]
@@ -117,6 +131,12 @@ fn main() -> ExitCode {
         Some(Command::Diff(args)) => with_registry(|registry| diff::run(args, registry)),
         Some(Command::Exec(args)) => with_registry(|registry| exec::run(args, registry)),
         Some(Command::Sync(args)) => with_registry(|registry| sync::run(args, registry)),
+        Some(Command::Commit(args)) => with_registry(|registry| ship::commit::run(args, registry)),
+        Some(Command::Push(args)) => with_registry(|registry| ship::push::run(args, registry)),
+        Some(Command::Pr(args)) => with_registry(|registry| ship::pr::run(args, registry)),
+        Some(Command::Checks(args)) => with_registry(|registry| ship::checks::run(args, registry)),
+        Some(Command::Land(args)) => with_registry(|registry| ship::land::run(args, registry)),
+        Some(Command::Ship(args)) => with_registry(|registry| ship::run::run(args, registry)),
         Some(Command::Path(args)) => with_registry(|registry| path::run(args, registry)),
         Some(Command::Add(args)) => with_registry(|registry| add::run(args, registry)),
         Some(Command::Remove(args)) => with_registry(|registry| remove::project(args, registry)),
