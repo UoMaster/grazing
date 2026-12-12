@@ -94,7 +94,12 @@ fn ws_reports_an_empty_workspace_root() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("No workspaces yet"));
     assert!(stdout.contains("grazing create uo-work-tree"));
-    assert!(stdout.contains("~/.grazing/workspace"));
+    let root = format!(
+        "~{}.grazing{}workspace",
+        std::path::MAIN_SEPARATOR,
+        std::path::MAIN_SEPARATOR
+    );
+    assert!(stdout.contains(&root), "{stdout}");
     assert!(!stdout.contains('\u{1b}'));
 }
 
