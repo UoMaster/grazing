@@ -1,6 +1,6 @@
 [package]
 name = "grazing-core"
-version = "0.7.0"
+version = "0.7.1"
 edition = "2024"
 description = "Job execution and events for grazing"
 license = "MIT"

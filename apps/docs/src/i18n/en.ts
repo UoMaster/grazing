@@ -32,7 +32,7 @@ export const en = {
     core: 'Core',
     agents: 'Agents',
     quickstart: 'Quickstart',
-    version: 'v0.7.0'
+    version: 'v0.7.1'
   },
   hero: {
     eyebrow: 'Multi-project Git worktree workspaces',
@@ -369,8 +369,8 @@ export const en = {
       { command: 'grazing service stop', body: 'Stop the core and its jobs explicitly.' }
     ],
     layers: 'schema → protocol → domain · core → server · clients',
-    release: 'Read the v0.7.0 release notes',
-    releaseHref: 'https://github.com/UoMaster/grazing/releases/tag/v0.7.0'
+    release: 'Read the v0.7.1 release notes',
+    releaseHref: 'https://github.com/UoMaster/grazing/releases/tag/v0.7.1'
   },
   agents: {
     label: '06 — For agents',

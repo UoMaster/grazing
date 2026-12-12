@@ -34,7 +34,7 @@ export const zh: Dictionary = {
     core: '核心',
     agents: '智能体',
     quickstart: '快速开始',
-    version: 'v0.7.0'
+    version: 'v0.7.1'
   },
   hero: {
     eyebrow: '多项目 Git Worktree 工作区',
@@ -366,8 +366,8 @@ export const zh: Dictionary = {
       { command: 'grazing service stop', body: '显式停止 Core 及其任务。' }
     ],
     layers: 'schema → protocol → domain · core → server · 客户端',
-    release: '阅读 v0.7.0 更新公告',
-    releaseHref: 'https://github.com/UoMaster/grazing/releases/tag/v0.7.0'
+    release: '阅读 v0.7.1 更新公告',
+    releaseHref: 'https://github.com/UoMaster/grazing/releases/tag/v0.7.1'
   },
   agents: {
     label: '06 — 为智能体而做',

@@ -862,7 +862,7 @@ dependencies = [
 
 [[package]]
 name = "grazing"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -885,7 +885,7 @@ dependencies = [
 
 [[package]]
 name = "grazing-client"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "anyhow",
  "grazing-protocol",
@@ -900,7 +900,7 @@ dependencies = [
 
 [[package]]
 name = "grazing-core"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "anyhow",
  "grazing-protocol",
@@ -915,7 +915,7 @@ dependencies = [
 
 [[package]]
 name = "grazing-domain"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "anyhow",
  "fs2",
@@ -929,7 +929,7 @@ dependencies = [
 
 [[package]]
 name = "grazing-protocol"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "grazing-schema",
  "serde",
@@ -937,14 +937,14 @@ dependencies = [
 
 [[package]]
 name = "grazing-schema"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "grazing-server"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "anyhow",
  "axum",
@@ -965,7 +965,7 @@ dependencies = [
 
 [[package]]
 name = "grazing-tui"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "anyhow",
  "console",
