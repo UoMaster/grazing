@@ -7,9 +7,7 @@ use serde_json::{Value, json};
 use std::path::PathBuf;
 
 fn workspace(fixture: &Fixture, name: &str) -> PathBuf {
-    fixture
-        .home
-        .join(format!(".grazing/workspace/parent/{name}"))
+    fixture.workspace(&format!("parent/{name}"))
 }
 
 fn prepared(fixture: &Fixture, name: &str) -> (PathBuf, FakeGh) {

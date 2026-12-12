@@ -7,7 +7,7 @@ use std::fs;
 fn first_command_initializes_the_registry() {
     let fixture = Fixture::new();
     fixture.repo("A");
-    assert!(!fixture.home.join(".grazing/workspace.json").exists());
+    assert!(!fixture.registry().exists());
 
     let output = grazing(&fixture.home)
         .args(["doctor", "--dir"])
@@ -19,13 +19,13 @@ fn first_command_initializes_the_registry() {
     assert_eq!(registry["version"], 1);
     assert_eq!(registry["workspaces"].as_array().unwrap().len(), 0);
 
-    fs::remove_file(fixture.home.join(".grazing/workspace.json")).unwrap();
+    fs::remove_file(fixture.registry()).unwrap();
     let output = grazing(&fixture.home)
         .args(["ws", "--json"])
         .output()
         .unwrap();
     assert_success(&output);
-    assert!(fixture.home.join(".grazing/workspace.json").is_file());
+    assert!(fixture.registry().is_file());
 }
 
 #[test]
@@ -43,7 +43,7 @@ fn registry_rebuilds_from_existing_workspaces() {
         .as_str()
         .unwrap()
         .to_string();
-    fs::remove_file(fixture.home.join(".grazing/workspace.json")).unwrap();
+    fs::remove_file(fixture.registry()).unwrap();
 
     let output = grazing(&fixture.home)
         .args(["ws", "--json"])
@@ -78,7 +78,7 @@ fn registry_recovers_from_a_corrupt_file() {
         .unwrap()
         .to_string();
 
-    fs::write(fixture.home.join(".grazing/workspace.json"), "not json").unwrap();
+    fs::write(fixture.registry(), "not json").unwrap();
     let output = grazing(&fixture.home)
         .args(["ws", "--json"])
         .output()
@@ -117,13 +117,13 @@ fn registry_imports_legacy_workspace_metadata() {
         &["--project", "A", "--base", "dev"],
     ));
 
-    let workspace = fixture.home.join(".grazing/workspace/parent/legacy-meta");
+    let workspace = fixture.workspace("parent/legacy-meta");
     fs::write(
         workspace.join(".grazing.json"),
         r#"{"id":"aaaaaaaaaaaa","projects":[{"name":"A","base":"dev"}]}"#,
     )
     .unwrap();
-    fs::remove_file(fixture.home.join(".grazing/workspace.json")).unwrap();
+    fs::remove_file(fixture.registry()).unwrap();
 
     let output = grazing(&fixture.home)
         .args(["ws", "--json"])

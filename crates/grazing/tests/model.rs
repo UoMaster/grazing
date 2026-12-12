@@ -50,7 +50,7 @@ fn model_login_stores_a_private_config_and_status_masks_the_key() {
     assert_eq!(config["active"], "deepseek");
     assert_eq!(config["providers"][0]["api_key"], "sk-test-1234567890");
     assert_eq!(config["providers"][0]["model"], "deepseek-flash");
-    assert!(!fixture.home.join(".grazing/workspace.json").exists());
+    assert!(!fixture.registry().exists());
 
     let status = grazing(&fixture.home)
         .args(["model", "status"])
@@ -60,7 +60,7 @@ fn model_login_stores_a_private_config_and_status_masks_the_key() {
     let status_stdout = String::from_utf8_lossy(&status.stdout);
     assert!(status_stdout.contains("sk-t...7890"), "{status_stdout}");
     assert!(!status_stdout.contains("sk-test-1234567890"));
-    assert!(!fixture.home.join(".grazing/workspace.json").exists());
+    assert!(!fixture.registry().exists());
 
     let status = grazing(&fixture.home)
         .args(["model", "status", "--json"])
@@ -108,7 +108,7 @@ fn model_status_reports_no_config() {
     assert_success(&output);
     let json: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(json["configured"], false);
-    assert!(!fixture.home.join(".grazing/workspace.json").exists());
+    assert!(!fixture.registry().exists());
 }
 
 #[test]

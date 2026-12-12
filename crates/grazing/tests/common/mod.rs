@@ -39,6 +39,21 @@ impl Fixture {
         self._temp.path()
     }
 
+    pub fn workspace(&self, reference: &str) -> PathBuf {
+        let mut path = self.home.join(".grazing").join("workspace");
+        for component in reference
+            .split('/')
+            .filter(|component| !component.is_empty())
+        {
+            path.push(component);
+        }
+        path
+    }
+
+    pub fn registry(&self) -> PathBuf {
+        self.home.join(".grazing").join("workspace.json")
+    }
+
     pub fn branch(&self, repo: &Path, name: &str, file: &str) {
         git(repo, &["checkout", "-q", "-b", name]);
         commit_file(repo, file, &format!("{name}\n"), name);
@@ -198,8 +213,7 @@ pub fn run_add(
 }
 
 pub fn read_registry(fixture: &Fixture) -> Value {
-    serde_json::from_str(&fs::read_to_string(fixture.home.join(".grazing/workspace.json")).unwrap())
-        .unwrap()
+    serde_json::from_str(&fs::read_to_string(fixture.registry()).unwrap()).unwrap()
 }
 
 pub fn registry_record<'a>(registry: &'a Value, name: &str) -> &'a Value {

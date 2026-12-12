@@ -15,12 +15,7 @@ fn ws_lists_workspaces_with_stable_ids() {
         "beta",
         &["--project", "B", "--project", "C"],
     ));
-    fs::create_dir_all(
-        fixture
-            .home
-            .join(".grazing/workspace/parent/not-a-workspace"),
-    )
-    .unwrap();
+    fs::create_dir_all(fixture.workspace("parent/not-a-workspace")).unwrap();
 
     let output = grazing(&fixture.home)
         .args(["ws", "--json"])
@@ -34,11 +29,7 @@ fn ws_lists_workspaces_with_stable_ids() {
     assert_eq!(workspaces[0]["parent"], "parent");
     assert_eq!(
         workspaces[0]["path"].as_str().unwrap(),
-        fixture
-            .home
-            .join(".grazing/workspace/parent/alpha")
-            .to_string_lossy()
-            .as_ref()
+        fixture.workspace("parent/alpha").to_string_lossy().as_ref()
     );
     assert_eq!(workspaces[0]["branches"][0], "alpha");
     assert_eq!(workspaces[0]["projects"][0], "A");
@@ -118,7 +109,7 @@ fn ws_reports_mixed_branches() {
         &["--project", "A", "--project", "B"],
     ));
 
-    let worktree = fixture.home.join(".grazing/workspace/parent/mixed/B");
+    let worktree = fixture.workspace("parent/mixed/B");
     git(&worktree, &["checkout", "-q", "-b", "other"]);
 
     let output = grazing(&fixture.home)
@@ -144,10 +135,10 @@ fn ws_lists_legacy_workspaces() {
     fixture.repo("B");
     assert_success(&run_create(&fixture, "legacy", &["--project", "A"]));
 
-    let grouped = fixture.home.join(".grazing/workspace/parent/legacy");
-    let legacy = fixture.home.join(".grazing/workspace/legacy");
+    let grouped = fixture.workspace("parent/legacy");
+    let legacy = fixture.workspace("legacy");
     fs::rename(&grouped, &legacy).unwrap();
-    fs::remove_file(fixture.home.join(".grazing/workspace.json")).unwrap();
+    fs::remove_file(fixture.registry()).unwrap();
 
     let output = grazing(&fixture.home)
         .args(["ws", "--json"])
@@ -185,7 +176,7 @@ fn ws_reconciles_unregistered_workspaces() {
     fixture.repo("A");
     assert_success(&run_create(&fixture, "orphan", &["--project", "A"]));
 
-    let path = fixture.home.join(".grazing/workspace.json");
+    let path = fixture.registry();
     let mut registry = read_registry(&fixture);
     registry["workspaces"] = Value::Array(Vec::new());
     fs::write(&path, serde_json::to_string_pretty(&registry).unwrap()).unwrap();
@@ -234,7 +225,7 @@ fn ws_show_reports_workspace_details() {
     assert_success(&output);
     let create_json: Value = serde_json::from_slice(&output.stdout).unwrap();
     let id = create_json["id"].as_str().unwrap().to_string();
-    let workspace = fixture.home.join(".grazing/workspace/parent/uo-work-tree");
+    let workspace = fixture.workspace("parent/uo-work-tree");
     fs::write(workspace.join("A/untracked.txt"), "x").unwrap();
 
     let output = grazing(&fixture.home)

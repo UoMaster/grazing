@@ -14,7 +14,7 @@ fn ws_rm_removes_workspace_worktrees_and_branches() {
         "gone",
         &["--project", "A", "--project", "B", "--base", "main"],
     ));
-    let workspace = fixture.home.join(".grazing/workspace/parent/gone");
+    let workspace = fixture.workspace("parent/gone");
 
     let output = grazing(&fixture.home)
         .args(["ws", "rm", "parent/gone", "--yes", "--json"])
@@ -32,7 +32,7 @@ fn ws_rm_removes_workspace_worktrees_and_branches() {
             .all(|project| project["branch_deleted"] == "gone")
     );
     assert!(!workspace.exists());
-    assert!(!fixture.home.join(".grazing/workspace/parent").exists());
+    assert!(!fixture.workspace("parent").exists());
     assert!(!git_text(&a, &["branch", "--list", "gone"]).contains("gone"));
     assert!(!git_text(&b, &["branch", "--list", "gone"]).contains("gone"));
     assert!(!git_text(&a, &["worktree", "list"]).contains("gone"));
@@ -51,7 +51,7 @@ fn ws_rm_dry_run_and_keep_branches() {
     let fixture = Fixture::new();
     let a = fixture.repo("A");
     assert_success(&run_create(&fixture, "keep", &["--project", "A"]));
-    let workspace = fixture.home.join(".grazing/workspace/parent/keep");
+    let workspace = fixture.workspace("parent/keep");
 
     let output = grazing(&fixture.home)
         .args(["ws", "rm", "parent/keep", "--dry-run"])
@@ -78,7 +78,7 @@ fn ws_rm_requires_yes_and_force_for_dirty_worktrees() {
     let fixture = Fixture::new();
     let a = fixture.repo("A");
     assert_success(&run_create(&fixture, "guarded", &["--project", "A"]));
-    let workspace = fixture.home.join(".grazing/workspace/parent/guarded");
+    let workspace = fixture.workspace("parent/guarded");
 
     let output = grazing(&fixture.home)
         .args(["ws", "rm", "parent/guarded"])
@@ -117,7 +117,7 @@ fn remove_project_updates_workspace_and_refuses_last_project() {
         "partial",
         &["--project", "A", "--project", "B"],
     ));
-    let workspace = fixture.home.join(".grazing/workspace/parent/partial");
+    let workspace = fixture.workspace("parent/partial");
 
     let output = grazing(&fixture.home)
         .args([
@@ -178,7 +178,7 @@ fn remove_project_infers_targets_from_cwd_and_keeps_branches() {
         "cwd",
         &["--project", "A", "--project", "B"],
     ));
-    let workspace = fixture.home.join(".grazing/workspace/parent/cwd");
+    let workspace = fixture.workspace("parent/cwd");
 
     let output = grazing(&fixture.home)
         .args(["remove", "--yes", "--keep-branches"])
@@ -201,7 +201,7 @@ fn ws_rm_cleans_a_missing_workspace_and_its_branches() {
     let fixture = Fixture::new();
     let a = fixture.repo("A");
     assert_success(&run_create(&fixture, "vanished", &["--project", "A"]));
-    let workspace = fixture.home.join(".grazing/workspace/parent/vanished");
+    let workspace = fixture.workspace("parent/vanished");
     fs::remove_dir_all(&workspace).unwrap();
 
     let output = grazing(&fixture.home)

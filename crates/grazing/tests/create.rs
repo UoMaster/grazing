@@ -31,7 +31,7 @@ fn create_builds_workspace_with_per_project_bases() {
         .unwrap();
     assert_success(&output);
 
-    let workspace = fixture.home.join(".grazing/workspace/parent/uo-work-tree");
+    let workspace = fixture.workspace("parent/uo-work-tree");
     assert!(workspace.is_dir());
     assert_eq!(
         fs::read_to_string(workspace.join("AGENTS.md")).unwrap(),
@@ -85,7 +85,7 @@ fn create_defaults_to_each_current_branch() {
         .unwrap();
     assert_success(&output);
 
-    let workspace = fixture.home.join(".grazing/workspace/parent/default-base");
+    let workspace = fixture.workspace("parent/default-base");
     assert_eq!(
         git_text(&workspace.join("A"), &["rev-parse", "HEAD"]),
         git_text(&a, &["rev-parse", "main"])
@@ -117,12 +117,7 @@ fn create_rejects_existing_branch_without_partial_changes() {
         stderr.contains("branch taken already exists in A"),
         "{stderr}"
     );
-    assert!(
-        !fixture
-            .home
-            .join(".grazing/workspace/parent/taken")
-            .exists()
-    );
+    assert!(!fixture.workspace("parent/taken").exists());
     assert!(!git_text(&c, &["branch", "--list", "taken"]).contains("taken"));
 }
 
@@ -158,12 +153,7 @@ fn create_rolls_back_when_a_worktree_fails() {
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("cannot create worktree"), "{stderr}");
-    assert!(
-        !fixture
-            .home
-            .join(".grazing/workspace/parent/rolled-back")
-            .exists()
-    );
+    assert!(!fixture.workspace("parent/rolled-back").exists());
     assert!(!git_text(&a, &["branch", "--list", "rolled-back"]).contains("rolled-back"));
     assert!(!git_text(&c, &["branch", "--list", "rolled-back"]).contains("rolled-back"));
     assert!(!git_text(&a, &["worktree", "list"]).contains("rolled-back"));
@@ -207,12 +197,7 @@ fn create_finds_agents_file_case_insensitively() {
         .output()
         .unwrap();
     assert_success(&output);
-    assert!(
-        !fixture
-            .home
-            .join(".grazing/workspace/parent/lower/AGENTS.md")
-            .exists()
-    );
+    assert!(!fixture.workspace("parent/lower/AGENTS.md").exists());
 
     let output = grazing(&fixture.home)
         .args(["create", "lower-copy", "--dir"])
@@ -222,12 +207,7 @@ fn create_finds_agents_file_case_insensitively() {
         .unwrap();
     assert_success(&output);
     assert_eq!(
-        fs::read_to_string(
-            fixture
-                .home
-                .join(".grazing/workspace/parent/lower-copy/AGENTS.md")
-        )
-        .unwrap(),
+        fs::read_to_string(fixture.workspace("parent/lower-copy/AGENTS.md")).unwrap(),
         "lowercase instructions\n"
     );
 }
@@ -264,19 +244,14 @@ fn create_rejects_empty_repositories_and_invalid_names() {
         .unwrap();
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("path separators"));
-    assert!(
-        !fixture
-            .home
-            .join(".grazing/workspace/parent/escape")
-            .exists()
-    );
+    assert!(!fixture.workspace("parent/escape").exists());
 }
 
 #[test]
 fn create_rejects_an_existing_workspace() {
     let fixture = Fixture::new();
     fixture.repo("A");
-    let workspace = fixture.home.join(".grazing/workspace/parent/twice");
+    let workspace = fixture.workspace("parent/twice");
     fs::create_dir_all(&workspace).unwrap();
 
     let output = grazing(&fixture.home)
@@ -308,19 +283,9 @@ fn create_groups_workspaces_by_projects_directory() {
         &["--project", "A"],
     ));
 
-    assert!(
-        fixture
-            .home
-            .join(".grazing/workspace/parent/alpha/A")
-            .is_dir()
-    );
-    assert!(
-        fixture
-            .home
-            .join(".grazing/workspace/other/alpha/A")
-            .is_dir()
-    );
-    assert!(!fixture.home.join(".grazing/workspace/alpha").exists());
+    assert!(fixture.workspace("parent/alpha/A").is_dir());
+    assert!(fixture.workspace("other/alpha/A").is_dir());
+    assert!(!fixture.workspace("alpha").exists());
 
     let output = grazing(&fixture.home)
         .args(["ws", "--json"])
@@ -344,18 +309,8 @@ fn create_groups_workspaces_by_projects_directory() {
 
     let output = run_add(&fixture, Some("other/alpha"), &["--project", "B"], None);
     assert_success(&output);
-    assert!(
-        fixture
-            .home
-            .join(".grazing/workspace/other/alpha/B")
-            .is_dir()
-    );
-    assert!(
-        !fixture
-            .home
-            .join(".grazing/workspace/parent/alpha/B")
-            .exists()
-    );
+    assert!(fixture.workspace("other/alpha/B").is_dir());
+    assert!(!fixture.workspace("parent/alpha/B").exists());
 }
 
 #[test]
@@ -383,7 +338,7 @@ fn create_writes_workspace_registry() {
     );
     assert_success(&output);
 
-    let workspace = fixture.home.join(".grazing/workspace/parent/meta");
+    let workspace = fixture.workspace("parent/meta");
     assert!(!workspace.join(".grazing.json").exists());
     let registry = read_registry(&fixture);
     assert_eq!(registry["version"], 1);

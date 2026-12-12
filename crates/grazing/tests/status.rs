@@ -14,7 +14,7 @@ fn status_reports_branch_base_and_changes() {
         "status",
         &["--project", "A", "--project", "B"],
     ));
-    let workspace = fixture.home.join(".grazing/workspace/parent/status");
+    let workspace = fixture.workspace("parent/status");
     commit_file(
         &workspace.join("A"),
         "feature.txt",
@@ -63,7 +63,7 @@ fn status_reports_missing_worktrees() {
         "missing",
         &["--project", "A", "--project", "B"],
     ));
-    let workspace = fixture.home.join(".grazing/workspace/parent/missing");
+    let workspace = fixture.workspace("parent/missing");
     fs::remove_dir_all(workspace.join("B")).unwrap();
 
     let output = grazing(&fixture.home)

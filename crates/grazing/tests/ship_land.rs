@@ -8,9 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 fn workspace(fixture: &Fixture, name: &str) -> PathBuf {
-    fixture
-        .home
-        .join(format!(".grazing/workspace/parent/{name}"))
+    fixture.workspace(&format!("parent/{name}"))
 }
 
 fn prepared(fixture: &Fixture, name: &str) -> (PathBuf, PathBuf, PathBuf, FakeGh) {

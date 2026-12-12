@@ -6,9 +6,7 @@ use std::path::Path;
 use std::process::Command;
 
 fn workspace(fixture: &Fixture, name: &str) -> std::path::PathBuf {
-    fixture
-        .home
-        .join(format!(".grazing/workspace/parent/{name}"))
+    fixture.workspace(&format!("parent/{name}"))
 }
 
 fn prepared(fixture: &Fixture, name: &str) -> (std::path::PathBuf, std::path::PathBuf) {

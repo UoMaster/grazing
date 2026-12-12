@@ -81,7 +81,7 @@ fn projects_reports_dirty_and_missing_status() {
         "status",
         &["--project", "A", "--project", "B"],
     ));
-    let workspace = fixture.home.join(".grazing/workspace/parent/status");
+    let workspace = fixture.workspace("parent/status");
     fs::write(workspace.join("A/dirty.txt"), "x").unwrap();
     fs::remove_dir_all(workspace.join("B")).unwrap();
 

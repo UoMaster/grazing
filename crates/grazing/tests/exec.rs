@@ -93,7 +93,7 @@ fn exec_filters_projects_and_changed_worktrees() {
         "filter",
         &["--project", "A", "--project", "B"],
     ));
-    let workspace = fixture.home.join(".grazing/workspace/parent/filter");
+    let workspace = fixture.workspace("parent/filter");
     fs::write(workspace.join("A/dirty.txt"), "dirty\n").unwrap();
 
     let output = grazing(&fixture.home)

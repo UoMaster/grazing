@@ -38,7 +38,7 @@ fn add_creates_a_worktree_in_an_existing_workspace() {
     );
     assert_success(&output);
 
-    let workspace = fixture.home.join(".grazing/workspace/parent/uo-work-tree");
+    let workspace = fixture.workspace("parent/uo-work-tree");
     assert!(workspace.join("A/dev.txt").is_file());
     assert!(workspace.join("C/release.txt").is_file());
     assert!(workspace.join("B/base.txt").is_file());
@@ -90,7 +90,7 @@ fn add_supports_several_projects_and_per_project_bases() {
     );
     assert_success(&output);
 
-    let workspace = fixture.home.join(".grazing/workspace/parent/multi");
+    let workspace = fixture.workspace("parent/multi");
     assert!(workspace.join("A/base.txt").is_file());
     assert!(workspace.join("B/feature-b.txt").is_file());
     assert!(workspace.join("C/feature-c.txt").is_file());
@@ -167,7 +167,7 @@ fn add_rolls_back_when_worktree_creation_fails() {
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("cannot create worktree"));
 
-    let workspace = fixture.home.join(".grazing/workspace/parent/rollback-add");
+    let workspace = fixture.workspace("parent/rollback-add");
     assert!(workspace.join("A/base.txt").is_file());
     assert!(!workspace.join("B").exists());
     assert!(!git_text(&b, &["branch", "--list", "rollback-add"]).contains("rollback-add"));
@@ -184,7 +184,7 @@ fn add_infers_the_workspace_from_the_current_directory() {
     let output = run_create(&fixture, "inferred", &["--project", "A"]);
     assert_success(&output);
 
-    let workspace = fixture.home.join(".grazing/workspace/parent/inferred");
+    let workspace = fixture.workspace("parent/inferred");
     let output = run_add(
         &fixture,
         None,

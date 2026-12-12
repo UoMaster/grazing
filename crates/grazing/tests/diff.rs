@@ -14,7 +14,7 @@ fn diff_reports_working_tree_changes() {
         "changes",
         &["--project", "A", "--project", "B"],
     ));
-    let workspace = fixture.home.join(".grazing/workspace/parent/changes");
+    let workspace = fixture.workspace("parent/changes");
     fs::write(workspace.join("A/base.txt"), "A changed\n").unwrap();
     fs::write(workspace.join("B/base.txt"), "B changed\n").unwrap();
 
@@ -56,7 +56,7 @@ fn diff_supports_staged_base_and_name_only() {
         "modes",
         &["--project", "A", "--project", "B"],
     ));
-    let workspace = fixture.home.join(".grazing/workspace/parent/modes");
+    let workspace = fixture.workspace("parent/modes");
     fs::write(workspace.join("A/base.txt"), "staged\n").unwrap();
     git(&workspace.join("A"), &["add", "base.txt"]);
     fs::write(workspace.join("B/base.txt"), "unstaged\n").unwrap();
@@ -120,7 +120,7 @@ fn diff_filters_and_reports_unknown_projects() {
         "filter",
         &["--project", "A", "--project", "B"],
     ));
-    let workspace = fixture.home.join(".grazing/workspace/parent/filter");
+    let workspace = fixture.workspace("parent/filter");
     fs::write(workspace.join("A/base.txt"), "changed\n").unwrap();
     fs::write(workspace.join("B/other.txt"), "changed\n").unwrap();
 

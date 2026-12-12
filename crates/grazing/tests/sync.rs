@@ -21,9 +21,7 @@ fn create_workspace(fixture: &Fixture, name: &str) -> (PathBuf, PathBuf) {
         &["--project", "A", "--project", "B"],
     ));
     (
-        fixture
-            .home
-            .join(format!(".grazing/workspace/parent/{name}")),
+        fixture.workspace(&format!("parent/{name}")),
         fixture.parent.join("A"),
     )
 }
@@ -117,7 +115,7 @@ fn sync_uses_the_upstream_of_a_local_base() {
     assert_eq!(project["base"], "origin/main");
     assert_eq!(project["state"], "rebased");
     assert_eq!(project["behind"], 1);
-    let workspace = fixture.home.join(".grazing/workspace/parent/upstream");
+    let workspace = fixture.workspace("parent/upstream");
     assert_eq!(
         fs::read_to_string(workspace.join("A/remote.txt")).unwrap(),
         "remote\n"

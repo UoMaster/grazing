@@ -5,9 +5,7 @@ use serde_json::Value;
 use std::fs;
 
 fn workspace(fixture: &Fixture, name: &str) -> std::path::PathBuf {
-    fixture
-        .home
-        .join(format!(".grazing/workspace/parent/{name}"))
+    fixture.workspace(&format!("parent/{name}"))
 }
 
 fn create(fixture: &Fixture, name: &str) {

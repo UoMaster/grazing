@@ -14,7 +14,7 @@ fn path_prints_workspace_and_project_paths() {
         "paths",
         &["--project", "A", "--project", "B"],
     ));
-    let workspace = fixture.home.join(".grazing/workspace/parent/paths");
+    let workspace = fixture.workspace("parent/paths");
 
     let output = grazing(&fixture.home)
         .args(["path", "parent/paths"])
@@ -62,7 +62,7 @@ fn path_reports_a_missing_workspace() {
     let fixture = Fixture::new();
     fixture.repo("A");
     assert_success(&run_create(&fixture, "gone", &["--project", "A"]));
-    let workspace = fixture.home.join(".grazing/workspace/parent/gone");
+    let workspace = fixture.workspace("parent/gone");
     fs::remove_dir_all(&workspace).unwrap();
 
     let output = grazing(&fixture.home)

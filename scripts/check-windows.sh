@@ -13,6 +13,7 @@ host="$(rustc -vV | sed -n 's/^host: //p')"
 sysroot="$(rustc --print sysroot)"
 llvm_bin="$sysroot/lib/rustlib/$host/bin"
 
+rustup target add x86_64-pc-windows-msvc
 PATH="$llvm_bin:$PATH" cargo xwin clippy --workspace --all-targets --target x86_64-pc-windows-msvc -- -D warnings
 
 printf '%s\n' "Windows target check OK."

@@ -56,9 +56,7 @@ fn create_describe_picks_a_suggested_branch() {
     let json: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(json["projects"][0]["branch"], "add-passkey-auth");
     assert_eq!(json["projects"][1]["branch"], "add-passkey-auth");
-    let workspace = fixture
-        .home
-        .join(".grazing/workspace/parent/add-passkey-auth");
+    let workspace = fixture.workspace("parent/add-passkey-auth");
     assert!(workspace.join("A/base.txt").is_file());
     assert!(workspace.join("C/base.txt").is_file());
 
@@ -120,12 +118,7 @@ fn create_describe_rejects_an_out_of_range_pick() {
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("suggestion 3 is not available"), "{stderr}");
-    assert!(
-        !fixture
-            .home
-            .join(".grazing/workspace/parent/add-search")
-            .exists()
-    );
+    assert!(!fixture.workspace("parent/add-search").exists());
 }
 
 #[test]
