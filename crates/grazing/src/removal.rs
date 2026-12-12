@@ -203,6 +203,7 @@ impl Plan {
 }
 
 pub fn execute(plan: &Plan, kind: Kind, registry: &mut Registry) -> Result<(Outcome, bool)> {
+    leave_removed_directory(plan, kind)?;
     let mut outcome = Outcome::default();
     let mut removed = vec![true; plan.items.len()];
 
@@ -326,6 +327,36 @@ fn absolute(source: &Path, path: &Path) -> PathBuf {
     } else {
         source.join(path)
     }
+}
+
+fn leave_removed_directory(plan: &Plan, kind: Kind) -> Result<()> {
+    let Ok(current) = std::env::current_dir() else {
+        return Ok(());
+    };
+    let current = canonical(&current);
+    let inside = plan
+        .items
+        .iter()
+        .find(|item| item.present && current.starts_with(canonical(&item.worktree)));
+    let inside_workspace = kind == Kind::Workspace
+        && plan.present
+        && current.starts_with(canonical(&plan.record.path));
+    if inside.is_none() && !inside_workspace {
+        return Ok(());
+    }
+    let fallback = inside
+        .and_then(|item| item.source.is_dir().then(|| item.source.clone()))
+        .or_else(|| {
+            plan.items
+                .iter()
+                .map(|item| item.source.clone())
+                .find(|path| path.is_dir())
+        })
+        .or_else(|| util::home_dir().ok())
+        .unwrap_or_else(std::env::temp_dir);
+    std::env::set_current_dir(&fallback)
+        .with_context(|| format!("cannot leave {}", plan.record.path.display()))?;
+    Ok(())
 }
 
 fn canonical(path: &Path) -> PathBuf {
