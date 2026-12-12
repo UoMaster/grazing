@@ -49,15 +49,32 @@ fn lock_path() -> Result<PathBuf> {
 }
 
 fn home_dir() -> Result<PathBuf> {
-    std::env::var_os("HOME")
+    #[cfg(windows)]
+    {
+        env_path("USERPROFILE")
+            .or_else(home_drive_path)
+            .or_else(|| env_path("HOME"))
+            .context("cannot determine the home directory")
+    }
+    #[cfg(not(windows))]
+    {
+        env_path("HOME").context("cannot determine the home directory")
+    }
+}
+
+fn env_path(name: &str) -> Option<PathBuf> {
+    std::env::var_os(name)
         .map(PathBuf::from)
         .filter(|path| !path.as_os_str().is_empty())
-        .or_else(|| {
-            std::env::var_os("USERPROFILE")
-                .map(PathBuf::from)
-                .filter(|path| !path.as_os_str().is_empty())
-        })
-        .context("cannot determine the home directory")
+}
+
+#[cfg(windows)]
+fn home_drive_path() -> Option<PathBuf> {
+    let drive = std::env::var_os("HOMEDRIVE").filter(|value| !value.is_empty())?;
+    let path = std::env::var_os("HOMEPATH").filter(|value| !value.is_empty())?;
+    let mut home = PathBuf::from(drive);
+    home.push(path);
+    Some(home)
 }
 
 pub fn new_token() -> String {
@@ -110,14 +127,46 @@ pub fn write(path: &Path, registration: &Registration) -> Result<()> {
     file.write_all(text.as_bytes())?;
     file.write_all(b"\n")?;
     file.sync_all()?;
-    if fs::rename(&temp, path).is_err() {
-        if path.exists() {
-            fs::remove_file(path).with_context(|| format!("cannot replace {}", path.display()))?;
-        }
-        fs::rename(&temp, path)
-            .with_context(|| format!("cannot move {} to {}", temp.display(), path.display()))?;
-    }
+    drop(file);
+    replace_file(&temp, path)
+        .with_context(|| format!("cannot move {} to {}", temp.display(), path.display()))?;
     Ok(())
+}
+
+fn replace_file(source: &Path, destination: &Path) -> std::io::Result<()> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::Storage::FileSystem::{
+            MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH, MoveFileExW,
+        };
+
+        let source = source
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect::<Vec<_>>();
+        let destination = destination
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect::<Vec<_>>();
+        let moved = unsafe {
+            MoveFileExW(
+                source.as_ptr(),
+                destination.as_ptr(),
+                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+            )
+        };
+        if moved == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        fs::rename(source, destination)
+    }
 }
 
 pub fn read(path: &Path) -> Result<Option<Registration>> {

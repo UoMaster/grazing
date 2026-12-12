@@ -25,7 +25,11 @@ impl App {
         self.overlays.push(Overlay::Input(InputOverlay {
             title,
             label: "command".to_string(),
-            hint: "runs through sh -c · enter run · esc cancel".to_string(),
+            hint: if cfg!(windows) {
+                "runs through cmd /C · enter run · esc cancel".to_string()
+            } else {
+                "runs through sh -c · enter run · esc cancel".to_string()
+            },
             input,
             action: InputAction::Run { project },
             error: None,

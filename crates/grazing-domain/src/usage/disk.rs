@@ -133,7 +133,29 @@ fn volume(root: &Path) -> (u64, u64) {
     )
 }
 
-#[cfg(not(unix))]
+#[cfg(windows)]
+fn volume(root: &Path) -> (u64, u64) {
+    use std::os::windows::ffi::OsStrExt;
+
+    let path = root
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect::<Vec<_>>();
+    let mut available = 0u64;
+    let mut total = 0u64;
+    let ok = unsafe {
+        windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW(
+            path.as_ptr(),
+            &mut available,
+            &mut total,
+            std::ptr::null_mut(),
+        )
+    };
+    if ok == 0 { (0, 0) } else { (total, available) }
+}
+
+#[cfg(not(any(unix, windows)))]
 fn volume(_root: &Path) -> (u64, u64) {
     (0, 0)
 }

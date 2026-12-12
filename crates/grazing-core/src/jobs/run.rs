@@ -30,6 +30,8 @@ pub async fn run(
     {
         command.process_group(0);
     }
+    #[cfg(windows)]
+    super::tree::configure(&mut command);
     let mut child = match command.spawn() {
         Ok(child) => child,
         Err(error) => {
@@ -38,6 +40,7 @@ pub async fn run(
             return Ok(());
         }
     };
+    let _tree = super::tree::TreeGuard::new(&mut child).ok();
     let pid = child.id();
     let started = {
         let mut inner = inner.lock().unwrap();

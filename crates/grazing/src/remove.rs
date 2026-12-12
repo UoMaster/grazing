@@ -411,8 +411,9 @@ fn select_project(record: &WorkspaceRecord, theme: &ColorfulTheme) -> Result<Str
 }
 
 fn project_from_cwd(record: &WorkspaceRecord) -> Option<String> {
-    let cwd = std::fs::canonicalize(std::env::current_dir().ok()?).ok()?;
-    let root = std::fs::canonicalize(&record.path).unwrap_or_else(|_| record.path.clone());
+    let cwd = crate::util::canonical(&std::env::current_dir().ok()?).ok()?;
+    let root = crate::util::canonical(&record.path)
+        .unwrap_or_else(|_| crate::util::simplify_path(&record.path));
     let relative = cwd.strip_prefix(&root).ok()?;
     let name = relative
         .components()

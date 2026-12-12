@@ -22,10 +22,13 @@ pub fn memory() -> MemoryUsage {
 }
 
 fn is_grazing(command: &str) -> bool {
-    Path::new(command)
+    let Some(name) = Path::new(command)
         .file_name()
         .and_then(|name| name.to_str())
-        == Some("grazing")
+    else {
+        return false;
+    };
+    name == "grazing" || (cfg!(windows) && name.eq_ignore_ascii_case("grazing.exe"))
 }
 
 #[cfg(target_os = "macos")]
@@ -170,7 +173,122 @@ fn clock_ticks() -> u64 {
     if value <= 0 { 100 } else { value as u64 }
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+#[cfg(windows)]
+fn scan() -> Vec<ProcessUsage> {
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
+        TH32CS_SNAPPROCESS,
+    };
+
+    let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
+    if snapshot == INVALID_HANDLE_VALUE {
+        return Vec::new();
+    }
+    let mut entry = PROCESSENTRY32W {
+        dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+        ..PROCESSENTRY32W::default()
+    };
+    let mut output = Vec::new();
+    if unsafe { Process32FirstW(snapshot, &mut entry) } != 0 {
+        loop {
+            let name = wide_string(&entry.szExeFile);
+            if is_grazing(&name)
+                && let Some(usage) = windows_process_usage(entry.th32ProcessID, &name)
+            {
+                output.push(usage);
+            }
+            if unsafe { Process32NextW(snapshot, &mut entry) } == 0 {
+                break;
+            }
+        }
+    }
+    unsafe { CloseHandle(snapshot) };
+    output
+}
+
+#[cfg(windows)]
+fn windows_process_usage(pid: u32, fallback: &str) -> Option<ProcessUsage> {
+    use std::mem::size_of;
+    use windows_sys::Win32::Foundation::{CloseHandle, FILETIME};
+    use windows_sys::Win32::System::ProcessStatus::{
+        GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX,
+    };
+    use windows_sys::Win32::System::Threading::{
+        GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_VM_READ,
+        QueryFullProcessImageNameW,
+    };
+
+    let process =
+        unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ, 0, pid) };
+    if process.is_null() {
+        return None;
+    }
+    let mut counter = PROCESS_MEMORY_COUNTERS_EX {
+        cb: size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32,
+        ..PROCESS_MEMORY_COUNTERS_EX::default()
+    };
+    let memory_ok = unsafe {
+        GetProcessMemoryInfo(
+            process,
+            (&mut counter as *mut PROCESS_MEMORY_COUNTERS_EX).cast::<PROCESS_MEMORY_COUNTERS>(),
+            counter.cb,
+        )
+    } != 0;
+    let mut creation = FILETIME::default();
+    let mut exit = FILETIME::default();
+    let mut kernel = FILETIME::default();
+    let mut user = FILETIME::default();
+    let times_ok =
+        unsafe { GetProcessTimes(process, &mut creation, &mut exit, &mut kernel, &mut user) } != 0;
+    let mut buffer = [0u16; 32768];
+    let mut length = buffer.len() as u32;
+    let command =
+        if unsafe { QueryFullProcessImageNameW(process, 0, buffer.as_mut_ptr(), &mut length) } != 0
+        {
+            wide_string(&buffer[..length as usize])
+        } else {
+            fallback.to_string()
+        };
+    unsafe { CloseHandle(process) };
+    let cpu_ms = if times_ok {
+        filetime_ms(kernel).saturating_add(filetime_ms(user))
+    } else {
+        0
+    };
+    Some(ProcessUsage {
+        pid,
+        rss: if memory_ok {
+            counter.WorkingSetSize as u64
+        } else {
+            0
+        },
+        virtual_size: if memory_ok {
+            counter.PrivateUsage as u64
+        } else {
+            0
+        },
+        cpu_ms,
+        command,
+    })
+}
+
+#[cfg(windows)]
+fn filetime_ms(time: windows_sys::Win32::Foundation::FILETIME) -> u64 {
+    let ticks = (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime);
+    ticks / 10_000
+}
+
+#[cfg(windows)]
+fn wide_string(value: &[u16]) -> String {
+    let length = value
+        .iter()
+        .position(|unit| *unit == 0)
+        .unwrap_or(value.len());
+    String::from_utf16_lossy(&value[..length])
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 fn scan() -> Vec<ProcessUsage> {
     let command = std::env::current_exe()
         .map(|path| path.to_string_lossy().to_string())
@@ -268,7 +386,24 @@ fn platform_memory() -> MemoryUsage {
     MemoryUsage { total, available }
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+#[cfg(windows)]
+fn platform_memory() -> MemoryUsage {
+    use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+
+    let mut status = MEMORYSTATUSEX {
+        dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
+        ..MEMORYSTATUSEX::default()
+    };
+    if unsafe { GlobalMemoryStatusEx(&mut status) } == 0 {
+        return MemoryUsage::default();
+    }
+    MemoryUsage {
+        total: status.ullTotalPhys,
+        available: status.ullAvailPhys,
+    }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 fn platform_memory() -> MemoryUsage {
     MemoryUsage::default()
 }

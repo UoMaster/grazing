@@ -8,13 +8,13 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::collections::HashMap;
-use std::path::PathBuf;
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 mod events;
+mod service;
 
 pub use events::spawn_events;
+pub use service::ensure_registration;
 
 #[derive(Clone, Debug)]
 pub enum Event {
@@ -41,39 +41,7 @@ pub struct Client {
 }
 
 pub fn ensure() -> Result<Client> {
-    let path = registration_path()?;
-    if let Ok(Some(registration)) = read_registration(&path) {
-        let healthy = probe(&registration.url).ok().flatten().is_some();
-        if registration.version == env!("CARGO_PKG_VERSION") && healthy {
-            return Ok(Client::new(registration));
-        }
-        if healthy
-            && registration.version != env!("CARGO_PKG_VERSION")
-            && has_active_jobs(&registration).unwrap_or(false)
-        {
-            bail!(
-                "core {} has active jobs; finish or cancel them before upgrading to {}",
-                registration.version,
-                env!("CARGO_PKG_VERSION")
-            );
-        }
-        stop(&registration);
-    }
-    let mut child = spawn_core()?;
-    let deadline = Instant::now() + Duration::from_secs(30);
-    while Instant::now() < deadline {
-        if let Ok(Some(registration)) = read_registration(&path)
-            && registration.version == env!("CARGO_PKG_VERSION")
-            && probe(&registration.url).ok().flatten().is_some()
-        {
-            return Ok(Client::new(registration));
-        }
-        if let Ok(Some(status)) = child.try_wait() {
-            bail!("grazing core exited with {status}");
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    bail!("timed out waiting for the grazing core")
+    Ok(Client::new(ensure_registration(None)?))
 }
 
 impl Client {
@@ -185,6 +153,20 @@ impl Client {
         Ok(())
     }
 
+    pub fn shutdown(&self) -> Result<()> {
+        let agent: ureq::Agent = ureq::Agent::config_builder()
+            .timeout_global(Some(Duration::from_secs(5)))
+            .http_status_as_error(false)
+            .build()
+            .into();
+        let response = agent
+            .post(format!("{}{}", self.base, grazing_protocol::SHUTDOWN))
+            .header("Authorization", self.auth())
+            .send_json(serde_json::json!({}))?;
+        let _: Value = decode(response)?;
+        Ok(())
+    }
+
     fn get_json<T>(&self, path: &str, query: &[(&str, &str)]) -> Result<T>
     where
         T: DeserializeOwned,
@@ -253,121 +235,6 @@ where
         bail!("core returned {status}: {message}");
     }
     serde_json::from_str(&text).context("core returned invalid JSON")
-}
-
-fn home_dir() -> Result<PathBuf> {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .filter(|path| !path.as_os_str().is_empty())
-        .or_else(|| {
-            std::env::var_os("USERPROFILE")
-                .map(PathBuf::from)
-                .filter(|path| !path.as_os_str().is_empty())
-        })
-        .context("cannot determine the home directory")
-}
-
-fn registration_path() -> Result<PathBuf> {
-    Ok(home_dir()?.join(".grazing").join("service.json"))
-}
-
-fn read_registration(path: &std::path::Path) -> Result<Option<Registration>> {
-    let text = match std::fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error.into()),
-    };
-    Ok(serde_json::from_str(&text).ok())
-}
-
-fn probe(url: &str) -> Result<Option<String>> {
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(2)))
-        .http_status_as_error(false)
-        .build()
-        .into();
-    let mut response = agent
-        .get(format!("{url}{}", grazing_protocol::INFO))
-        .call()?;
-    if !response.status().is_success() {
-        return Ok(None);
-    }
-    let text = response.body_mut().read_to_string()?;
-    let value: Value = serde_json::from_str(&text)?;
-    Ok(value
-        .get("version")
-        .and_then(Value::as_str)
-        .map(str::to_string))
-}
-
-fn has_active_jobs(registration: &Registration) -> Result<bool> {
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(2)))
-        .http_status_as_error(false)
-        .build()
-        .into();
-    let mut response = agent
-        .get(format!("{}{}", registration.url, grazing_protocol::JOBS))
-        .header("Authorization", format!("Bearer {}", registration.token))
-        .call()?;
-    if !response.status().is_success() {
-        return Ok(false);
-    }
-    let text = response.body_mut().read_to_string()?;
-    let value: Value = serde_json::from_str(&text)?;
-    Ok(value["jobs"].as_array().is_some_and(|jobs| {
-        jobs.iter()
-            .any(|job| matches!(job["status"].as_str(), Some("queued") | Some("running")))
-    }))
-}
-
-fn spawn_core() -> Result<std::process::Child> {
-    let exe = std::env::current_exe().context("cannot locate the grazing executable")?;
-    let mut command = Command::new(exe);
-    command
-        .args(["serve", "--service"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    #[cfg(unix)]
-    unsafe {
-        use std::os::unix::process::CommandExt;
-        command.pre_exec(|| {
-            libc::setsid();
-            Ok(())
-        });
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x00000008);
-    }
-    command.spawn().context("cannot start the grazing core")
-}
-
-fn stop(registration: &Registration) {
-    if probe(&registration.url).ok().flatten().is_none() {
-        return;
-    }
-    #[cfg(unix)]
-    unsafe {
-        libc::kill(registration.pid as i32, libc::SIGTERM);
-    }
-    #[cfg(windows)]
-    {
-        let _ = Command::new("taskkill")
-            .args(["/PID", &registration.pid.to_string(), "/T", "/F"])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
-    }
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while Instant::now() < deadline {
-        if probe(&registration.url).ok().flatten().is_none() {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
 }
 
 #[cfg(test)]

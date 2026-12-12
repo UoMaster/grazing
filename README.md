@@ -54,15 +54,24 @@ separate and is only created by `grazing model login`.
 
 ## Install
 
-macOS and Linux, without a Rust toolchain:
+macOS, Linux, and Windows x86_64, without a Rust toolchain.
+
+macOS and Linux:
 
 ```bash
 curl -fsSL https://uomaster.github.io/grazing/install.sh | sh
 ```
 
-The installer downloads the latest release from GitHub, verifies its SHA-256 checksum, and
-puts `grazing` in `~/.local/bin`. Set `GRAZING_INSTALL_DIR` to install somewhere else. When
-`~/.local/bin` is not on your `PATH`, the installer prints the line to add.
+Windows PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://uomaster.github.io/grazing/install.ps1 | iex"
+```
+
+The installers download the latest release from GitHub, verify its SHA-256 checksum, and put
+`grazing` on your `PATH`: `~/.local/bin` on macOS and Linux, and
+`%LOCALAPPDATA%\Programs\grazing\bin` on Windows. Set `GRAZING_INSTALL_DIR` to install
+somewhere else. Windows support requires Windows 10 or newer with Git for Windows on `PATH`.
 
 From source:
 
@@ -510,7 +519,7 @@ without an extra error panel.
 | `-j, --jobs <N>` | Maximum parallel projects. |
 | `--fail-fast` | Stop starting new projects after the first failure. |
 | `--timeout <SECONDS>` | Kill a project's command after N seconds. |
-| `--shell` | Run the command through `sh -c`. |
+| `--shell` | Run the command through `sh -c` on macOS/Linux or `cmd /C` on Windows. |
 | `--changed` | Only run in projects with changes relative to their base. |
 | `--json` | Print one JSON result with captured stdout and stderr. |
 | `--jsonl` | Stream one JSON object per project as it finishes. |
@@ -886,7 +895,7 @@ grazing-domain
 
 grazing-client → schema + protocol
 grazing-tui    → client + schema
-grazing        → domain + server + tui
+grazing        → domain + server + client + tui
 ```
 
 The TUI talks to the server over HTTP and SSE. It depends only on `grazing-client` and
@@ -921,6 +930,14 @@ cargo build
 cargo test
 ```
 
+Windows is tested natively in CI. From macOS or Linux, install `cargo-xwin` once and run the
+Windows target check:
+
+```bash
+cargo install cargo-xwin --locked
+./scripts/check-windows.sh
+```
+
 For local DeepSeek testing, copy the environment template and fill in the key:
 
 ```bash
@@ -940,6 +957,15 @@ cargo build
 ln -sf "$PWD/target/debug/grazing" ~/.cargo/bin/grazing
 ```
 
+On Windows PowerShell:
+
+```powershell
+cargo build
+New-Item -ItemType SymbolicLink -Force `
+  -Path "$env:USERPROFILE\.cargo\bin\grazing.exe" `
+  -Target "$PWD\target\debug\grazing.exe"
+```
+
 Every `cargo build` updates the global `grazing` command automatically.
 
 For a release build installed into `~/.cargo/bin`:
@@ -950,11 +976,11 @@ cargo install --path crates/grazing --locked
 
 ## Distribution
 
-- [GitHub Releases](https://github.com/UoMaster/grazing/releases) with a curl installer for
-  macOS arm64/x86_64 and Linux arm64/x86_64
+- [GitHub Releases](https://github.com/UoMaster/grazing/releases) with installers for macOS
+  arm64/x86_64, Linux arm64/x86_64, and Windows x86_64
 - `cargo install grazing` once the crate is published to crates.io
 - Homebrew via a tap: `brew install <you>/tap/grazing`
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for third-party attributions.

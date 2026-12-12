@@ -124,7 +124,10 @@ pub fn ensure_with_warnings() -> Result<(Registry, Vec<String>)> {
 
     if path.is_file() {
         match load(&path) {
-            Ok(registry) => return Ok((registry, warnings)),
+            Ok(mut registry) => {
+                normalize(&mut registry);
+                return Ok((registry, warnings));
+            }
             Err(error) => {
                 let backup = path.with_file_name(format!("workspace.corrupt-{}.json", now()));
                 fs::rename(&path, &backup)
@@ -174,13 +177,8 @@ pub fn save(registry: &mut Registry) -> Result<()> {
     if path.is_file() {
         let _ = fs::copy(&path, &backup);
     }
-    if fs::rename(&temp, &path).is_err() {
-        if path.exists() {
-            fs::remove_file(&path).with_context(|| format!("cannot replace {}", path.display()))?;
-        }
-        fs::rename(&temp, &path)
-            .with_context(|| format!("cannot move registry to {}", path.display()))?;
-    }
+    util::replace_file(&temp, &path)
+        .with_context(|| format!("cannot move registry to {}", path.display()))?;
     Ok(())
 }
 
@@ -367,8 +365,19 @@ fn cleanup_legacy(registry: &Registry) {
     }
 }
 
+fn normalize(registry: &mut Registry) {
+    for workspace in &mut registry.workspaces {
+        workspace.source = util::simplify_path(&workspace.source);
+        workspace.path = util::simplify_path(&workspace.path);
+        for project in &mut workspace.projects {
+            project.path = util::simplify_path(&project.path);
+            project.worktree = util::simplify_path(&project.worktree);
+        }
+    }
+}
+
 fn canonical(path: &Path) -> PathBuf {
-    fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+    util::canonical(path).unwrap_or_else(|_| util::simplify_path(path))
 }
 
 fn same_path(left: &Path, right: &Path) -> bool {

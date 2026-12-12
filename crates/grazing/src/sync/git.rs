@@ -144,10 +144,11 @@ pub fn operation_in_progress(worktree: &Path) -> Option<String> {
 }
 
 fn run_git(worktree: &Path, args: &[&str], capture: bool) -> Result<CommandResult> {
+    let worktree = crate::util::simplify_path(worktree);
     let mut command = Command::new("git");
     command
         .arg("-C")
-        .arg(worktree)
+        .arg(&worktree)
         .args(args)
         .env("GIT_EDITOR", "true")
         .env("GIT_SEQUENCE_EDITOR", "true")
@@ -176,9 +177,10 @@ fn run_git(worktree: &Path, args: &[&str], capture: bool) -> Result<CommandResul
 }
 
 fn read(worktree: &Path, args: &[&str]) -> Result<Output> {
+    let worktree = crate::util::simplify_path(worktree);
     Command::new("git")
         .arg("-C")
-        .arg(worktree)
+        .arg(&worktree)
         .args(args)
         .env("GIT_OPTIONAL_LOCKS", "0")
         .env("GIT_PAGER", "cat")

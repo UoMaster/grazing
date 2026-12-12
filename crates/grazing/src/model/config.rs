@@ -133,13 +133,8 @@ pub fn save(config: &Config) -> Result<PathBuf> {
     file.sync_all()
         .with_context(|| format!("cannot write {}", temp.display()))?;
     drop(file);
-    if fs::rename(&temp, &path).is_err() {
-        if path.exists() {
-            fs::remove_file(&path).with_context(|| format!("cannot replace {}", path.display()))?;
-        }
-        fs::rename(&temp, &path)
-            .with_context(|| format!("cannot move config to {}", path.display()))?;
-    }
+    util::replace_file(&temp, &path)
+        .with_context(|| format!("cannot move config to {}", path.display()))?;
     set_private(&path)?;
     Ok(path)
 }

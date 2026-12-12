@@ -170,9 +170,9 @@ pub struct App {
 
 impl App {
     pub fn new(workspaces: Vec<WorkspaceDetails>, tx: Sender<Msg>, client: Client) -> Self {
-        let cwd = std::env::current_dir()
-            .ok()
-            .map(|path| std::fs::canonicalize(&path).unwrap_or(path));
+        let cwd = std::env::current_dir().ok().map(|path| {
+            crate::util::canonical(&path).unwrap_or_else(|_| crate::util::simplify_path(&path))
+        });
         let selected = cwd
             .as_ref()
             .and_then(|cwd| {

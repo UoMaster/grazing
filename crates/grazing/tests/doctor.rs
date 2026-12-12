@@ -15,8 +15,8 @@ fn doctor_reports_only_git_projects() {
     let output = Command::new("git")
         .args(["init", "-q", "-b", "main"])
         .arg(&empty)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .env("GIT_CONFIG_GLOBAL", git_config_path())
+        .env("GIT_CONFIG_SYSTEM", git_config_path())
         .output()
         .unwrap();
     assert!(output.status.success());

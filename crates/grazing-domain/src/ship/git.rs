@@ -31,9 +31,10 @@ pub struct Capture {
 }
 
 pub fn run_capture(path: &Path, args: &[&str]) -> Result<Capture> {
+    let path = crate::util::simplify_path(path);
     let output = Command::new("git")
         .arg("-C")
-        .arg(path)
+        .arg(&path)
         .args(args)
         .env("GIT_TERMINAL_PROMPT", "0")
         .output()
@@ -61,25 +62,27 @@ pub fn run_capture(path: &Path, args: &[&str]) -> Result<Capture> {
 }
 
 fn run_checked(path: &Path, args: &[&str]) -> Result<String> {
+    let path = crate::util::simplify_path(path);
     let output = Command::new("git")
         .arg("-C")
-        .arg(path)
+        .arg(&path)
         .args(args)
         .output()
         .with_context(|| format!("failed to run git in {}", path.display()))?;
-    checked(output, path, &args.join(" "))
+    checked(output, &path, &args.join(" "))
 }
 
 fn run_read_checked(path: &Path, args: &[&str]) -> Result<String> {
+    let path = crate::util::simplify_path(path);
     let output = Command::new("git")
         .arg("-C")
-        .arg(path)
+        .arg(&path)
         .args(args)
         .env("GIT_OPTIONAL_LOCKS", "0")
         .env("GIT_PAGER", "cat")
         .output()
         .with_context(|| format!("failed to run git in {}", path.display()))?;
-    checked(output, path, &args.join(" "))
+    checked(output, &path, &args.join(" "))
 }
 
 fn checked(output: std::process::Output, path: &Path, command: &str) -> Result<String> {

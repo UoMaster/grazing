@@ -1,6 +1,6 @@
 [package]
 name = "grazing-server"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 description = "HTTP and SSE transport for grazing"
 license = "MIT"
@@ -21,6 +21,12 @@ tokio-stream = { version = "0.1", features = ["sync"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2.191"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+] }
 
 [dev-dependencies]
 tempfile = "3.27.0"

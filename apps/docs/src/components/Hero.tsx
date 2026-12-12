@@ -3,7 +3,7 @@ import { useInView } from '../hooks/useInView';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useI18n } from '../i18n';
 import { countTo, q, qa, Run, sleep, typeText } from '../lib/anim';
-import { INSTALL_COMMAND } from '../lib/install';
+import { INSTALL_OPTIONS } from '../lib/install';
 import { ArrowRight, GitHubIcon } from './Icons';
 import { InstallBar } from './InstallBar';
 
@@ -110,7 +110,7 @@ export function Hero() {
               {t.hero.ledeAfter}
             </p>
             <div className="hero-install">
-              <InstallBar command={INSTALL_COMMAND} />
+              <InstallBar options={INSTALL_OPTIONS} />
             </div>
             <div className="hero-actions">
               <a className="btn btn-accent cut" href="#dashboard">

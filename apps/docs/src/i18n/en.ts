@@ -32,11 +32,11 @@ export const en = {
     core: 'Core',
     agents: 'Agents',
     quickstart: 'Quickstart',
-    version: 'v0.6.0'
+    version: 'v0.7.0'
   },
   hero: {
     eyebrow: 'Multi-project Git worktree workspaces',
-    platform: 'macOS · Linux',
+    platform: 'macOS · Linux · Windows',
     lines: ['One branch.', 'Every project.', 'One workspace.'] as [string, string, string],
     ledeBefore: 'grazing turns a directory of Git repositories into ',
     ledeStrong: 'one workspace',
@@ -369,8 +369,8 @@ export const en = {
       { command: 'grazing service stop', body: 'Stop the core and its jobs explicitly.' }
     ],
     layers: 'schema → protocol → domain · core → server · clients',
-    release: 'Read the v0.6.0 release notes',
-    releaseHref: 'https://github.com/UoMaster/grazing/releases/tag/v0.6.0'
+    release: 'Read the v0.7.0 release notes',
+    releaseHref: 'https://github.com/UoMaster/grazing/releases/tag/v0.7.0'
   },
   agents: {
     label: '06 — For agents',
@@ -413,8 +413,9 @@ export const en = {
         command: 'grazing projects --dirty'
       }
     ],
-    requires: 'Requires Git and a terminal. macOS or Linux.',
-    installWith: 'Install with',
+    requires: 'Requires Git and a terminal. macOS, Linux, or Windows.',
+    installWith: 'macOS / Linux:',
+    installWithWindows: 'Windows:',
     readme: 'Read the README'
   },
   end: {
@@ -425,7 +426,7 @@ export const en = {
       'One branch across the whole stack. One command to set it up. Describe the work, or type the name yourself. A daemonless CLI, one local core for the dashboard, and no extra state to keep in sync.',
     star: 'Star on GitHub',
     commands: 'See the commands',
-    meta: 'Rust binary · macOS & Linux · one JSON registry · AI branch names · --json everywhere'
+    meta: 'Rust binary · macOS, Linux & Windows · one JSON registry · AI branch names · --json everywhere'
   },
   footer: {
     registry: 'one registry',

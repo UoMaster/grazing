@@ -46,14 +46,45 @@ impl Fixture {
     }
 }
 
+pub fn canonical(path: &Path) -> PathBuf {
+    let path = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    #[cfg(windows)]
+    {
+        use std::path::{Component, Prefix};
+
+        let mut components = path.components();
+        if let Some(Component::Prefix(prefix)) = components.next() {
+            let mut standard = match prefix.kind() {
+                Prefix::VerbatimDisk(drive) => PathBuf::from(format!("{}:", char::from(drive))),
+                Prefix::VerbatimUNC(server, share) => {
+                    let mut candidate = PathBuf::from(r"\\");
+                    candidate.push(server);
+                    candidate.push(share);
+                    candidate
+                }
+                _ => return path,
+            };
+            standard.push(components.as_path());
+            return standard;
+        }
+    }
+    path
+}
+
+pub fn git_config_path() -> PathBuf {
+    let path = std::env::temp_dir().join("grazing-test-empty-gitconfig");
+    let _ = fs::OpenOptions::new().create(true).append(true).open(&path);
+    path
+}
+
 pub fn make_repo(parent: &Path, name: &str) -> PathBuf {
     let path = parent.join(name);
     fs::create_dir_all(&path).unwrap();
     let output = Command::new("git")
         .args(["init", "-q", "-b", "main"])
         .arg(&path)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .env("GIT_CONFIG_GLOBAL", git_config_path())
+        .env("GIT_CONFIG_SYSTEM", git_config_path())
         .output()
         .unwrap();
     assert!(
@@ -77,8 +108,8 @@ pub fn git(path: &Path, args: &[&str]) -> Output {
         .arg("-C")
         .arg(path)
         .args(args)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .env("GIT_CONFIG_GLOBAL", git_config_path())
+        .env("GIT_CONFIG_SYSTEM", git_config_path())
         .env("GIT_AUTHOR_NAME", "Test Author")
         .env("GIT_AUTHOR_EMAIL", "author@example.com")
         .env("GIT_COMMITTER_NAME", "Test Author")
@@ -110,8 +141,9 @@ pub fn grazing(home: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_grazing"));
     command
         .env("HOME", home)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .env("USERPROFILE", home)
+        .env("GIT_CONFIG_GLOBAL", git_config_path())
+        .env("GIT_CONFIG_SYSTEM", git_config_path())
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GIT_AUTHOR_NAME", "Test Author")
         .env("GIT_AUTHOR_EMAIL", "author@example.com")

@@ -149,6 +149,53 @@
   overflow: hidden;
 }
 
+.install-bar-options {
+  display: block;
+}
+
+.install-tabs {
+  display: flex;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line-2);
+  scrollbar-width: none;
+}
+
+.install-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.install-tab {
+  padding: 8px 14px;
+  border: 0;
+  border-right: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-transform: uppercase;
+  transition:
+    color 0.18s ease,
+    background 0.18s ease;
+}
+
+.install-tab:hover {
+  color: var(--ink-soft);
+}
+
+.install-tab.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.install-command {
+  display: flex;
+  align-items: stretch;
+  min-height: 54px;
+}
+
 .install-bar .prompt {
   display: flex;
   align-items: center;

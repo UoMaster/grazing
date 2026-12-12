@@ -29,7 +29,10 @@ jobs:
         working-directory: apps/docs
         run: npm run build
       - name: Installer
-        run: cp install.sh apps/docs/dist/install.sh
+        run: |
+          cp install.sh apps/docs/dist/install.sh
+          cp install.ps1 apps/docs/dist/install.ps1
+          cp install.cmd apps/docs/dist/install.cmd
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

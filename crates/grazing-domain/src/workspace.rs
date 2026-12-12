@@ -163,9 +163,9 @@ pub fn id(reference: &str) -> String {
 
 pub fn from_cwd() -> Result<Option<PathBuf>> {
     let cwd = std::env::current_dir().context("cannot determine the current directory")?;
-    let cwd = fs::canonicalize(&cwd).unwrap_or(cwd);
+    let cwd = util::canonical(&cwd).unwrap_or_else(|_| util::simplify_path(&cwd));
     let root = util::workspace_root()?;
-    let root = match fs::canonicalize(&root) {
+    let root = match util::canonical(&root) {
         Ok(root) => root,
         Err(_) => return Ok(None),
     };

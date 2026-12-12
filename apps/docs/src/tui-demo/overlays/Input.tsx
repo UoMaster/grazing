@@ -24,7 +24,7 @@ export function InputOverlay({ input, dispatch }: Props) {
     <div className="tui-dialog tui-prompt" role="dialog" aria-label={input.title}>
       <div className="tui-dialog-bar">
         <b>{input.title}</b>
-        <span>{input.purpose === 'ship' ? 'all projects' : 'sh -c'}</span>
+        <span>{input.purpose === 'ship' ? 'all projects' : 'sh -c / cmd /C'}</span>
       </div>
       <div className="tui-prompt-body">
         <label>

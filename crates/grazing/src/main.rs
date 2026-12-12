@@ -103,7 +103,19 @@ enum Command {
     Ws(ws::WsArgs),
 }
 
+#[cfg(windows)]
+fn enable_utf8_console() {
+    unsafe {
+        windows_sys::Win32::System::Console::SetConsoleOutputCP(65001);
+        windows_sys::Win32::System::Console::SetConsoleCP(65001);
+    }
+}
+
+#[cfg(not(windows))]
+fn enable_utf8_console() {}
+
 fn main() -> ExitCode {
+    enable_utf8_console();
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(error) => match error.kind() {

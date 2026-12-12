@@ -1,4 +1,5 @@
 use crate::registry::{self, WorkspaceRecord};
+use crate::util;
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -118,13 +119,8 @@ pub fn save(workspace: &Path, state: &State) -> Result<()> {
     let mut json = serde_json::to_string_pretty(state)?;
     json.push('\n');
     fs::write(&temp, json).with_context(|| format!("cannot write {}", temp.display()))?;
-    if fs::rename(&temp, &path).is_err() {
-        if path.exists() {
-            fs::remove_file(&path).with_context(|| format!("cannot replace {}", path.display()))?;
-        }
-        fs::rename(&temp, &path)
-            .with_context(|| format!("cannot move state to {}", path.display()))?;
-    }
+    util::replace_file(&temp, &path)
+        .with_context(|| format!("cannot move state to {}", path.display()))?;
     Ok(())
 }
 

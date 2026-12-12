@@ -34,11 +34,11 @@ export const zh: Dictionary = {
     core: '核心',
     agents: '智能体',
     quickstart: '快速开始',
-    version: 'v0.6.0'
+    version: 'v0.7.0'
   },
   hero: {
     eyebrow: '多项目 Git Worktree 工作区',
-    platform: 'macOS · Linux',
+    platform: 'macOS · Linux · Windows',
     lines: ['一个分支。', '覆盖所有项目。', '一个工作区。'],
     ledeBefore: 'grazing 把一个包含多个 Git 仓库的目录变成一个',
     ledeStrong: '工作区',
@@ -366,8 +366,8 @@ export const zh: Dictionary = {
       { command: 'grazing service stop', body: '显式停止 Core 及其任务。' }
     ],
     layers: 'schema → protocol → domain · core → server · 客户端',
-    release: '阅读 v0.6.0 更新公告',
-    releaseHref: 'https://github.com/UoMaster/grazing/releases/tag/v0.6.0'
+    release: '阅读 v0.7.0 更新公告',
+    releaseHref: 'https://github.com/UoMaster/grazing/releases/tag/v0.7.0'
   },
   agents: {
     label: '06 — 为智能体而做',
@@ -410,8 +410,9 @@ export const zh: Dictionary = {
         command: 'grazing projects --dirty'
       }
     ],
-    requires: '需要 Git 和终端，支持 macOS 与 Linux。',
-    installWith: '安装：',
+    requires: '需要 Git 和终端，支持 macOS、Linux 与 Windows。',
+    installWith: 'macOS / Linux：',
+    installWithWindows: 'Windows：',
     readme: '阅读 README'
   },
   end: {
@@ -422,7 +423,7 @@ export const zh: Dictionary = {
       '一个分支贯穿整个技术栈。一条命令完成设置。描述要做的事，或者自己输入名字。CLI 无守护进程，面板共享一个本地 Core，没有额外状态需要同步。',
     star: '在 GitHub 上加星',
     commands: '查看命令',
-    meta: 'Rust 二进制 · macOS 与 Linux · 一个 JSON 注册表 · AI 分支名 · 所有命令支持 --json'
+    meta: 'Rust 二进制 · macOS、Linux 与 Windows · 一个 JSON 注册表 · AI 分支名 · 所有命令支持 --json'
   },
   footer: {
     registry: '一个注册表',

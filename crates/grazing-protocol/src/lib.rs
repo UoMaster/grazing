@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 pub const INFO: &str = "/api/info";
 pub const HEALTH: &str = "/api/health";
+pub const SHUTDOWN: &str = "/api/shutdown";
 pub const SNAPSHOT: &str = "/api/snapshot";
 pub const USAGE: &str = "/api/usage";
 pub const SCAN: &str = "/api/scan";

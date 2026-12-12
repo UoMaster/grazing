@@ -1,9 +1,10 @@
 use crate::util;
-use anyhow::{Context, Result, bail};
+use anyhow::Result;
 use clap::{Args, Subcommand};
 use grazing_schema::Registration;
 use serde_json::json;
 use std::path::{Path, PathBuf};
+#[cfg(windows)]
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -102,58 +103,24 @@ fn stop_command() -> Result<()> {
 }
 
 fn start(port: Option<u16>) -> Result<Registration> {
-    let path = registration_path()?;
-    if let Some(registration) = read(&path)?
-        && probe(&registration)
-    {
-        return Ok(registration);
-    }
-    let mut child = spawn(port)?;
-    let deadline = Instant::now() + Duration::from_secs(30);
-    while Instant::now() < deadline {
-        if let Some(registration) = read(&path)?
-            && probe(&registration)
-        {
-            return Ok(registration);
-        }
-        if let Ok(Some(status)) = child.try_wait() {
-            bail!("core exited with {status}");
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    bail!("timed out waiting for the core")
-}
-
-fn spawn(port: Option<u16>) -> Result<std::process::Child> {
-    let exe = std::env::current_exe().context("cannot locate the grazing executable")?;
-    let mut command = Command::new(exe);
-    command.args(["serve", "--service"]);
-    if let Some(port) = port {
-        command.args(["--port", &port.to_string()]);
-    }
-    command
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    #[cfg(unix)]
-    unsafe {
-        use std::os::unix::process::CommandExt;
-        command.pre_exec(|| {
-            libc::setsid();
-            Ok(())
-        });
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x00000008);
-    }
-    command.spawn().context("cannot start the core")
+    grazing_client::ensure_registration(port)
 }
 
 fn stop(registration: &Registration) {
     if !probe(registration) {
         return;
+    }
+    if grazing_client::Client::new(registration.clone())
+        .shutdown()
+        .is_ok()
+    {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while Instant::now() < deadline {
+            if !probe(registration) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
     }
     #[cfg(unix)]
     unsafe {

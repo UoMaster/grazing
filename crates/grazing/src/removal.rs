@@ -329,7 +329,7 @@ fn absolute(source: &Path, path: &Path) -> PathBuf {
 }
 
 fn canonical(path: &Path) -> PathBuf {
-    if let Ok(canonical) = fs::canonicalize(path) {
+    if let Ok(canonical) = util::canonical(path) {
         return canonical;
     }
     match (path.parent(), path.file_name()) {

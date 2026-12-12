@@ -1,5 +1,6 @@
 mod run;
 mod state;
+mod tree;
 
 pub use state::JobStore;
 

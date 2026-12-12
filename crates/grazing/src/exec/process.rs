@@ -217,7 +217,16 @@ fn terminate(child: &mut Child, isolated: bool) {
             }
         }
     }
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    if isolated {
+        let _ = Command::new("taskkill")
+            .args(["/PID", &child.id().to_string(), "/T", "/F"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+    #[cfg(not(any(unix, windows)))]
     let _ = isolated;
     let _ = child.kill();
 }

@@ -1,3 +1,4 @@
+use crate::auth::{bearer, origin_allowed, public_path};
 use crate::config::Config;
 use crate::error::{ApiError, ApiResult};
 use crate::service::{self, Lock};
@@ -5,7 +6,7 @@ use anyhow::{Context, Result};
 use axum::Json;
 use axum::Router;
 use axum::extract::{Path, Query, Request, State};
-use axum::http::{HeaderMap, StatusCode, header};
+use axum::http::StatusCode;
 use axum::middleware::{self, Next};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
@@ -78,9 +79,15 @@ async fn run(config: Config) -> Result<()> {
     } else {
         eprintln!("grazing core listening on {url}");
     }
-    let shutdown_signal = async move {
-        wait_for_signal().await;
-        shutdown.notify_waiters();
+    let shutdown_signal = {
+        let shutdown = shutdown.clone();
+        async move {
+            tokio::select! {
+                _ = wait_for_signal() => {}
+                _ = shutdown.notified() => {}
+            }
+            shutdown.notify_waiters();
+        }
     };
     let result = axum::serve(listener, router(state))
         .with_graceful_shutdown(shutdown_signal)
@@ -94,6 +101,7 @@ fn router(state: AppState) -> Router {
         .route("/", get(root))
         .route(protocol::INFO, get(info))
         .route(protocol::HEALTH, get(health))
+        .route(protocol::SHUTDOWN, post(shutdown))
         .route(protocol::SNAPSHOT, get(snapshot))
         .route(protocol::WORKSPACE, get(workspace))
         .route(protocol::WORKSPACE_STATUS, get(status))
@@ -130,6 +138,12 @@ async fn info(State(state): State<AppState>) -> Json<Value> {
 }
 
 async fn health() -> Json<Value> {
+    Json(json!({ "ok": true }))
+}
+
+async fn shutdown(State(state): State<AppState>) -> Json<Value> {
+    state.shutdown.notify_one();
+    state.shutdown.notify_waiters();
     Json(json!({ "ok": true }))
 }
 
@@ -400,41 +414,6 @@ async fn auth(State(state): State<AppState>, request: Request, next: Next) -> Re
     next.run(request).await
 }
 
-fn public_path(path: &str) -> bool {
-    matches!(path, "/" | protocol::INFO | protocol::HEALTH)
-}
-
-fn bearer(headers: &HeaderMap, token: &str) -> bool {
-    headers
-        .get(header::AUTHORIZATION)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.strip_prefix("Bearer "))
-        .is_some_and(|value| value == token)
-}
-
-fn origin_allowed(headers: &HeaderMap) -> bool {
-    if headers
-        .get("sec-fetch-site")
-        .and_then(|value| value.to_str().ok())
-        == Some("cross-site")
-    {
-        return false;
-    }
-    let Some(origin) = headers
-        .get(header::ORIGIN)
-        .and_then(|value| value.to_str().ok())
-    else {
-        return true;
-    };
-    let Ok(uri) = origin.parse::<axum::http::Uri>() else {
-        return false;
-    };
-    matches!(
-        uri.host(),
-        Some("127.0.0.1" | "localhost" | "::1" | "tauri.localhost")
-    )
-}
-
 async fn wait_for_signal() {
     #[cfg(unix)]
     {
@@ -453,14 +432,16 @@ async fn wait_for_signal() {
     }
     #[cfg(not(unix))]
     {
-        let _ = tokio::signal::ctrl_c().await;
+        if tokio::signal::ctrl_c().await.is_err() {
+            std::future::pending::<()>().await;
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use axum::http::HeaderValue;
+    use crate::auth::{bearer, origin_allowed};
+    use axum::http::{HeaderMap, HeaderValue, header};
 
     #[test]
     fn bearer_requires_the_exact_token() {

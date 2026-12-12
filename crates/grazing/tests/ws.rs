@@ -248,10 +248,7 @@ fn ws_show_reports_workspace_details() {
     assert_eq!(json["branch"], "uo-work-tree");
     assert_eq!(
         json["source"].as_str().unwrap(),
-        fs::canonicalize(&fixture.parent)
-            .unwrap()
-            .to_string_lossy()
-            .as_ref()
+        canonical(&fixture.parent).to_string_lossy().as_ref()
     );
     assert_eq!(json["agents"], false);
     let projects = json["projects"].as_array().unwrap();

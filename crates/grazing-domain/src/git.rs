@@ -7,9 +7,10 @@ pub fn is_repo(path: &Path) -> bool {
 }
 
 fn run(dir: &Path, args: &[&str]) -> Result<Output> {
+    let dir = crate::util::simplify_path(dir);
     Command::new("git")
         .arg("-C")
-        .arg(dir)
+        .arg(&dir)
         .args(args)
         .output()
         .with_context(|| format!("failed to run git in {}", dir.display()))
@@ -20,9 +21,10 @@ fn run_checked(dir: &Path, args: &[&str]) -> Result<String> {
 }
 
 fn run_read(dir: &Path, args: &[&str]) -> Result<Output> {
+    let dir = crate::util::simplify_path(dir);
     Command::new("git")
         .arg("-C")
-        .arg(dir)
+        .arg(&dir)
         .args(args)
         .env("GIT_OPTIONAL_LOCKS", "0")
         .env("GIT_PAGER", "cat")
@@ -95,7 +97,8 @@ pub fn worktree_info(path: &Path) -> Result<WorktreeInfo> {
         } else {
             Some(branch)
         },
-        common_dir: std::fs::canonicalize(&common_dir).unwrap_or(common_dir),
+        common_dir: crate::util::canonical(&common_dir)
+            .unwrap_or_else(|_| crate::util::simplify_path(&common_dir)),
     })
 }
 
@@ -136,11 +139,13 @@ pub fn branches(path: &Path) -> Result<Vec<String>> {
 }
 
 pub fn create_worktree(project: &Path, dest: &Path, branch: &str, base: &str) -> Result<()> {
+    let project = crate::util::simplify_path(project);
+    let dest = crate::util::simplify_path(dest);
     let output = Command::new("git")
         .arg("-C")
-        .arg(project)
+        .arg(&project)
         .args(["worktree", "add", "-b", branch])
-        .arg(dest)
+        .arg(&dest)
         .arg(base)
         .output()
         .with_context(|| format!("failed to run git worktree add for {}", project.display()))?;
@@ -163,11 +168,13 @@ pub fn create_worktree(project: &Path, dest: &Path, branch: &str, base: &str) ->
 }
 
 pub fn remove_worktree(project: &Path, dest: &Path) -> Result<()> {
+    let project = crate::util::simplify_path(project);
+    let dest = crate::util::simplify_path(dest);
     let output = Command::new("git")
         .arg("-C")
-        .arg(project)
+        .arg(&project)
         .args(["worktree", "remove", "--force"])
-        .arg(dest)
+        .arg(&dest)
         .output()
         .with_context(|| {
             format!(
@@ -307,9 +314,10 @@ pub fn upstream(path: &Path) -> Option<String> {
 }
 
 pub fn fetch(path: &Path, remote: &str) -> Result<()> {
+    let path = crate::util::simplify_path(path);
     let output = Command::new("git")
         .arg("-C")
-        .arg(path)
+        .arg(&path)
         .args(["fetch", "--quiet", remote])
         .env("GIT_TERMINAL_PROMPT", "0")
         .output()
@@ -357,9 +365,10 @@ pub fn diff_stat(path: &Path, extra: &[&str], color: bool) -> Result<String> {
 }
 
 fn run_diff(dir: &Path, args: &[&str]) -> Result<Output> {
+    let dir = crate::util::simplify_path(dir);
     Command::new("git")
         .arg("-C")
-        .arg(dir)
+        .arg(&dir)
         .args(["-c", "core.quotePath=false", "diff", "--no-ext-diff"])
         .args(args)
         .env("GIT_OPTIONAL_LOCKS", "0")

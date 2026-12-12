@@ -275,7 +275,7 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
             kind: 'input',
             title: 'run command',
             label: 'command',
-            hint: 'runs through sh -c in every project',
+            hint: 'runs through sh -c or cmd /C in every project',
             value: state.lastCommand
           }
         ]
@@ -291,7 +291,7 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
             kind: 'input',
             title: `run in ${command.project}`,
             label: 'command',
-            hint: 'runs through sh -c in this project only',
+            hint: 'runs through sh -c or cmd /C in this project only',
             value: state.lastCommand,
             project: command.project
           }

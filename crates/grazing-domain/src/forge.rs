@@ -273,8 +273,9 @@ fn command() -> String {
 
 fn run(dir: &Path, args: &[String]) -> Result<Output> {
     let binary = command();
+    let dir = crate::util::simplify_path(dir);
     match Command::new(&binary)
-        .current_dir(dir)
+        .current_dir(&dir)
         .args(args)
         .env("GH_PROMPT_DISABLED", "1")
         .env("GH_NO_UPDATE_NOTIFIER", "1")

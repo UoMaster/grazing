@@ -241,8 +241,8 @@ fn create_rejects_empty_repositories_and_invalid_names() {
     let output = Command::new("git")
         .args(["init", "-q", "-b", "main"])
         .arg(&empty)
-        .env("GIT_CONFIG_GLOBAL", "/dev/null")
-        .env("GIT_CONFIG_SYSTEM", "/dev/null")
+        .env("GIT_CONFIG_GLOBAL", git_config_path())
+        .env("GIT_CONFIG_SYSTEM", git_config_path())
         .output()
         .unwrap();
     assert!(output.status.success());
@@ -394,10 +394,7 @@ fn create_writes_workspace_registry() {
     assert_eq!(record["id"].as_str().unwrap().len(), 12);
     assert_eq!(
         record["source"].as_str().unwrap(),
-        fs::canonicalize(&fixture.parent)
-            .unwrap()
-            .to_string_lossy()
-            .as_ref()
+        canonical(&fixture.parent).to_string_lossy().as_ref()
     );
     assert_eq!(
         record["path"].as_str().unwrap(),
@@ -410,7 +407,7 @@ fn create_writes_workspace_registry() {
     assert_eq!(projects[0]["base"], "dev");
     assert_eq!(
         projects[0]["path"].as_str().unwrap(),
-        fs::canonicalize(&a).unwrap().to_string_lossy().as_ref()
+        canonical(&a).to_string_lossy().as_ref()
     );
     assert_eq!(
         projects[0]["worktree"].as_str().unwrap(),

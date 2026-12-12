@@ -25,6 +25,8 @@ jobs:
             target: x86_64-unknown-linux-gnu
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -35,12 +37,17 @@ jobs:
           key: ${{ matrix.target }}
       - name: Build
         run: cargo build --locked --release --target ${{ matrix.target }}
-      - name: Package
-        run: tar -czf "grazing-${{ matrix.target }}.tar.gz" -C "target/${{ matrix.target }}/release" grazing -C "$GITHUB_WORKSPACE" LICENSE
+      - name: Package (Unix)
+        if: runner.os != 'Windows'
+        run: tar -czf "grazing-${{ matrix.target }}.tar.gz" -C "target/${{ matrix.target }}/release" grazing -C "$GITHUB_WORKSPACE" LICENSE NOTICE
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path "target/${{ matrix.target }}/release/grazing.exe", "LICENSE", "NOTICE" -DestinationPath "grazing-${{ matrix.target }}.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: grazing-${{ matrix.target }}
-          path: grazing-${{ matrix.target }}.tar.gz
+          path: grazing-${{ matrix.target }}.*
           if-no-files-found: error
 
   release:
@@ -56,9 +63,9 @@ jobs:
           merge-multiple: true
       - name: Checksums
         run: |
-          cp install.sh dist/install.sh
+          cp install.sh install.ps1 install.cmd dist/
           cd dist
-          sha256sum *.tar.gz > SHA256SUMS
+          sha256sum *.tar.gz *.zip > SHA256SUMS
       - name: Release notes
         id: notes
         run: |

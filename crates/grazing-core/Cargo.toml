@@ -1,6 +1,6 @@
 [package]
 name = "grazing-core"
-version = "0.6.0"
+version = "0.7.0"
 edition = "2024"
 description = "Job execution and events for grazing"
 license = "MIT"
@@ -15,6 +15,15 @@ tokio = { version = "1", features = ["io-util", "macros", "process", "sync", "ti
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2.191"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+] }
 
 [dev-dependencies]
 tempfile = "3.27.0"

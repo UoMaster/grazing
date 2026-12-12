@@ -1,7 +1,7 @@
 import { type CSSProperties } from 'react';
 import { useInView } from '../hooks/useInView';
 import { useI18n } from '../i18n';
-import { INSTALL_COMMAND } from '../lib/install';
+import { INSTALL_COMMAND, INSTALL_COMMAND_WINDOWS } from '../lib/install';
 import { ArrowUpRight } from './Icons';
 import { InstallBar } from './InstallBar';
 
@@ -39,6 +39,10 @@ export function Quickstart() {
           <span>
             {copy.installWith}{' '}
             <code>{INSTALL_COMMAND}</code>
+          </span>
+          <span>
+            {copy.installWithWindows}{' '}
+            <code>{INSTALL_COMMAND_WINDOWS}</code>
           </span>
           <a href="https://github.com/UoMaster/grazing#readme" target="_blank" rel="noreferrer">
             {copy.readme} <ArrowUpRight />

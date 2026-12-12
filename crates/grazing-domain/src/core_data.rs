@@ -192,6 +192,11 @@ pub fn expand(path: &Path) -> PathBuf {
         if let Some(rest) = text.strip_prefix("~/") {
             return home.join(rest);
         }
+        if cfg!(windows)
+            && let Some(rest) = text.strip_prefix("~\\")
+        {
+            return home.join(rest);
+        }
     }
     path.to_path_buf()
 }

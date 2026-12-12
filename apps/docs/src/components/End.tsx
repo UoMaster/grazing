@@ -1,6 +1,6 @@
 import { useInView } from '../hooks/useInView';
 import { useI18n } from '../i18n';
-import { INSTALL_COMMAND } from '../lib/install';
+import { INSTALL_OPTIONS } from '../lib/install';
 import { ArrowRight, GitHubIcon } from './Icons';
 import { InstallBar } from './InstallBar';
 
@@ -37,7 +37,7 @@ export function End() {
           </h2>
           <p className="reveal">{copy.body}</p>
           <div className="reveal">
-            <InstallBar command={INSTALL_COMMAND} />
+            <InstallBar options={INSTALL_OPTIONS} />
           </div>
           <div className="end-actions reveal">
             <a className="btn btn-accent cut" href="https://github.com/UoMaster/grazing" target="_blank" rel="noreferrer">
