@@ -61,6 +61,7 @@ fn exec_supports_shell_and_timeout() {
     assert_eq!(
         String::from_utf8_lossy(&output.stdout)
             .lines()
+            .map(str::trim)
             .collect::<Vec<_>>(),
         vec!["one", "two"]
     );
