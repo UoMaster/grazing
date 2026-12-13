@@ -14,6 +14,7 @@ pub enum HitAction {
     Project(String),
     Tab(View),
     Footer(Command),
+    WorkspaceSwitcher,
     SidebarFilter,
     Scroll(ScrollArea),
     PaletteItem(usize),

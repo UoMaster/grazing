@@ -975,6 +975,7 @@ dependencies = [
  "grazing-schema",
  "ratatui",
  "tempfile",
+ "unicode-width",
 ]
 
 [[package]]

@@ -15,10 +15,10 @@ pub(super) fn render(
 struct Row {
     name: String,
     branch: String,
-    base: String,
+    off_branch: bool,
     changes: usize,
     present: bool,
-    ahead: Option<usize>,
+    changes_ahead: Option<usize>,
     behind: Option<usize>,
     unpushed: Option<usize>,
     conflicts: usize,
@@ -26,13 +26,30 @@ struct Row {
     last: String,
 }
 
+struct Plan {
+    name: u16,
+    conflict: u16,
+    last: u16,
+}
+
+const CHANGES_WIDTH: u16 = 7;
+const AHEAD_WIDTH: u16 = 5;
+const SYNC_WIDTH: u16 = 4;
+const PULL_WIDTH: u16 = 4;
+const PUSH_WIDTH: u16 = 4;
+const CONFLICT_WIDTH: u16 = 8;
+
 fn rows(app: &App) -> Vec<Row> {
     let Some(details) = app.selected_details() else {
         return Vec::new();
     };
     let snapshot = app.selected_snapshot();
     if let Some(snapshot) = snapshot {
-        return snapshot.projects.iter().map(row_from_status).collect();
+        return snapshot
+            .projects
+            .iter()
+            .map(|project| row_from_status(project, &details.branch))
+            .collect();
     }
     details
         .projects
@@ -40,10 +57,10 @@ fn rows(app: &App) -> Vec<Row> {
         .map(|project| Row {
             name: project.name.clone(),
             branch: project.branch_label(),
-            base: project.base_label(),
+            off_branch: false,
             changes: project.changes,
             present: project.present,
-            ahead: None,
+            changes_ahead: None,
             behind: None,
             unpushed: None,
             conflicts: 0,
@@ -53,7 +70,7 @@ fn rows(app: &App) -> Vec<Row> {
         .collect()
 }
 
-fn row_from_status(project: &ProjectStatus) -> Row {
+fn row_from_status(project: &ProjectStatus, workspace_branch: &str) -> Row {
     let last = project
         .last_commit
         .as_ref()
@@ -67,21 +84,60 @@ fn row_from_status(project: &ProjectStatus) -> Row {
         })
         .unwrap_or_else(|| "-".to_string());
     let error = project.error.clone().or_else(|| project.base_error.clone());
+    let branch = project.branch.clone().unwrap_or_else(|| {
+        if project.present {
+            "detached".to_string()
+        } else {
+            "-".to_string()
+        }
+    });
+    let off_branch = project.present && project.branch.as_deref() != Some(workspace_branch);
     Row {
         name: project.name.clone(),
-        branch: project
-            .branch
-            .clone()
-            .unwrap_or_else(|| if project.present { "detached" } else { "-" }.to_string()),
-        base: project.base.clone().unwrap_or_else(|| "-".to_string()),
+        branch,
+        off_branch,
         changes: project.dirty,
         present: project.present,
-        ahead: project.ahead,
+        changes_ahead: project.ahead,
         behind: project.behind,
         unpushed: project.unpushed,
         conflicts: project.conflicts,
         error,
         last,
+    }
+}
+
+fn plan(usable: u16, max_name: u16) -> Plan {
+    let mut name = max_name.clamp(8, 22);
+    let fixed =
+        2 + 1 + CHANGES_WIDTH + 1 + AHEAD_WIDTH + 1 + SYNC_WIDTH + 1 + PULL_WIDTH + 1 + PUSH_WIDTH;
+    let mut used = fixed + name;
+    if usable < used {
+        name = usable.saturating_sub(fixed).max(5);
+        used = fixed + name;
+    }
+    let conflict = if usable >= used + 1 + CONFLICT_WIDTH {
+        used += 1 + CONFLICT_WIDTH;
+        CONFLICT_WIDTH
+    } else {
+        0
+    };
+    let last = if usable >= used + 1 + 7 {
+        usable - used - 1
+    } else {
+        0
+    };
+    Plan {
+        name,
+        conflict,
+        last,
+    }
+}
+
+fn count(value: Option<usize>) -> String {
+    match value.filter(|value| *value > 0) {
+        Some(value) => value.to_string(),
+        None => "-".to_string(),
     }
 }
 
@@ -104,132 +160,48 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
     }
     let inner_x = area.x + 2;
     let width = area.width.saturating_sub(4);
-    let show_base = width >= 64;
-    let show_extra = width >= 88;
-    let show_last = width >= 58;
-    let name_width = rows
+    let max_name = rows
         .iter()
         .map(|row| console::measure_text_width(&row.name))
         .max()
-        .unwrap_or(6)
-        .clamp(8, 22) as u16;
-    let branch_width = rows
-        .iter()
-        .map(|row| console::measure_text_width(&row.branch))
-        .max()
-        .unwrap_or(6)
-        .clamp(9, if width >= 120 { 28 } else { 13 }) as u16;
-    let base_width = if show_base {
-        rows.iter()
-            .map(|row| console::measure_text_width(&row.base))
-            .max()
-            .unwrap_or(6)
-            .clamp(8, if width >= 120 { 22 } else { 12 }) as u16
-    } else {
-        0
-    };
-    let dirty_width = 7;
-    let ahead_width = if show_extra { 5 } else { 0 };
-    let behind_width = if show_extra { 6 } else { 0 };
-    let unpushed_width = if show_extra { 9 } else { 0 };
-    let conflict_width = if show_extra { 8 } else { 0 };
-    let fixed = 2
-        + name_width
-        + branch_width
-        + base_width
-        + dirty_width
-        + ahead_width
-        + behind_width
-        + unpushed_width
-        + conflict_width;
-    let last_width = if show_last && width > fixed + 10 {
-        width - fixed
-    } else {
-        0
-    };
+        .unwrap_or(6) as u16;
+    let plan = plan(width, max_name);
     let mut x = inner_x + 2;
-    widgets::put(
-        buf,
-        x,
-        area.y,
-        name_width,
-        "project",
-        Style::new().fg(theme.faint).bg(theme.bg),
-    );
-    x += name_width + 1;
-    widgets::put(
-        buf,
-        x,
-        area.y,
-        branch_width,
-        "branch",
-        Style::new().fg(theme.faint).bg(theme.bg),
-    );
-    x += branch_width + 1;
-    if show_base {
+    for (label, value_width) in [
+        ("project", plan.name),
+        ("changes", CHANGES_WIDTH),
+        ("ahead", AHEAD_WIDTH),
+        ("sync", SYNC_WIDTH),
+        ("pull", PULL_WIDTH),
+        ("push", PUSH_WIDTH),
+    ] {
         widgets::put(
             buf,
             x,
             area.y,
-            base_width,
-            "base",
+            value_width,
+            label,
             Style::new().fg(theme.faint).bg(theme.bg),
         );
-        x += base_width + 1;
+        x += value_width + 1;
     }
-    widgets::put(
-        buf,
-        x,
-        area.y,
-        dirty_width,
-        "dirty",
-        Style::new().fg(theme.faint).bg(theme.bg),
-    );
-    x += dirty_width + 1;
-    if show_extra {
+    if plan.conflict > 0 {
         widgets::put(
             buf,
             x,
             area.y,
-            ahead_width,
-            "ahead",
-            Style::new().fg(theme.faint).bg(theme.bg),
-        );
-        x += ahead_width + 1;
-        widgets::put(
-            buf,
-            x,
-            area.y,
-            behind_width,
-            "behind",
-            Style::new().fg(theme.faint).bg(theme.bg),
-        );
-        x += behind_width + 1;
-        widgets::put(
-            buf,
-            x,
-            area.y,
-            unpushed_width,
-            "unpushed",
-            Style::new().fg(theme.faint).bg(theme.bg),
-        );
-        x += unpushed_width + 1;
-        widgets::put(
-            buf,
-            x,
-            area.y,
-            conflict_width,
+            plan.conflict,
             "conflict",
             Style::new().fg(theme.faint).bg(theme.bg),
         );
-        x += conflict_width + 1;
+        x += plan.conflict + 1;
     }
-    if last_width > 0 {
+    if plan.last > 0 {
         widgets::put(
             buf,
             x,
             area.y,
-            last_width,
+            plan.last,
             "last",
             Style::new().fg(theme.faint).bg(theme.bg),
         );
@@ -274,7 +246,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             theme.red
         } else if row.changes > 0 {
             theme.yellow
-        } else if row.ahead.unwrap_or(0) > 0 || row.unpushed.unwrap_or(0) > 0 {
+        } else if row.changes_ahead.unwrap_or(0) > 0 || row.unpushed.unwrap_or(0) > 0 {
             theme.blue
         } else {
             theme.green
@@ -292,7 +264,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             buf,
             x,
             y,
-            name_width,
+            plan.name,
             &row.name,
             Style::new()
                 .fg(if is_selected { theme.text } else { theme.muted })
@@ -303,28 +275,8 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
                     Modifier::empty()
                 }),
         );
-        x += name_width + 1;
-        widgets::put(
-            buf,
-            x,
-            y,
-            branch_width,
-            &row.branch,
-            Style::new().fg(theme.dim).bg(bg),
-        );
-        x += branch_width + 1;
-        if show_base {
-            widgets::put(
-                buf,
-                x,
-                y,
-                base_width,
-                &row.base,
-                Style::new().fg(theme.dim).bg(bg),
-            );
-            x += base_width + 1;
-        }
-        let dirty = if !row.present {
+        x += plan.name + 1;
+        let (changes, changes_color) = if !row.present {
             ("missing".to_string(), theme.red)
         } else if row.error.is_some() {
             ("error".to_string(), theme.red)
@@ -337,58 +289,114 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             buf,
             x,
             y,
-            dirty_width,
-            &dirty.0,
-            Style::new().fg(dirty.1).bg(bg),
+            CHANGES_WIDTH,
+            &changes,
+            Style::new().fg(changes_color).bg(bg),
         );
-        x += dirty_width + 1;
-        if show_extra {
-            let value = count(row.ahead, theme, bg);
-            widgets::put(buf, x, y, ahead_width, &value.0, value.1);
-            x += ahead_width + 1;
-            let value = count(row.behind, theme, bg);
-            widgets::put(buf, x, y, behind_width, &value.0, value.1);
-            x += behind_width + 1;
-            let value = count(row.unpushed, theme, bg);
-            widgets::put(buf, x, y, unpushed_width, &value.0, value.1);
-            x += unpushed_width + 1;
-            if row.conflicts > 0 {
-                widgets::put(
-                    buf,
-                    x,
-                    y,
-                    conflict_width,
-                    &row.conflicts.to_string(),
-                    Style::new().fg(theme.red).bg(bg),
-                );
-            } else {
-                widgets::put(
-                    buf,
-                    x,
-                    y,
-                    conflict_width,
-                    "-",
-                    Style::new().fg(theme.faint).bg(bg),
-                );
-            }
-            x += conflict_width + 1;
+        x += CHANGES_WIDTH + 1;
+        let ahead = count(row.changes_ahead);
+        widgets::put(
+            buf,
+            x,
+            y,
+            AHEAD_WIDTH,
+            &ahead,
+            Style::new()
+                .fg(if ahead == "-" {
+                    theme.faint
+                } else {
+                    theme.blue
+                })
+                .bg(bg),
+        );
+        x += AHEAD_WIDTH + 1;
+        let sync = if row.behind.unwrap_or(0) > 0 {
+            "yes"
+        } else {
+            "-"
+        };
+        widgets::put(
+            buf,
+            x,
+            y,
+            SYNC_WIDTH,
+            sync,
+            Style::new()
+                .fg(if sync == "yes" {
+                    theme.yellow
+                } else {
+                    theme.faint
+                })
+                .bg(bg),
+        );
+        x += SYNC_WIDTH + 1;
+        let pull = count(row.behind);
+        widgets::put(
+            buf,
+            x,
+            y,
+            PULL_WIDTH,
+            &pull,
+            Style::new()
+                .fg(if pull == "-" { theme.faint } else { theme.blue })
+                .bg(bg),
+        );
+        x += PULL_WIDTH + 1;
+        let push = count(row.unpushed);
+        widgets::put(
+            buf,
+            x,
+            y,
+            PUSH_WIDTH,
+            &push,
+            Style::new()
+                .fg(if push == "-" { theme.faint } else { theme.blue })
+                .bg(bg),
+        );
+        x += PUSH_WIDTH + 1;
+        if plan.conflict > 0 {
+            let conflict = count(Some(row.conflicts));
+            widgets::put(
+                buf,
+                x,
+                y,
+                plan.conflict,
+                &conflict,
+                Style::new()
+                    .fg(if row.conflicts > 0 {
+                        theme.red
+                    } else {
+                        theme.faint
+                    })
+                    .bg(bg),
+            );
+            x += plan.conflict + 1;
         }
-        if last_width > 0 {
+        if plan.last > 0 {
             if let Some(error) = &row.error {
                 widgets::put(
                     buf,
                     x,
                     y,
-                    last_width,
+                    plan.last,
                     &format!("! {error}"),
                     Style::new().fg(theme.red).bg(bg),
+                );
+            } else if row.off_branch {
+                widgets::put(
+                    buf,
+                    x,
+                    y,
+                    plan.last,
+                    &format!("⚠ {} · {}", row.branch, row.last),
+                    Style::new().fg(theme.yellow).bg(bg),
                 );
             } else {
                 widgets::put(
                     buf,
                     x,
                     y,
-                    last_width,
+                    plan.last,
                     &row.last,
                     Style::new().fg(theme.dim).bg(bg),
                 );
@@ -398,10 +406,38 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
     }
 }
 
-fn count(value: Option<usize>, theme: &Theme, bg: ratatui::style::Color) -> (String, Style) {
-    match value {
-        Some(0) => ("-".to_string(), Style::new().fg(theme.faint).bg(bg)),
-        Some(value) => (value.to_string(), Style::new().fg(theme.blue).bg(bg)),
-        None => ("-".to_string(), Style::new().fg(theme.faint).bg(bg)),
+#[cfg(test)]
+mod tests {
+    use super::{Plan, plan};
+
+    fn widths(plan: &Plan) -> (u16, u16, u16) {
+        (plan.name, plan.conflict, plan.last)
+    }
+
+    #[test]
+    fn keeps_the_git_columns_on_narrow_terminals() {
+        let plan = plan(36, 24);
+        let (name, conflict, last) = widths(&plan);
+        assert!(name >= 5);
+        assert_eq!(conflict, 0);
+        assert_eq!(last, 0);
+    }
+
+    #[test]
+    fn grows_the_last_column_before_the_conflict_column() {
+        let plan = plan(76, 14);
+        let (name, conflict, last) = widths(&plan);
+        assert_eq!(name, 14);
+        assert_eq!(conflict, 8);
+        assert!(last >= 20);
+    }
+
+    #[test]
+    fn keeps_all_columns_on_a_wide_terminal() {
+        let plan = plan(120, 20);
+        let (name, conflict, last) = widths(&plan);
+        assert_eq!(name, 20);
+        assert_eq!(conflict, 8);
+        assert!(last > 40);
     }
 }

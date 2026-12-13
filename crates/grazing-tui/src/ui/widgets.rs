@@ -3,6 +3,7 @@ use crate::theme::Theme;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
+use unicode_width::UnicodeWidthChar;
 
 pub fn fill(buf: &mut Buffer, area: Rect, style: Style) {
     if area.width == 0 || area.height == 0 {
@@ -22,6 +23,31 @@ pub fn put(buf: &mut Buffer, x: u16, y: u16, max: u16, text: &str, style: Style)
     }
     let text = fit(text, max as usize);
     buf.set_stringn(x, y, &text, max as usize, style);
+}
+
+pub fn slice(text: &str, offset: usize, width: usize) -> String {
+    if width == 0 {
+        return String::new();
+    }
+    let mut column = 0usize;
+    let mut out = String::new();
+    for ch in text.chars() {
+        let char_width = ch.width().unwrap_or(0);
+        if column + char_width <= offset {
+            column += char_width;
+            continue;
+        }
+        if column < offset {
+            column += char_width;
+            continue;
+        }
+        if column - offset + char_width > width {
+            break;
+        }
+        out.push(ch);
+        column += char_width;
+    }
+    out
 }
 
 pub fn put_right(buf: &mut Buffer, area: Rect, y: u16, text: &str, style: Style) {

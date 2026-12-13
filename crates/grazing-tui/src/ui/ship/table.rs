@@ -97,7 +97,7 @@ pub(super) fn render_table(
     let pr_width = 7;
     let check_width = 9;
     let merge_width = if width >= 64 { 12 } else { 0 };
-    let ready_width = 5;
+    let ready_width = if width >= 50 { 5 } else { 0 };
     let fixed = 2 + name_width + pr_width + check_width + merge_width + ready_width;
     let error_width = if width > fixed + 12 { width - fixed } else { 0 };
     let mut x = inner_x + 2;
@@ -127,15 +127,17 @@ pub(super) fn render_table(
         );
         x += merge_width + 1;
     }
-    widgets::put(
-        buf,
-        x,
-        area.y,
-        ready_width,
-        "ready",
-        Style::new().fg(theme.faint).bg(theme.bg),
-    );
-    x += ready_width + 1;
+    if ready_width > 0 {
+        widgets::put(
+            buf,
+            x,
+            area.y,
+            ready_width,
+            "ready",
+            Style::new().fg(theme.faint).bg(theme.bg),
+        );
+        x += ready_width + 1;
+    }
     if error_width > 0 {
         widgets::put(
             buf,
@@ -239,17 +241,19 @@ pub(super) fn render_table(
             );
             x += merge_width + 1;
         }
-        widgets::put(
-            buf,
-            x,
-            y,
-            ready_width,
-            if row.ready { "yes" } else { "no" },
-            Style::new()
-                .fg(if row.ready { theme.green } else { theme.yellow })
-                .bg(bg),
-        );
-        x += ready_width + 1;
+        if ready_width > 0 {
+            widgets::put(
+                buf,
+                x,
+                y,
+                ready_width,
+                if row.ready { "yes" } else { "no" },
+                Style::new()
+                    .fg(if row.ready { theme.green } else { theme.yellow })
+                    .bg(bg),
+            );
+            x += ready_width + 1;
+        }
         if error_width > 0 {
             let detail = row.error.as_deref().unwrap_or("");
             widgets::put(

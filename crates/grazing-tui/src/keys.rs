@@ -81,6 +81,9 @@ fn main_key(app: &mut App, key: KeyEvent) {
             }
         }
         KeyCode::Char('/') => app.start_filter(),
+        KeyCode::Char('z') => app.toggle_sidebar(),
+        KeyCode::Char('[') => cycle_workspace(app, -1),
+        KeyCode::Char(']') => cycle_workspace(app, 1),
         KeyCode::Char('j') | KeyCode::Down => selection_move(app, 1),
         KeyCode::Char('k') | KeyCode::Up => selection_move(app, -1),
         KeyCode::Char('g') => jump(app, true),
@@ -88,15 +91,35 @@ fn main_key(app: &mut App, key: KeyEvent) {
         KeyCode::PageDown => selection_move(app, 10),
         KeyCode::PageUp => selection_move(app, -10),
         KeyCode::Left => {
-            if app.focus == Focus::Main {
+            if app.focus == Focus::Main && app.sidebar_visible {
                 app.focus = Focus::Sidebar;
                 app.dirty = true;
-            } else if let Some(group) = app.selected_group() {
+            } else if app.focus == Focus::Sidebar
+                && let Some(group) = app.selected_group()
+            {
                 app.toggle_group(&group);
             }
         }
         KeyCode::Right if app.focus == Focus::Sidebar => {
             app.focus = Focus::Main;
+            app.dirty = true;
+        }
+        KeyCode::Char('h')
+            if app.view == View::Changes && app.focus == Focus::Main && app.changes.patch_focus =>
+        {
+            app.scroll_patch_x(-8);
+            app.dirty = true;
+        }
+        KeyCode::Char('l')
+            if app.view == View::Changes && app.focus == Focus::Main && app.changes.patch_focus =>
+        {
+            app.scroll_patch_x(8);
+            app.dirty = true;
+        }
+        KeyCode::Char('0')
+            if app.view == View::Changes && app.focus == Focus::Main && app.changes.patch_focus =>
+        {
+            app.changes.patch_x = 0;
             app.dirty = true;
         }
         KeyCode::Char('h') if app.focus == Focus::Sidebar => {
@@ -148,6 +171,13 @@ fn selection_move(app: &mut App, delta: isize) {
     app.dirty = true;
 }
 
+fn cycle_workspace(app: &mut App, delta: isize) {
+    let focus = app.focus;
+    app.move_workspace(delta);
+    app.focus = focus;
+    app.dirty = true;
+}
+
 fn jump(app: &mut App, first: bool) {
     if app.focus == Focus::Sidebar {
         let ids = app.visible_workspaces();
@@ -191,7 +221,7 @@ fn back(app: &mut App) {
         app.dirty = true;
         return;
     }
-    if app.focus == Focus::Main {
+    if app.focus == Focus::Main && app.sidebar_visible {
         app.focus = Focus::Sidebar;
         app.dirty = true;
     }
@@ -264,6 +294,7 @@ fn dispatch_hit(app: &mut App, action: HitAction) {
         }
         HitAction::Tab(view) => app.switch_view(view),
         HitAction::Footer(command) => app.execute(command),
+        HitAction::WorkspaceSwitcher => app.open_palette(),
         HitAction::SidebarFilter => app.start_filter(),
         HitAction::PaletteItem(index) => {
             if let Some(Overlay::Palette(palette)) = app.overlays.last_mut() {

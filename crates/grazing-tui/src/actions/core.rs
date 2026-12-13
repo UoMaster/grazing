@@ -149,28 +149,17 @@ impl App {
         };
         let summary = &snapshot.summary;
         let mut parts = Vec::new();
-        if summary.dirty > 0 {
-            parts.push(format!("{} dirty", summary.dirty));
-        }
         if summary.conflicts > 0 {
             parts.push(format!("{} conflict", summary.conflicts));
+        } else if summary.behind > 0 {
+            parts.push("sync".to_string());
         }
-        if summary.ahead > 0 {
-            parts.push(format!("↑{}", summary.ahead));
-        }
-        if summary.behind > 0 {
-            parts.push(format!("↓{}", summary.behind));
-        }
-        if summary.unpushed > 0 {
-            parts.push(format!("{} unpushed", summary.unpushed));
+        if summary.dirty > 0 {
+            parts.push(format!("{} changes", summary.dirty));
         }
         if summary.missing > 0 {
             parts.push(format!("{} missing", summary.missing));
         }
-        if parts.is_empty() {
-            parts.join("")
-        } else {
-            parts.join(" · ")
-        }
+        parts.join(" · ")
     }
 }

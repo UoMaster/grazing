@@ -108,34 +108,34 @@ pub struct ColorSet {
 
 pub fn workspace_badge(details: &WorkspaceDetails, snapshot: Option<&Snapshot>) -> String {
     let Some(snapshot) = snapshot else {
+        if details.projects.iter().any(|project| !project.present) {
+            return "missing".to_string();
+        }
         let changes = details
             .projects
             .iter()
             .map(|project| project.changes)
             .sum::<usize>();
-        if details.projects.iter().any(|project| !project.present) {
-            return "missing".to_string();
-        }
         return if changes > 0 {
-            format!("{changes}Δ")
+            format!("{changes} changes")
         } else {
             String::new()
         };
     };
-    let mut parts = Vec::new();
     if snapshot.summary.conflicts > 0 {
-        parts.push(format!("⚑{}", snapshot.summary.conflicts));
-    } else if snapshot.summary.dirty > 0 {
-        parts.push(format!("{}Δ", snapshot.summary.dirty));
+        return format!("{} conflict", snapshot.summary.conflicts);
     }
-    if snapshot.summary.ahead > 0 {
-        parts.push(format!("↑{}", snapshot.summary.ahead));
+    if snapshot.summary.dirty > 0 {
+        return format!("{} changes", snapshot.summary.dirty);
+    }
+    if snapshot.summary.missing > 0 {
+        return "missing".to_string();
+    }
+    if snapshot.summary.unpushed > 0 {
+        return format!("push {}", snapshot.summary.unpushed);
     }
     if snapshot.summary.behind > 0 {
-        parts.push(format!("↓{}", snapshot.summary.behind));
+        return "sync".to_string();
     }
-    if parts.is_empty() && details.projects.iter().any(|project| !project.present) {
-        parts.push("missing".to_string());
-    }
-    parts.join(" ")
+    String::new()
 }

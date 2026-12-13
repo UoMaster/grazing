@@ -88,17 +88,23 @@ grazing
 ```
 
 The left sidebar lists every workspace, grouped by the directory that contains the source projects.
-Each row shows the workspace health dot, its dirty count, ahead/behind markers, and the workspace
-intent or project names. The top status bar shows the memory used by every running `grazing`
-process, the disk space used by all workspaces, CPU load, workspace and project counts, and the
-system memory still available. It refreshes in the background without blocking the dashboard. The
-main area has four views:
+Each row shows the workspace health dot, its change count, a sync or push hint, conflicts, and the
+workspace intent or project names. The sidebar collapses to one line per workspace when the list is
+taller than the screen, hides itself below 90 columns, and can be toggled with `z`; when it is
+hidden, `[` / `]` or the `▥` switcher in the tab bar move between workspaces. The bottom of the
+sidebar shows the memory used by every running `grazing` process on the left and the disk space
+used by all workspaces on the right. A slim logo bar with the `grazing` wordmark separates the
+content from the terminal edge. The status data refreshes in the background without blocking the
+dashboard. The main area has four views:
 
-- `overview` — workspace metadata and a project table with branch, base, changes, ahead/behind,
-  unpushed commits, conflicts, and the latest commit. The selected project's path and status are
-  shown at the bottom.
+- `overview` — workspace metadata and a project table with changes, ahead, sync, pull, push,
+  conflict counts, and the latest commit. The selected project's path, branch, base, and status stay
+  pinned at the bottom. Columns adapt to the terminal width: project, changes, ahead, sync, pull,
+  and push are always visible; the conflict column and latest commit appear as space allows, and
+  the latest commit grows with the screen.
 - `changes` — a file list for the workspace, grouped by project, with a patch preview. Switch
-  between working tree, staged, and base diff modes.
+  between working tree, staged, and base diff modes. `Enter` expands the patch to the full width,
+  `h` / `l` pan long lines, and `Esc` returns to the split view.
 - `activity` — a live log of `create`, `add`, `remove`, `sync`, and `exec` runs, with streamed
   output and the exit status of each job.
 - `ship` — pull request checks and merge readiness for every project, with the PR number, check
@@ -117,6 +123,8 @@ waits for the workspace checks, and land merges the ready pull requests after co
 | --- | --- |
 | `j` / `k`, `↑` / `↓` | Move the selection |
 | `h` / `l`, `←` / `→` | Focus the sidebar / main view; collapse or expand a group |
+| `[` / `]` | Previous / next workspace |
+| `z` | Show or hide the sidebar |
 | `g` / `G` | First / last item |
 | `Tab` / `Shift+Tab` | Next / previous view |
 | `1` / `2` / `3` / `4` | Overview / changes / activity / ship |
@@ -133,15 +141,21 @@ waits for the workspace checks, and land merges the ready pull requests after co
 | `d` / `D` | Changes for all projects / for the selected project |
 | `w` / `S` / `b` | Changes view: working tree / staged / base |
 | `A` | Changes view: toggle all projects and the selected project |
+| `h` / `l` / `0` | Changes view, focused patch: pan left or right, reset the pan |
 | `e` | Activity view: stop the running job |
 | `r` | Refresh the workspace list, status, and ship checks |
 | `y` / `o` | Copy / open the selected path |
-| `/` | Filter workspaces |
+| `/` | Filter workspaces (opens the switcher when the sidebar is hidden) |
 | `Ctrl+P` or `:` | Command palette and workspace/project switcher |
 | `?` | Keyboard help |
 | `q` or `Ctrl+C` | Quit |
 
 Inside the changes view, `S` selects the staged diff instead of shipping.
+
+The git columns are explicit: `ahead` counts the commits on top of the base branch, `sync yes`
+means the base branch has commits to bring in (`s` syncs them), `pull` counts the commits you are
+behind the base branch, `push` counts commits that are not pushed to the remote yet, and `conflict`
+counts files with merge conflicts. The project detail line repeats them in words.
 
 The dashboard is mouse-friendly: click workspaces and tabs, click project rows, right-click a
 workspace or project for its context menu, and scroll lists and patches with the wheel. Jobs keep

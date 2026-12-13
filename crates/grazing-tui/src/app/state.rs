@@ -143,6 +143,8 @@ pub struct Changes {
     pub patch_due: Option<(PatchKey, Instant)>,
     pub patch_request: u64,
     pub patch_scroll: usize,
+    pub patch_x: usize,
+    pub patch_width: usize,
     pub cache: HashMap<PatchKey, String>,
     pub error: Option<String>,
 }
@@ -165,6 +167,8 @@ impl Changes {
             patch_due: None,
             patch_request: 0,
             patch_scroll: 0,
+            patch_x: 0,
+            patch_width: 0,
             cache: HashMap::new(),
             error: None,
         }
@@ -199,6 +203,7 @@ impl Changes {
         self.selected = (current + delta).clamp(0, len as isize - 1) as usize;
         self.scroll = 0;
         self.patch_scroll = 0;
+        self.patch_x = 0;
         self.prepare_patch();
     }
 
@@ -213,6 +218,7 @@ impl Changes {
 
     pub fn prepare_patch(&mut self) {
         self.patch_scroll = 0;
+        self.patch_x = 0;
         let Some(file) = self.current_file().cloned() else {
             self.patch_key = None;
             self.patch_text = None;
@@ -229,11 +235,13 @@ impl Changes {
         self.patch_key = Some(key.clone());
         self.patch_error = None;
         if let Some(text) = self.cache.get(&key) {
+            self.patch_width = patch_width(text);
             self.patch_text = Some(text.clone());
             self.patch_loading = false;
             self.patch_due = None;
         } else {
             self.patch_text = None;
+            self.patch_width = 0;
             self.patch_loading = true;
             self.patch_due = Some((key, Instant::now() + Duration::from_millis(90)));
         }
@@ -251,6 +259,8 @@ impl Changes {
         self.patch_loading = false;
         self.patch_due = None;
         self.patch_scroll = 0;
+        self.patch_x = 0;
+        self.patch_width = 0;
         self.cache.clear();
         self.error = None;
     }
@@ -261,6 +271,23 @@ impl Changes {
         let deletions = files.iter().map(|file| file.deletions).sum();
         (files.len(), additions, deletions)
     }
+
+    pub fn note_patch(&mut self, text: &str) {
+        self.patch_width = patch_width(text);
+    }
+}
+
+pub fn patch_width(text: &str) -> usize {
+    text.lines()
+        .map(|line| {
+            if line.contains('\t') {
+                console::measure_text_width(&line.replace('\t', "    "))
+            } else {
+                console::measure_text_width(line)
+            }
+        })
+        .max()
+        .unwrap_or(0)
 }
 
 #[cfg(test)]

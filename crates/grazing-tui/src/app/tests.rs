@@ -114,7 +114,30 @@ fn ship_view_is_in_the_tab_cycle() {
 }
 
 #[test]
-fn renders_a_runtime_status_bar_above_the_tabs() {
+fn renders_a_centered_logo_bar_above_the_tabs() {
+    let mut app = app_with(Some("parent"));
+    let backend = TestBackend::new(100, 30);
+    let mut terminal = Terminal::new(backend).unwrap();
+    terminal
+        .draw(|frame| {
+            crate::ui::render(&mut app, frame);
+        })
+        .unwrap();
+    let buffer = terminal.backend().buffer();
+    let row = |y: u16| {
+        (0..100)
+            .map(|x| buffer[(x, y)].symbol())
+            .collect::<String>()
+    };
+    let logo = row(0);
+    assert_eq!(logo.trim(), "grazing");
+    assert_eq!(logo.find("grazing"), Some(46));
+    let tabs = row(1);
+    assert!(tabs.contains("overview"), "{tabs}");
+}
+
+#[test]
+fn puts_memory_and_disk_in_the_sidebar_foot() {
     let mut app = app_with(Some("parent"));
     app.stats_ready = true;
     app.disk_ready = true;
@@ -128,13 +151,117 @@ fn renders_a_runtime_status_bar_above_the_tabs() {
         })
         .unwrap();
     let buffer = terminal.backend().buffer();
-    let status = (0..100)
-        .map(|x| buffer[(x, 0)].symbol())
+    let foot = (0..22)
+        .map(|x| buffer[(x, 29)].symbol())
         .collect::<String>();
-    let tabs = (0..100)
-        .map(|x| buffer[(x, 1)].symbol())
-        .collect::<String>();
-    assert!(status.contains("mem 42 MB rss"), "{status}");
-    assert!(status.contains("disk 3 GB"), "{status}");
-    assert!(tabs.contains("overview"), "{tabs}");
+    assert!(foot.contains("mem 42 MB"), "{foot}");
+    assert!(foot.contains("disk 3 GB"), "{foot}");
+}
+
+#[test]
+fn hides_and_shows_the_sidebar_by_width() {
+    let mut app = app_with(Some("parent"));
+    assert_eq!(app.sidebar_width(80), 0);
+    assert!(app.sidebar_width(100) > 0);
+    app.sidebar_override = Some(true);
+    assert!(app.sidebar_width(80) > 0);
+    app.sidebar_override = Some(false);
+    assert_eq!(app.sidebar_width(120), 0);
+}
+
+fn app_with_snapshot() -> App {
+    use crate::data::Snapshot;
+    use grazing_schema::{ProjectDetails, ProjectStatus, StatusSummary};
+    let mut app = app_with(None);
+    let project = ProjectDetails {
+        name: "grazing-core".to_string(),
+        source: "/tmp/parent".to_string(),
+        worktree: "/tmp/parent/grazing-core".to_string(),
+        base: Some("main".to_string()),
+        branch: Some("demo".to_string()),
+        changes: 4,
+        present: true,
+        pull_request: None,
+    };
+    app.workspaces[0].projects.push(project.clone());
+    app.project = Some(project.name.clone());
+    let snapshot = Snapshot {
+        details: app.workspaces[0].clone(),
+        projects: vec![ProjectStatus {
+            name: project.name.clone(),
+            source: project.source.clone(),
+            worktree: project.worktree.clone(),
+            branch: project.branch.clone(),
+            base: project.base.clone(),
+            present: true,
+            dirty: 4,
+            staged: 2,
+            unstaged: 2,
+            untracked: 0,
+            conflicts: 1,
+            ahead: Some(3),
+            behind: Some(1),
+            unpushed: Some(2),
+            last_commit: None,
+            error: None,
+            base_error: None,
+        }],
+        summary: StatusSummary {
+            projects: 1,
+            missing: 0,
+            dirty: 4,
+            conflicts: 1,
+            ahead: 3,
+            behind: 1,
+            unpushed: 2,
+        },
+        loaded_at: std::time::Instant::now(),
+    };
+    app.snapshots.insert("abc".to_string(), snapshot);
+    app
+}
+
+#[test]
+fn keeps_sync_and_changes_visible_on_a_narrow_terminal() {
+    let mut app = app_with_snapshot();
+    for (width, height) in [(60, 20), (80, 24), (120, 40)] {
+        let backend = TestBackend::new(width, height);
+        let mut terminal = Terminal::new(backend).unwrap();
+        terminal
+            .draw(|frame| {
+                crate::ui::render(&mut app, frame);
+            })
+            .unwrap();
+        let buffer = terminal.backend().buffer();
+        let text = (0..height)
+            .map(|y| {
+                (0..width)
+                    .map(|x| buffer[(x, y)].symbol())
+                    .collect::<String>()
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(text.contains("changes"), "{width}x{height}\n{text}");
+        assert!(text.contains("sync"), "{width}x{height}\n{text}");
+        assert!(text.contains("pull"), "{width}x{height}\n{text}");
+        assert!(text.contains("push"), "{width}x{height}\n{text}");
+        assert!(text.contains("grazing-core"), "{width}x{height}\n{text}");
+    }
+}
+
+#[test]
+fn renders_every_view_on_the_smallest_terminal() {
+    let mut app = app_with_snapshot();
+    for view in [View::Overview, View::Changes, View::Activity, View::Ship] {
+        app.view = view;
+        for (width, height) in [(40, 10), (44, 12), (64, 16)] {
+            let backend = TestBackend::new(width, height);
+            let mut terminal = Terminal::new(backend).unwrap();
+            terminal
+                .draw(|frame| {
+                    crate::ui::render(&mut app, frame);
+                })
+                .unwrap();
+        }
+    }
 }

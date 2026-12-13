@@ -18,7 +18,13 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         return;
     }
     let theme = THEME;
-    let header_height = if area.height >= 14 { 4 } else { 2 };
+    let header_height = if area.height >= 26 {
+        4
+    } else if area.height >= 9 {
+        3
+    } else {
+        2
+    };
     render_header(
         app,
         Rect::new(area.x, area.y, area.width, header_height),
@@ -28,22 +34,19 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
     if area.height <= header_height + 1 {
         return;
     }
-    let remaining = area.height.saturating_sub(header_height);
-    let detail_height = if remaining >= 12 { 3 } else { 0 };
-    let rows = rows(app);
-    let table_height = if detail_height > 0 {
-        (rows.len() as u16 + 2)
-            .min(remaining.saturating_sub(detail_height))
-            .max(3)
+    let detail_height = if area.height >= header_height + 6 {
+        3
     } else {
-        remaining
+        0
     };
+    let table_height = area.height.saturating_sub(header_height + detail_height);
+    let rows = rows(app);
     let table = Rect::new(area.x, area.y + header_height, area.width, table_height);
     table::render_table(app, &rows, table, buf, hits, &theme);
     if detail_height > 0 {
         let detail = Rect::new(
             area.x,
-            area.y + header_height + table_height,
+            area.bottom().saturating_sub(detail_height),
             area.width,
             detail_height,
         );
@@ -118,16 +121,7 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
             .add_modifier(Modifier::BOLD),
     );
     let reference_width = console::measure_text_width(&details.reference) as u16;
-    let branch = format!("branch {}", details.branch);
-    widgets::put(
-        buf,
-        area.x + 4 + reference_width,
-        area.y,
-        area.width.saturating_sub(reference_width + 6),
-        &branch,
-        Style::new().fg(theme.dim).bg(theme.bg),
-    );
-    if let Some(snapshot) = app.selected_ship() {
+    let right = if let Some(snapshot) = app.selected_ship() {
         let seconds = snapshot.loaded_at.elapsed().as_secs();
         let updated = if seconds < 2 {
             "just now".to_string()
@@ -136,27 +130,42 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
         } else {
             format!("{}m ago", seconds / 60)
         };
-        widgets::put_right(
-            buf,
-            Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
-            area.y,
-            &format!("checks {updated}"),
-            Style::new().fg(theme.faint).bg(theme.bg),
-        );
+        format!("checks {updated}")
     } else if app
         .selected
         .as_ref()
         .is_some_and(|id| app.ship_loading.contains(id))
     {
+        "checking…".to_string()
+    } else {
+        String::new()
+    };
+    let right_width = console::measure_text_width(&right) as u16;
+    let branch_x = area.x + 4 + reference_width;
+    let branch_room = area
+        .right()
+        .saturating_sub(branch_x + right_width + if right_width > 0 { 3 } else { 0 });
+    if branch_room >= 7 {
+        widgets::put(
+            buf,
+            branch_x,
+            area.y,
+            branch_room,
+            &format!("branch {}", details.branch),
+            Style::new().fg(theme.dim).bg(theme.bg),
+        );
+    }
+    if right_width > 0 {
         widgets::put_right(
             buf,
             Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
             area.y,
-            "checking…",
+            &right,
             Style::new().fg(theme.faint).bg(theme.bg),
         );
     }
-    if area.height < 2 {
+    if area.height < 3 {
+        rule(buf, area, theme);
         return;
     }
     let selected_error = app.selected.as_ref().and_then(|id| app.ship_errors.get(id));
@@ -165,11 +174,17 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
     } else if let Some(snapshot) = app.selected_ship() {
         let summary = &snapshot.summary;
         let mut text = format!(
-            "{} projects  ·  {} passing  ·  {} pending  ·  {} failing  ·  {} ready",
-            summary.projects, summary.passing, summary.pending, summary.failing, summary.ready
+            "{} project{} · {}/{} ready · {} failing · {} pending · ✓{}",
+            summary.projects,
+            if summary.projects == 1 { "" } else { "s" },
+            summary.ready,
+            summary.projects,
+            summary.failing,
+            summary.pending,
+            summary.passing
         );
         if summary.errors > 0 {
-            text.push_str(&format!("  ·  {} error", summary.errors));
+            text.push_str(&format!(" · {} error", summary.errors));
         }
         text
     } else if let Some(intent) = &details.intent {
@@ -191,7 +206,7 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
             })
             .bg(theme.bg),
     );
-    if area.height >= 3 {
+    if area.height >= 4 {
         let path = util::display_path(Path::new(&details.path));
         let source = util::display_path(Path::new(&details.source));
         widgets::put(
@@ -203,14 +218,17 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
             Style::new().fg(theme.faint).bg(theme.bg),
         );
     }
-    if area.height >= 4 {
-        widgets::hline(
-            buf,
-            Rect::new(area.x + 2, area.y + 3, area.width.saturating_sub(4), 1),
-            area.y + 3,
-            Style::new().fg(theme.surface_hi).bg(theme.bg),
-        );
-    }
+    rule(buf, area, theme);
+}
+
+fn rule(buf: &mut Buffer, area: Rect, theme: &Theme) {
+    let y = area.bottom().saturating_sub(1);
+    widgets::hline(
+        buf,
+        Rect::new(area.x + 2, y, area.width.saturating_sub(4), 1),
+        y,
+        Style::new().fg(theme.surface_hi).bg(theme.bg),
+    );
 }
 
 fn render_detail(app: &App, rows: &[Row], area: Rect, buf: &mut Buffer, theme: &Theme) {

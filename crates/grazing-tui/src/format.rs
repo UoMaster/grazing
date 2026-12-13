@@ -26,11 +26,3 @@ pub fn format_bytes(bytes: u64) -> String {
     };
     format!("{fraction} {}", UNITS[unit])
 }
-
-pub fn format_percent(value: f32) -> String {
-    if value < 10.0 {
-        format!("{value:.1}%")
-    } else {
-        format!("{value:.0}%")
-    }
-}

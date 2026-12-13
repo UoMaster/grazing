@@ -1,5 +1,6 @@
 use crate::app::{App, SideRow};
 use crate::data::{ColorSet, workspace_badge, workspace_color};
+use crate::format::format_bytes;
 use crate::hit::{Hit, HitAction, ScrollArea};
 use crate::theme::{THEME, Theme};
 use crate::ui::widgets;
@@ -19,17 +20,13 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             .set_symbol("│")
             .set_style(Style::new().fg(theme.surface_hi).bg(theme.sidebar));
     }
-    let header = Style::new()
-        .fg(theme.accent)
-        .bg(theme.sidebar)
-        .add_modifier(Modifier::BOLD);
     widgets::put(
         buf,
         content.x + 1,
         content.y,
-        content.width - 1,
-        "grazing",
-        header,
+        content.width.saturating_sub(1),
+        "workspaces",
+        Style::new().fg(theme.dim).bg(theme.sidebar),
     );
     widgets::put_right(
         buf,
@@ -74,11 +71,66 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         );
         body_y += 1;
     }
-    if body_y >= content.bottom() {
+    let foot = if content.height >= 8 { 2 } else { 0 };
+    if foot > 0 {
+        let rule = content.bottom().saturating_sub(2);
+        widgets::hline(
+            buf,
+            Rect::new(content.x, rule, content.width, 1),
+            rule,
+            Style::new().fg(theme.surface_hi).bg(theme.sidebar),
+        );
+        render_foot(
+            app,
+            Rect::new(content.x, content.bottom() - 1, content.width, 1),
+            buf,
+            &theme,
+        );
+    }
+    if body_y + foot >= content.bottom() {
         return;
     }
-    let body = Rect::new(content.x, body_y, content.width, content.bottom() - body_y);
+    let body = Rect::new(
+        content.x,
+        body_y,
+        content.width,
+        content.bottom() - body_y - foot,
+    );
     render_workspaces(app, body, buf, hits, &theme);
+}
+
+fn render_foot(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
+    let style = Style::new().fg(theme.faint).bg(theme.sidebar);
+    let memory = if app.stats_ready {
+        format_bytes(app.usage.runtime.rss)
+    } else {
+        "…".to_string()
+    };
+    let disk = if app.disk_ready {
+        format_bytes(app.usage.disk.total)
+    } else {
+        "…".to_string()
+    };
+    let labeled = format!("mem {memory}");
+    let labeled_disk = format!("disk {disk}");
+    let labeled_width =
+        console::measure_text_width(&labeled) + console::measure_text_width(&labeled_disk) + 3;
+    let (left, right) = if labeled_width <= area.width as usize {
+        (labeled, labeled_disk)
+    } else {
+        (memory, disk)
+    };
+    let left_room = area
+        .width
+        .saturating_sub(console::measure_text_width(&right) as u16 + 2);
+    widgets::put(buf, area.x + 1, area.y, left_room, &left, style);
+    widgets::put_right(
+        buf,
+        Rect::new(area.x, area.y, area.width.saturating_sub(1), 1),
+        area.y,
+        &right,
+        style,
+    );
 }
 
 fn render_workspaces(
@@ -93,11 +145,21 @@ fn render_workspaces(
     }
     hits.push(Hit::new(area, HitAction::Scroll(ScrollArea::Sidebar)));
     let rows = app.sidebar_rows();
+    let workspace_rows = rows
+        .iter()
+        .filter(|row| matches!(row, SideRow::Workspace(_)))
+        .count();
+    let group_rows = rows.len() - workspace_rows;
+    let row_height = if workspace_rows * 2 + group_rows <= area.height as usize {
+        2usize
+    } else {
+        1usize
+    };
     let heights = rows
         .iter()
         .map(|row| match row {
             SideRow::Group(_) => 1usize,
-            SideRow::Workspace(_) => 2,
+            SideRow::Workspace(_) => row_height,
         })
         .collect::<Vec<_>>();
     let total = heights.iter().sum::<usize>();
@@ -161,7 +223,7 @@ fn render_workspaces(
                 );
                 widgets::put_right(
                     buf,
-                    rect,
+                    Rect::new(rect.x, y, rect.width.saturating_sub(1), 1),
                     y,
                     &group.count.to_string(),
                     Style::new().fg(theme.faint).bg(theme.sidebar),
@@ -175,7 +237,7 @@ fn render_workspaces(
                 };
                 let snapshot = app.snapshots.get(id);
                 let selected = app.selected.as_deref() == Some(id.as_str());
-                let height = 2.min(area.bottom().saturating_sub(y)) as usize;
+                let height = row_height.min(area.bottom().saturating_sub(y) as usize);
                 if height == 0 {
                     break;
                 }
@@ -206,13 +268,13 @@ fn render_workspaces(
                 } else {
                     console::measure_text_width(&badge) as u16 + 1
                 };
-                let name_width = rect.width.saturating_sub(3 + badge_width).max(6);
+                let name_width = rect.width.saturating_sub(4 + badge_width).max(6);
                 widgets::put(buf, rect.x + 3, y, name_width, &details.name, name_style);
                 if !badge.is_empty() {
                     let badge_style = Style::new()
-                        .fg(if badge.contains('⚑') {
+                        .fg(if badge.contains("conflict") || badge.contains("missing") {
                             theme.red
-                        } else if badge.contains('Δ') {
+                        } else if badge.contains("changes") || badge.contains("sync") {
                             theme.yellow
                         } else {
                             theme.blue
@@ -241,6 +303,16 @@ fn render_workspaces(
                 y += height as u16;
             }
         }
+    }
+    if total > view {
+        let offset = total.saturating_sub(app.sidebar_scroll + view);
+        widgets::scrollbar(
+            buf,
+            Rect::new(area.right().saturating_sub(1), area.y, 1, area.height),
+            offset,
+            total - view,
+            theme,
+        );
     }
 }
 

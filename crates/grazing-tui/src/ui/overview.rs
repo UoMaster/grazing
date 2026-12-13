@@ -18,7 +18,13 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         return;
     }
     let theme = THEME;
-    let header_height = if area.height >= 14 { 4 } else { 2 };
+    let header_height = if area.height >= 26 {
+        4
+    } else if area.height >= 9 {
+        3
+    } else {
+        2
+    };
     render_header(
         app,
         Rect::new(area.x, area.y, area.width, header_height),
@@ -29,29 +35,18 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
     if area.height <= header_height + 1 {
         return;
     }
-    let remaining = area.height.saturating_sub(header_height);
-    let detail_height = if remaining >= 14 { 4 } else { 0 };
-    let project_count = app
-        .selected_snapshot()
-        .map(|snapshot| snapshot.projects.len())
-        .or_else(|| {
-            app.selected_details()
-                .map(|workspace| workspace.projects.len())
-        })
-        .unwrap_or(0) as u16;
-    let table_height = if detail_height > 0 {
-        (project_count + 2)
-            .min(remaining.saturating_sub(detail_height))
-            .max(3)
+    let detail_height = if area.height >= header_height + 6 {
+        4
     } else {
-        remaining
+        0
     };
+    let table_height = area.height.saturating_sub(header_height + detail_height);
     let table = Rect::new(area.x, area.y + header_height, area.width, table_height);
     table::render(app, table, buf, hits, &theme);
     if detail_height > 0 {
         let detail = Rect::new(
             area.x,
-            area.y + header_height + table_height,
+            area.bottom().saturating_sub(detail_height),
             area.width,
             detail_height,
         );
@@ -134,25 +129,37 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, _hits: &mut Vec<Hit>, 
             .add_modifier(Modifier::BOLD),
     );
     let reference_width = console::measure_text_width(&details.reference) as u16;
-    let branch = format!("branch {}", details.branch);
-    widgets::put(
-        buf,
-        area.x + 4 + reference_width,
-        area.y,
-        area.width.saturating_sub(reference_width + 6),
-        &branch,
-        Style::new().fg(theme.dim).bg(theme.bg),
-    );
-    if details.agents && area.width >= 72 {
+    let agents = if details.agents && area.width >= 60 {
+        "AGENTS"
+    } else {
+        ""
+    };
+    let agents_width = console::measure_text_width(agents) as u16;
+    let branch_x = area.x + 4 + reference_width;
+    let branch_room = area
+        .right()
+        .saturating_sub(branch_x + agents_width + if agents_width > 0 { 3 } else { 0 });
+    if branch_room >= 7 {
+        widgets::put(
+            buf,
+            branch_x,
+            area.y,
+            branch_room,
+            &format!("branch {}", details.branch),
+            Style::new().fg(theme.dim).bg(theme.bg),
+        );
+    }
+    if agents_width > 0 {
         widgets::put_right(
             buf,
             Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
             area.y,
-            "AGENTS",
+            agents,
             Style::new().fg(theme.accent).bg(theme.bg),
         );
     }
-    if area.height < 2 {
+    if area.height < 3 {
+        rule(buf, area, theme);
         return;
     }
     let second = if let Some(error) = app
@@ -189,7 +196,7 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, _hits: &mut Vec<Hit>, 
             )
             .bg(theme.bg),
     );
-    if area.height >= 3 {
+    if area.height >= 4 {
         let path = util::display_path(Path::new(&details.path));
         let source = util::display_path(Path::new(&details.source));
         let text = format!("{path}  ·  source {source}");
@@ -202,14 +209,17 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, _hits: &mut Vec<Hit>, 
             Style::new().fg(theme.faint).bg(theme.bg),
         );
     }
-    if area.height >= 4 {
-        widgets::hline(
-            buf,
-            Rect::new(area.x + 2, area.y + 3, area.width.saturating_sub(4), 1),
-            area.y + 3,
-            Style::new().fg(theme.surface_hi).bg(theme.bg),
-        );
-    }
+    rule(buf, area, theme);
+}
+
+fn rule(buf: &mut Buffer, area: Rect, theme: &Theme) {
+    let y = area.bottom().saturating_sub(1);
+    widgets::hline(
+        buf,
+        Rect::new(area.x + 2, y, area.width.saturating_sub(4), 1),
+        y,
+        Style::new().fg(theme.surface_hi).bg(theme.bg),
+    );
 }
 
 fn render_detail(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
@@ -243,17 +253,30 @@ fn render_detail(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
     let status = app
         .selected_snapshot()
         .and_then(|snapshot| snapshot.project(&project.name));
+    let branch = status
+        .and_then(|status| status.branch.clone())
+        .or_else(|| project.branch.clone())
+        .unwrap_or_else(|| "detached".to_string());
+    let base = status
+        .and_then(|status| status.base.clone())
+        .or_else(|| project.base.clone())
+        .unwrap_or_else(|| "-".to_string());
     let text = match status {
-        Some(status) => string_status(status),
-        None => format!("{} changes", project.changes),
+        Some(status) => format!("{} · base {} · {}", branch, base, string_status(status)),
+        None => format!("{branch} · base {base} · {} changes", project.changes),
     };
+    let warn = status.is_some_and(|status| {
+        status.conflicts > 0 || status.error.is_some() || status.base_error.is_some()
+    });
     widgets::put(
         buf,
         area.x + 2,
         area.y + 2,
         area.width.saturating_sub(4),
         &text,
-        Style::new().fg(theme.muted).bg(theme.bg),
+        Style::new()
+            .fg(if warn { theme.red } else { theme.muted })
+            .bg(theme.bg),
     );
     if area.height >= 4 {
         let text = if let Some(status) = status {
@@ -302,27 +325,22 @@ fn string_status(status: &ProjectStatus) -> String {
         parts.push("clean".to_string());
     } else {
         parts.push(format!("{} changes", status.dirty));
-        if status.staged > 0 {
-            parts.push(format!("{} staged", status.staged));
-        }
-        if status.unstaged > 0 {
-            parts.push(format!("{} unstaged", status.unstaged));
-        }
-        if status.untracked > 0 {
-            parts.push(format!("{} untracked", status.untracked));
-        }
-        if status.conflicts > 0 {
-            parts.push(format!("{} conflicts", status.conflicts));
-        }
+    }
+    if status.conflicts > 0 {
+        parts.push(format!(
+            "{} conflict{}",
+            status.conflicts,
+            if status.conflicts == 1 { "" } else { "s" }
+        ));
     }
     if status.ahead.unwrap_or(0) > 0 {
-        parts.push(format!("↑{}", status.ahead.unwrap_or(0)));
+        parts.push(format!("ahead {}", status.ahead.unwrap_or(0)));
     }
     if status.behind.unwrap_or(0) > 0 {
-        parts.push(format!("↓{}", status.behind.unwrap_or(0)));
+        parts.push(format!("pull {}", status.behind.unwrap_or(0)));
     }
     if status.unpushed.unwrap_or(0) > 0 {
-        parts.push(format!("{} unpushed", status.unpushed.unwrap_or(0)));
+        parts.push(format!("push {}", status.unpushed.unwrap_or(0)));
     }
     if let Some(error) = status.error.as_ref().or(status.base_error.as_ref()) {
         parts.push(format!("! {error}"));

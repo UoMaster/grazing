@@ -26,6 +26,10 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         &theme,
     );
     let body = Rect::new(area.x, area.y + 2, area.width, area.height - 2);
+    if app.changes.patch_focus {
+        render_patch(app, body, buf, hits, &theme);
+        return;
+    }
     if body.width >= 84 && body.height >= 8 {
         let list_width = (body.width * 38 / 100).clamp(28, 52);
         let list = Rect::new(body.x, body.y, list_width, body.height);
@@ -92,13 +96,26 @@ fn render_header(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
         .clone()
         .unwrap_or_else(|| "all projects".to_string());
     let right = format!("{files} files  +{additions}  −{deletions}  ·  {scope}");
-    widgets::put_right(
-        buf,
-        Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
-        area.y,
-        &right,
-        Style::new().fg(theme.dim).bg(theme.bg),
-    );
+    let compact = format!("{files}f +{additions} −{deletions}");
+    let right_width = console::measure_text_width(&right) as u16;
+    let compact_width = console::measure_text_width(&compact) as u16;
+    if x + right_width + 2 <= area.right() {
+        widgets::put_right(
+            buf,
+            Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
+            area.y,
+            &right,
+            Style::new().fg(theme.dim).bg(theme.bg),
+        );
+    } else if x + compact_width + 2 <= area.right() {
+        widgets::put_right(
+            buf,
+            Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
+            area.y,
+            &compact,
+            Style::new().fg(theme.dim).bg(theme.bg),
+        );
+    }
     widgets::hline(
         buf,
         Rect::new(area.x + 2, area.y + 1, area.width.saturating_sub(4), 1),
@@ -134,25 +151,6 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
         .into_iter()
         .cloned()
         .collect::<Vec<FileEntry>>();
-    let header = format!(
-        " files {}",
-        if files.is_empty() {
-            String::new()
-        } else {
-            format!("· {}", files.len())
-        }
-    );
-    widgets::put(
-        buf,
-        area.x + 1,
-        area.y,
-        area.width.saturating_sub(1),
-        &header,
-        Style::new()
-            .fg(theme.dim)
-            .bg(theme.bg)
-            .add_modifier(Modifier::BOLD),
-    );
     if app.changes.snapshot.is_none() {
         let (text, color) = if app.changes.loading {
             (format!("{} reading diff…", app.spinner()), theme.dim)
@@ -164,7 +162,7 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
         widgets::put(
             buf,
             area.x + 2,
-            area.y + 2,
+            area.y + 1,
             area.width.saturating_sub(2),
             &text,
             Style::new().fg(color).bg(theme.bg),
@@ -172,12 +170,7 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
         return;
     }
     let rows = lines(&files);
-    let body = Rect::new(
-        area.x,
-        area.y + 1,
-        area.width,
-        area.height.saturating_sub(1),
-    );
+    let body = area;
     hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Files)));
     let view = body.height as usize;
     if view == 0 {
@@ -234,8 +227,13 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                 } else {
                     format!("+{} −{}", file.additions, file.deletions)
                 };
-                let stats_width = console::measure_text_width(&stats).min(18) as u16 + 1;
-                let path_width = area.width.saturating_sub(4 + stats_width);
+                let show_stats = area.width >= 40;
+                let stats_width = if show_stats {
+                    console::measure_text_width(&stats).min(18) as u16 + 1
+                } else {
+                    0
+                };
+                let path_width = area.width.saturating_sub(4 + stats_width).max(6);
                 widgets::put(
                     buf,
                     area.x + 2,
@@ -246,13 +244,15 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                         .fg(if selected { theme.text } else { theme.muted })
                         .bg(bg),
                 );
-                widgets::put_right(
-                    buf,
-                    Rect::new(area.x, y, area.width.saturating_sub(2), 1),
-                    y,
-                    &stats,
-                    Style::new().fg(theme.dim).bg(bg),
-                );
+                if show_stats {
+                    widgets::put_right(
+                        buf,
+                        Rect::new(area.x, y, area.width.saturating_sub(2), 1),
+                        y,
+                        &stats,
+                        Style::new().fg(theme.dim).bg(bg),
+                    );
+                }
                 hits.push(Hit::new(rect, HitAction::SelectFile(*index)));
             }
         }
@@ -279,7 +279,7 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
         widgets::put(
             buf,
             area.x + 2,
-            area.y + 3,
+            area.y + 1,
             area.width.saturating_sub(2),
             "no changes",
             Style::new().fg(theme.dim).bg(theme.bg),
@@ -296,28 +296,44 @@ fn render_patch(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
         Some(file) => format!("{}/{}", file.project, file.path),
         None => "patch".to_string(),
     };
+    let stats = file.as_ref().map(|file| {
+        if file.binary {
+            "binary".to_string()
+        } else {
+            format!("+{} −{}", file.additions, file.deletions)
+        }
+    });
+    let overflow = app.changes.patch_width > area.width.saturating_sub(2) as usize;
+    let stats = stats.map(|stats| {
+        if app.changes.patch_x > 0 {
+            format!("{stats}  ↔{}", app.changes.patch_x)
+        } else if overflow {
+            format!("{stats}  ↔")
+        } else {
+            stats
+        }
+    });
+    let stats_width = stats
+        .as_ref()
+        .map(|stats| console::measure_text_width(stats) as u16)
+        .unwrap_or(0);
     let active = app.changes.patch_focus;
     widgets::put(
         buf,
         area.x + 1,
         area.y,
-        area.width.saturating_sub(2),
+        area.width.saturating_sub(2 + stats_width + 2),
         &title,
         Style::new()
             .fg(if active { theme.accent } else { theme.dim })
             .bg(theme.bg),
     );
-    if let Some(file) = &file {
-        let stats = if file.binary {
-            "binary".to_string()
-        } else {
-            format!("+{} −{}", file.additions, file.deletions)
-        };
+    if let Some(stats) = &stats {
         widgets::put_right(
             buf,
             Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
             area.y,
-            &stats,
+            stats,
             Style::new().fg(theme.dim).bg(theme.bg),
         );
     }
@@ -387,6 +403,10 @@ fn render_patch(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
     let view = body.height as usize;
     let max_scroll = lines.len().saturating_sub(view);
     app.changes.patch_scroll = app.changes.patch_scroll.min(max_scroll);
+    let inner_width = body.width.saturating_sub(2) as usize;
+    let max_x = app.changes.patch_width.saturating_sub(inner_width);
+    app.changes.patch_x = app.changes.patch_x.min(max_x);
+    let offset = app.changes.patch_x;
     for (row, line) in lines
         .iter()
         .skip(app.changes.patch_scroll)
@@ -395,15 +415,21 @@ fn render_patch(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
     {
         let y = body.y + row as u16;
         let style = patch_style(line, theme);
-        let text = line.replace('\t', "    ");
-        widgets::put(
-            buf,
-            body.x + 1,
-            y,
-            body.width.saturating_sub(1),
-            &text,
-            style,
-        );
+        let expanded;
+        let text = if line.contains('\t') {
+            expanded = line.replace('\t', "    ");
+            expanded.as_str()
+        } else {
+            line
+        };
+        let cut = offset + inner_width < console::measure_text_width(text);
+        let text = widgets::slice(text, offset, inner_width);
+        widgets::put(buf, body.x + 1, y, inner_width as u16, &text, style);
+        if cut && body.width >= 3 {
+            buf[(body.right() - 2, y)]
+                .set_symbol("›")
+                .set_style(Style::new().fg(theme.faint).bg(theme.bg));
+        }
     }
     if max_scroll > 0 {
         let offset = max_scroll.saturating_sub(app.changes.patch_scroll);

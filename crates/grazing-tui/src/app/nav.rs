@@ -317,6 +317,15 @@ impl App {
         }
     }
 
+    pub fn scroll_patch_x(&mut self, delta: isize) {
+        let max = self.changes.patch_width.saturating_sub(8);
+        if delta > 0 {
+            self.changes.patch_x = (self.changes.patch_x + delta as usize).min(max);
+        } else {
+            self.changes.patch_x = self.changes.patch_x.saturating_sub((-delta) as usize);
+        }
+    }
+
     pub fn switch_view(&mut self, view: View) {
         if self.view == view {
             return;

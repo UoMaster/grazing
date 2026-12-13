@@ -13,6 +13,7 @@ fuzzy-matcher = "0.3.7"
 grazing-client = { path = "../grazing-client" }
 grazing-schema = { path = "../grazing-schema" }
 ratatui = "0.30.0"
+unicode-width = "0.2.3"
 
 [dev-dependencies]
 tempfile = "3.27.0"

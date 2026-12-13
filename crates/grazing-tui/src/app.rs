@@ -141,6 +141,8 @@ pub struct App {
     pub sidebar_filter: TextInput,
     pub filter_active: bool,
     pub sidebar_visible: bool,
+    pub sidebar_override: Option<bool>,
+    pub screen: (u16, u16),
     pub changes: Changes,
     pub activity: Activity,
     pub toast: Option<Toast>,
@@ -228,6 +230,8 @@ impl App {
             sidebar_filter: TextInput::default(),
             filter_active: false,
             sidebar_visible: true,
+            sidebar_override: None,
+            screen: (0, 0),
             changes: Changes::new(),
             activity: Activity {
                 follow: true,

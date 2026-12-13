@@ -48,9 +48,11 @@ pub fn hints(app: &App) -> Vec<Hint> {
                 hint("S", "ship", Some(Command::ShipWorkspace)),
                 hint("x", "run", Some(Command::Run)),
             ],
-            View::Changes if app.changes.patch_focus => {
-                vec![hint("j/k", "scroll", None), hint("esc", "files", None)]
-            }
+            View::Changes if app.changes.patch_focus => vec![
+                hint("j/k", "scroll", None),
+                hint("h/l", "pan", None),
+                hint("esc", "files", None),
+            ],
             View::Changes => vec![
                 hint("j/k", "file", None),
                 hint("↵", "patch", None),

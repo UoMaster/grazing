@@ -233,6 +233,7 @@ impl App {
                     self.changes.cache.clear();
                 }
                 self.changes.cache.insert(key, text.clone());
+                self.changes.note_patch(&text);
                 self.changes.patch_text = Some(text);
                 self.changes.patch_error = None;
                 self.changes.patch_loading = false;
@@ -249,6 +250,7 @@ impl App {
                 }
                 self.changes.patch_loading = false;
                 self.changes.patch_text = None;
+                self.changes.patch_width = 0;
                 self.changes.patch_error = Some(error);
             }
             Msg::ScanLoaded {
