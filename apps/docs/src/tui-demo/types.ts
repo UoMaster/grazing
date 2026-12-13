@@ -208,6 +208,7 @@ export type TuiState = {
   collapsed: string[];
   filter: string;
   filterActive: boolean;
+  sidebar: boolean;
   overlays: Overlay[];
   changes: ChangesState;
   lines: LogLine[];
@@ -223,6 +224,8 @@ export type TuiState = {
 
 export type Action =
   | { type: 'selectWorkspace'; id: string }
+  | { type: 'cycleWorkspace'; delta: number }
+  | { type: 'toggleSidebar' }
   | { type: 'selectProject'; name: string }
   | { type: 'setFocus'; focus: Focus }
   | { type: 'setView'; view: View }

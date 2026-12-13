@@ -61,12 +61,11 @@ export function Overview({ state, dispatch, onContext }: Props) {
           <div className="tui-tr tui-th">
             <span />
             <span className="tui-col-project">project</span>
-            <span className="tui-col-branch">branch</span>
-            <span className="tui-col-base">base</span>
-            <span className="tui-col-dirty">dirty</span>
+            <span className="tui-col-changes">changes</span>
             <span className="tui-col-ahead">ahead</span>
-            <span className="tui-col-behind">behind</span>
-            <span className="tui-col-unpushed">unpushed</span>
+            <span className="tui-col-sync">sync</span>
+            <span className="tui-col-pull">pull</span>
+            <span className="tui-col-push">push</span>
             <span className="tui-col-conflict">conflict</span>
             <span className="tui-col-last">last</span>
           </div>
@@ -95,13 +94,24 @@ export function Overview({ state, dispatch, onContext }: Props) {
               >
                 <span className={`tui-dot is-${health}`} />
                 <span className="tui-col-project">{item.name}</span>
-                <span className="tui-col-branch">{item.branch || 'detached'}</span>
-                <span className="tui-col-base">{item.base || '-'}</span>
-                <span className={`tui-col-dirty ${item.dirty > 0 ? 'is-yellow' : ''}`}>{item.dirty > 0 ? item.dirty : 'clean'}</span>
-                <span className={`tui-col-ahead ${item.ahead ? 'is-blue' : ''}`}>{item.ahead ?? '-'}</span>
-                <span className={`tui-col-behind ${item.behind ? 'is-blue' : ''}`}>{item.behind ?? '-'}</span>
-                <span className={`tui-col-unpushed ${item.unpushed ? 'is-blue' : ''}`}>{item.unpushed ?? '-'}</span>
-                <span className={`tui-col-conflict ${item.conflicts ? 'is-red' : ''}`}>{item.conflicts || '-'}</span>
+                <span className={`tui-col-changes ${!item.present || item.error ? 'is-red' : item.dirty > 0 ? 'is-yellow' : ''}`}>
+                  {!item.present ? 'missing' : item.error ? 'error' : item.dirty > 0 ? item.dirty : 'clean'}
+                </span>
+                <span className={`tui-col-ahead ${(item.ahead ?? 0) > 0 ? 'is-blue' : ''}`}>
+                  {(item.ahead ?? 0) > 0 ? item.ahead : '-'}
+                </span>
+                <span className={`tui-col-sync ${(item.behind ?? 0) > 0 ? 'is-yellow' : ''}`}>
+                  {(item.behind ?? 0) > 0 ? 'yes' : '-'}
+                </span>
+                <span className={`tui-col-pull ${(item.behind ?? 0) > 0 ? 'is-blue' : ''}`}>
+                  {(item.behind ?? 0) > 0 ? item.behind : '-'}
+                </span>
+                <span className={`tui-col-push ${(item.unpushed ?? 0) > 0 ? 'is-blue' : ''}`}>
+                  {(item.unpushed ?? 0) > 0 ? item.unpushed : '-'}
+                </span>
+                <span className={`tui-col-conflict ${item.conflicts ? 'is-red' : ''}`}>
+                  {item.conflicts || '-'}
+                </span>
                 <span className="tui-col-last">
                   {item.last ? `${item.last.hash} ${item.last.subject} · ${item.last.when}` : '-'}
                 </span>
@@ -117,7 +127,9 @@ export function Overview({ state, dispatch, onContext }: Props) {
               <b>{project.name}</b>
               <span>{workspace.path}/{project.name}</span>
             </div>
-            <div className="tui-detail-status">{projectStatusText(project)}</div>
+            <div className="tui-detail-status">
+              {project.branch || 'detached'} · base {project.base || '-'} · {projectStatusText(project)}
+            </div>
             <div className="tui-detail-files">
               {files.length > 0
                 ? files.slice(0, 3).map((file) => (

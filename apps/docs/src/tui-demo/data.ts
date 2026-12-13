@@ -68,32 +68,27 @@ export function workspaceHealth(workspace: Workspace): 'green' | 'yellow' | 'red
 }
 
 export function workspaceBadge(workspace: Workspace): string {
-  const parts: string[] = [];
   const conflicts = workspace.projects.reduce((sum, item) => sum + (item.present ? item.conflicts : 0), 0);
-  const dirty = workspace.projects.filter((item) => item.dirty > 0).length;
-  const ahead = workspace.projects.reduce((sum, item) => sum + (item.ahead ?? 0), 0);
+  const dirty = workspace.projects.reduce((sum, item) => sum + item.dirty, 0);
+  const unpushed = workspace.projects.reduce((sum, item) => sum + (item.unpushed ?? 0), 0);
   const behind = workspace.projects.reduce((sum, item) => sum + (item.behind ?? 0), 0);
-  if (conflicts > 0) parts.push(`⚑${conflicts}`);
-  else if (dirty > 0) parts.push(`${dirty}Δ`);
-  if (ahead > 0) parts.push(`↑${ahead}`);
-  if (behind > 0) parts.push(`↓${behind}`);
-  if (workspace.projects.some((item) => !item.present)) parts.push('missing');
-  return parts.join(' ');
+  if (conflicts > 0) return `${conflicts} conflict`;
+  if (dirty > 0) return `${dirty} changes`;
+  if (workspace.projects.some((item) => !item.present)) return 'missing';
+  if (unpushed > 0) return `push ${unpushed}`;
+  if (behind > 0) return 'sync';
+  return '';
 }
 
 export function workspaceSummary(workspace: Workspace): string {
   const parts: string[] = [];
-  const dirty = workspace.projects.filter((item) => item.dirty > 0).length;
+  const dirty = workspace.projects.reduce((sum, item) => sum + item.dirty, 0);
   const conflicts = workspace.projects.reduce((sum, item) => sum + item.conflicts, 0);
-  const ahead = workspace.projects.reduce((sum, item) => sum + (item.ahead ?? 0), 0);
   const behind = workspace.projects.reduce((sum, item) => sum + (item.behind ?? 0), 0);
-  const unpushed = workspace.projects.reduce((sum, item) => sum + (item.unpushed ?? 0), 0);
   const missing = workspace.projects.filter((item) => !item.present).length;
-  if (dirty > 0) parts.push(`${dirty} dirty`);
   if (conflicts > 0) parts.push(`${conflicts} conflict`);
-  if (ahead > 0) parts.push(`↑${ahead}`);
-  if (behind > 0) parts.push(`↓${behind}`);
-  if (unpushed > 0) parts.push(`${unpushed} unpushed`);
+  else if (behind > 0) parts.push('sync');
+  if (dirty > 0) parts.push(`${dirty} changes`);
   if (missing > 0) parts.push(`${missing} missing`);
   return parts.join(' · ') || 'clean';
 }
@@ -106,10 +101,10 @@ export function workspaceSubtitle(workspace: Workspace): string {
 export function projectStatusText(project: Project): string {
   const parts: string[] = [];
   parts.push(project.dirty > 0 ? `${project.dirty} changes` : 'clean');
-  if (project.ahead) parts.push(`${project.ahead} ahead`);
-  if (project.behind) parts.push(`${project.behind} behind`);
-  if (project.unpushed) parts.push(`${project.unpushed} unpushed`);
   if (project.conflicts) parts.push(`${project.conflicts} conflict`);
+  if (project.ahead) parts.push(`ahead ${project.ahead}`);
+  if (project.behind) parts.push(`pull ${project.behind}`);
+  if (project.unpushed) parts.push(`push ${project.unpushed}`);
   return parts.join(' · ');
 }
 
@@ -143,6 +138,8 @@ export const helpSections = [
     items: [
       ['j/k  ↑/↓', 'move selection'],
       ['h/l  ←/→', 'sidebar / main'],
+      ['[ / ]', 'previous / next workspace'],
+      ['z', 'show or hide the sidebar'],
       ['g / G', 'first / last'],
       ['tab', 'next view'],
       ['1 / 2 / 3 / 4', 'overview / changes / activity / ship'],
@@ -165,11 +162,22 @@ export const helpSections = [
     ]
   },
   {
+    title: 'git status',
+    items: [
+      ['changes', 'files modified in the project'],
+      ['sync', 'yes when the base branch has commits to bring in'],
+      ['pull', 'commits you are behind the base branch'],
+      ['push', 'commits not pushed to the remote'],
+      ['conflict', 'files with merge conflicts']
+    ]
+  },
+  {
     title: 'changes',
     items: [
       ['w / S / b', 'working / staged / base'],
       ['A', 'toggle all projects or one'],
-      ['↵', 'focus the patch']
+      ['↵', 'focus the patch'],
+      ['h / l', 'pan the focused patch']
     ]
   },
   {

@@ -194,19 +194,23 @@
   background: var(--tui-sidebar);
 }
 
+.tui-window.is-sidebar-hidden .tui-side {
+  display: none;
+}
+
 .tui-side-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   height: 28px;
   padding: 0 9px;
-  color: var(--tui-accent);
+  color: var(--tui-dim);
 }
 
 .tui-side-head b {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
 }
 
 .tui-side-head span {
@@ -389,26 +393,15 @@
 
 .tui-side-foot {
   display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
   padding: 6px 9px;
   border-top: 1px solid var(--tui-line);
-}
-
-.tui-side-foot button {
-  border: 0;
-  background: transparent;
   color: var(--tui-faint);
-  cursor: pointer;
   font-family: var(--font-mono);
   font-size: 8.5px;
-}
-
-.tui-side-foot button b {
-  color: var(--tui-accent);
-  font-weight: 500;
-}
-
-.tui-side-foot button:hover {
-  color: var(--tui-muted);
+  white-space: nowrap;
 }
 

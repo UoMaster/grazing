@@ -76,9 +76,6 @@ export function Changes({ state, dispatch, patchRef }: Props) {
       <div className="tui-rule" />
       <div className="tui-ch-body">
         <div className="tui-files">
-          <div className="tui-files-head">
-            files {files.length > 0 ? `· ${files.length}` : ''}
-          </div>
           {files.length === 0 ? <div className="tui-row-note">no changes · working tree clean</div> : null}
           {groups.map((group) => (
             <div key={group.project} className="tui-file-group">

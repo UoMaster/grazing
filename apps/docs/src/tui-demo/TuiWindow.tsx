@@ -5,7 +5,6 @@ import { Footer } from './Footer';
 import { Overview } from './Overview';
 import { Ship } from './Ship';
 import { Sidebar } from './Sidebar';
-import { StatusBar } from './StatusBar';
 import { TuiTabs } from './TuiTabs';
 import { BuildOverlay } from './overlays/Build';
 import { ConfirmOverlay } from './overlays/Confirm';
@@ -136,7 +135,7 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
 
   return (
     <div
-      className={`tui-window ${full ? 'is-full' : ''} ${focused ? 'is-focused' : ''}`}
+      className={`tui-window ${full ? 'is-full' : ''} ${focused ? 'is-focused' : ''} ${state.sidebar ? '' : 'is-sidebar-hidden'}`}
       ref={rootRef}
       tabIndex={0}
       role="application"
@@ -172,12 +171,12 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
         </div>
       </div>
 
-      <StatusBar state={state} />
+      <div className="tui-logo">grazing</div>
 
       <div className="tui-body">
         <Sidebar state={state} dispatch={dispatch} onContext={onContext} />
         <div className="tui-main">
-          {compact ? (
+          {compact || !state.sidebar ? (
             <div className="tui-mobile-bar">
               <button type="button" tabIndex={-1} onClick={() => dispatch({ type: 'openPalette' })}>
                 ☰ {workspace?.reference ?? 'workspaces'}

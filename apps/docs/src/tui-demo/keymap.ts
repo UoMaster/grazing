@@ -339,6 +339,16 @@ export function handleTuiKey(
     dispatch({ type: 'refresh' });
     return;
   }
+  if (key === 'z') {
+    event.preventDefault();
+    dispatch({ type: 'toggleSidebar' });
+    return;
+  }
+  if (key === '[' || key === ']') {
+    event.preventDefault();
+    dispatch({ type: 'cycleWorkspace', delta: key === ']' ? 1 : -1 });
+    return;
+  }
   if (state.view === 'changes') {
     if (key === 'w') {
       dispatch({ type: 'setDiffMode', mode: 'working' });

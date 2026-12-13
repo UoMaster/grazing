@@ -13,6 +13,9 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const groups = sidebarGroups(state);
   const multiple = groups.filter((group) => group.key).length > 1;
+  const projects = state.workspaces.reduce((sum, workspace) => sum + workspace.projects.length, 0);
+  const memory = 42.8 + state.workspaces.length * 0.62 + (state.job ? 11.4 : 0);
+  const disk = 2.84 + state.workspaces.length * 0.137 + projects * 0.029;
 
   useEffect(() => {
     if (!state.selected) return;
@@ -39,7 +42,7 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
   return (
     <aside className="tui-side">
       <div className="tui-side-head">
-        <b>grazing</b>
+        <b>workspaces</b>
         <span>v0.7.1</span>
       </div>
       {state.filterActive ? (
@@ -125,20 +128,8 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
         })}
       </div>
       <div className="tui-side-foot">
-        <button
-          type="button"
-          tabIndex={-1}
-          onClick={() => dispatch({ type: 'runCommand', command: { kind: 'refresh' } })}
-        >
-          <b>r</b> refresh
-        </button>
-        <button
-          type="button"
-          tabIndex={-1}
-          onClick={() => dispatch({ type: 'runCommand', command: { kind: 'newWorkspace' } })}
-        >
-          <b>n</b> new
-        </button>
+        <span>mem {memory.toFixed(1)} MB</span>
+        <span>disk {disk.toFixed(2)} GB</span>
       </div>
     </aside>
   );

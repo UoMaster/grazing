@@ -86,12 +86,12 @@ export const en = {
       {
         tag: '01 · sidebar',
         title: 'Every workspace in reach.',
-        body: 'Health dot, dirty count, ahead/behind, conflicts, and the intent you described. Type / to filter, h/l folds groups, and every row answers to a click or a right-click.'
+        body: 'Health dot, change count, a sync or push hint, conflicts, and the intent you described. Rows compact to one line on short screens, the sidebar hides itself on narrow terminals and comes back with z, and / filters, h/l folds groups, and every row answers to a click or a right-click.'
       },
       {
         tag: '02 · review',
         title: 'See the change, not a list.',
-        body: 'Working tree, staged, or everything since the recorded base. Files group by project, the patch stays one key away, and w / S / b switches modes.'
+        body: 'Working tree, staged, or everything since the recorded base. Files group by project, Enter expands the patch to the full width, h/l pans long lines, and w / S / b switches modes.'
       },
       {
         tag: '03 · jobs',
@@ -235,7 +235,7 @@ export const en = {
     usage: {
       short: 'See the memory and disk the scaffold really uses.',
       caption:
-        'usage counts every running grazing process and walks every workspace once. The dashboard status bar keeps the same numbers fresh, and --json feeds scripts, budgets, and alerts.',
+        'usage counts every running grazing process and walks every workspace once. The dashboard sidebar keeps the same numbers fresh, and --json feeds scripts, budgets, and alerts.',
       runtime: 'runtime',
       memory: 'system memory',
       disk: 'workspace disk',

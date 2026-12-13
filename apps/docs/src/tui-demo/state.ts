@@ -13,6 +13,7 @@ export function initialState(): TuiState {
     collapsed: [],
     filter: '',
     filterActive: false,
+    sidebar: true,
     overlays: [],
     changes: { mode: 'working', selected: 0, patchFocus: false },
     lines: initialLines(),

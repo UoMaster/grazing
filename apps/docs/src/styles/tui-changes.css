@@ -154,6 +154,11 @@
 .tui-patch.is-focused {
   outline: 1px solid color-mix(in srgb, var(--tui-accent) 40%, transparent);
   outline-offset: -1px;
+  padding-left: 0;
+}
+
+.tui-ch-body:has(> .tui-patch.is-focused) .tui-files {
+  display: none;
 }
 
 .tui-patch-head {

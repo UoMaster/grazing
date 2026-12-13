@@ -52,7 +52,7 @@
 
 .tui-tr {
   display: grid;
-  grid-template-columns: 12px minmax(50px, 0.8fr) minmax(64px, 1fr) minmax(48px, 0.7fr) 44px 38px 44px 60px 54px minmax(130px, 2fr);
+  grid-template-columns: 12px minmax(50px, 0.9fr) 44px 36px 36px 34px 34px 52px minmax(90px, 1.4fr);
   gap: 6px;
   align-items: center;
   min-height: 21px;
@@ -126,13 +126,24 @@
   white-space: nowrap;
 }
 
-.tui-col-dirty.is-yellow,
-.tui-col-behind.is-blue,
-.tui-col-unpushed.is-blue {
+.tui-col-changes.is-yellow {
+  color: var(--tui-yellow);
+}
+
+.tui-col-changes.is-red {
+  color: var(--tui-red);
+}
+
+.tui-col-sync.is-yellow {
   color: var(--tui-yellow);
 }
 
 .tui-col-ahead.is-blue {
+  color: var(--tui-blue);
+}
+
+.tui-col-pull.is-blue,
+.tui-col-push.is-blue {
   color: var(--tui-blue);
 }
 

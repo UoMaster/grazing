@@ -50,6 +50,21 @@ export function reducer(state: TuiState, action: Action): TuiState {
   const overlay = reduceOverlay(state, action);
   if (overlay) return overlay;
   switch (action.type) {
+    case 'cycleWorkspace': {
+      const visible = visibleWorkspaces(state);
+      if (visible.length === 0) return state;
+      const current = state.selected ? visible.findIndex((workspace) => workspace.id === state.selected) : -1;
+      const index = current < 0 ? 0 : (((current + action.delta) % visible.length) + visible.length) % visible.length;
+      const workspace = visible[index];
+      return {
+        ...state,
+        selected: workspace.id,
+        project: workspace.projects[0]?.name ?? null,
+        changes: { ...state.changes, project: undefined, selected: 0, patchFocus: false }
+      };
+    }
+    case 'toggleSidebar':
+      return { ...state, sidebar: !state.sidebar, focus: state.sidebar ? 'main' : 'sidebar' };
     case 'selectWorkspace': {
       const workspace = state.workspaces.find((entry) => entry.id === action.id);
       if (!workspace) return state;

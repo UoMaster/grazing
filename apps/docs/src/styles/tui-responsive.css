@@ -18,9 +18,13 @@
   }
 
   .tui-tr {
-    grid-template-columns: 12px minmax(44px, 0.8fr) minmax(56px, 1fr) minmax(40px, 0.6fr) 40px 34px 38px 50px 46px minmax(100px, 1.6fr);
+    grid-template-columns: 12px minmax(44px, 0.9fr) 44px 36px 34px 34px minmax(80px, 1.3fr);
     gap: 5px;
     font-size: 8.5px;
+  }
+
+  .tui-col-conflict {
+    display: none;
   }
 
   .tui-tabs-summary em {
@@ -78,14 +82,7 @@
   }
 
   .tui-tr {
-    grid-template-columns: 11px minmax(42px, 0.9fr) minmax(54px, 1fr) 38px 48px minmax(80px, 1.5fr);
-  }
-
-  .tui-col-base,
-  .tui-col-ahead,
-  .tui-col-behind,
-  .tui-col-unpushed {
-    display: none;
+    grid-template-columns: 11px minmax(42px, 0.9fr) 40px 32px 30px 30px minmax(70px, 1.2fr);
   }
 
   .tui-ship-row {
@@ -178,11 +175,7 @@
   }
 
   .tui-tr {
-    grid-template-columns: 10px minmax(40px, 0.9fr) 36px 46px minmax(0, 1.3fr);
-  }
-
-  .tui-col-branch {
-    display: none;
+    grid-template-columns: 10px minmax(40px, 0.9fr) 36px 30px 28px 28px minmax(0, 1.1fr);
   }
 
   .tui-ov-head span {
@@ -248,7 +241,7 @@
   }
 
   .tui-tr {
-    grid-template-columns: 10px minmax(40px, 1fr) 34px 42px;
+    grid-template-columns: 10px minmax(40px, 1fr) 34px 30px 28px 28px;
     font-size: 8px;
   }
 
