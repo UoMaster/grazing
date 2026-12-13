@@ -17,6 +17,14 @@ impl Drop for Core {
 #[test]
 fn core_serves_authenticated_state_and_jobs() {
     let fixture = common::Fixture::new();
+    fixture.repo("A");
+    common::assert_success(&common::run_create(&fixture, "core", &["--project", "A"]));
+    common::commit_file(
+        &fixture.workspace("parent/core").join("A"),
+        "a.txt",
+        "a\n",
+        "add a",
+    );
     let core = Core(
         common::grazing(&fixture.home)
             .args(["serve", "--service", "--port", "0"])
@@ -64,6 +72,26 @@ fn core_serves_authenticated_state_and_jobs() {
     assert!(snapshot.status().is_success());
     let body: Value = serde_json::from_str(&snapshot.body_mut().read_to_string().unwrap()).unwrap();
     assert!(body["workspaces"].is_array());
+    let workspace = body["workspaces"][0]["id"].as_str().unwrap().to_string();
+    let checks_agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(10)))
+        .http_status_as_error(false)
+        .build()
+        .into();
+    let mut checks = checks_agent
+        .get(format!("{url}/api/workspaces/{workspace}/checks"))
+        .header("Authorization", format!("Bearer {token}"))
+        .call()
+        .unwrap();
+    assert_eq!(checks.status(), 200);
+    let checks: Value = serde_json::from_str(&checks.body_mut().read_to_string().unwrap()).unwrap();
+    assert_eq!(checks["summary"]["errors"], 1);
+    assert!(
+        checks["projects"][0]["error"]
+            .as_str()
+            .unwrap()
+            .contains("no pull request")
+    );
 
     let mut job = agent
         .post(format!("{url}/api/jobs"))

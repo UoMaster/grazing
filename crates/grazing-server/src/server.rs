@@ -239,7 +239,7 @@ async fn checks(
 ) -> ApiResult<Json<ChecksPayload>> {
     let value = state
         .cli
-        .json(["checks", "--workspace", id.as_str(), "--json"])
+        .json_allow_failure(["checks", "--workspace", id.as_str(), "--json"])
         .await?;
     let report: grazing_schema::ShipReport = serde_json::from_value(value)?;
     Ok(Json(ChecksPayload {
