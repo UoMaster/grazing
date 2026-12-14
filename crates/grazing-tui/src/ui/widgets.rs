@@ -1,9 +1,10 @@
 use crate::input::{TextInput, fit};
+use crate::select::Selection;
 use crate::theme::Theme;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
-use unicode_width::UnicodeWidthChar;
+use ratatui::style::{Color, Modifier, Style};
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 pub fn fill(buf: &mut Buffer, area: Rect, style: Style) {
     if area.width == 0 || area.height == 0 {
@@ -177,6 +178,38 @@ pub fn button(buf: &mut Buffer, rect: Rect, label: &str, style: Style) {
             .saturating_sub(console::measure_text_width(label) as u16)
             / 2;
     put(buf, x, rect.y, rect.width, label, style);
+}
+
+pub fn hover(buf: &mut Buffer, rect: Rect, theme: &Theme) {
+    let area = buf.area.intersection(rect);
+    for y in area.y..area.bottom() {
+        for x in area.x..area.right() {
+            let bg = theme.hover_bg(buf[(x, y)].bg);
+            let cell = &mut buf[(x, y)];
+            cell.set_style(cell.style().bg(bg));
+        }
+    }
+}
+
+pub fn selection(buf: &mut Buffer, selection: &Selection, color: Color) {
+    let area = buf.area;
+    for y in area.y..area.bottom() {
+        let Some((from, to)) = selection.columns(y, area) else {
+            continue;
+        };
+        let mut x = area.x;
+        while x < area.right() {
+            let width = buf[(x, y)].symbol().width().max(1) as u16;
+            let next = x.saturating_add(width).min(area.right());
+            if x <= to && next > from {
+                for cell_x in x..next {
+                    let cell = &mut buf[(cell_x, y)];
+                    cell.set_style(cell.style().bg(color));
+                }
+            }
+            x = next;
+        }
+    }
 }
 
 pub fn scrollbar(

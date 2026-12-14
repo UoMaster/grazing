@@ -267,6 +267,89 @@ fn renders_every_view_on_the_smallest_terminal() {
 }
 
 #[test]
+fn activates_a_hit_on_mouse_release() {
+    use crate::hit::HitAction;
+    use crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+    let mut app = app_with_snapshot();
+    let backend = TestBackend::new(100, 30);
+    let mut terminal = Terminal::new(backend).unwrap();
+    let mut hits = Vec::new();
+    terminal
+        .draw(|frame| {
+            hits = crate::ui::render(&mut app, frame);
+        })
+        .unwrap();
+    let tab = hits
+        .iter()
+        .find(|hit| matches!(hit.action, HitAction::Tab(View::Activity)))
+        .unwrap()
+        .rect;
+    app.hits = hits;
+    let mouse = |kind| MouseEvent {
+        kind,
+        column: tab.x,
+        row: tab.y,
+        modifiers: KeyModifiers::NONE,
+    };
+    crate::keys::mouse(&mut app, mouse(MouseEventKind::Down(MouseButton::Left)));
+    assert_eq!(app.view, View::Overview);
+    crate::keys::mouse(&mut app, mouse(MouseEventKind::Up(MouseButton::Left)));
+    assert_eq!(app.view, View::Activity);
+}
+
+#[test]
+fn brightens_the_tab_under_the_pointer() {
+    use crate::hit::HitAction;
+    let mut app = app_with_snapshot();
+    let backend = TestBackend::new(120, 40);
+    let mut terminal = Terminal::new(backend).unwrap();
+    let mut hits = Vec::new();
+    terminal
+        .draw(|frame| {
+            hits = crate::ui::render(&mut app, frame);
+        })
+        .unwrap();
+    let tab = hits
+        .iter()
+        .find(|hit| matches!(hit.action, HitAction::Tab(View::Changes)))
+        .unwrap()
+        .rect;
+    let plain = terminal.backend().buffer().clone();
+    app.hits = hits;
+    app.mouse = (tab.x + 1, tab.y);
+    terminal
+        .draw(|frame| {
+            crate::ui::render(&mut app, frame);
+        })
+        .unwrap();
+    let hovered = terminal.backend().buffer();
+    assert_ne!(plain[(tab.x + 1, tab.y)].bg, hovered[(tab.x + 1, tab.y)].bg);
+}
+
+#[test]
+fn paints_and_captures_a_dragged_selection() {
+    let mut app = app_with_snapshot();
+    let backend = TestBackend::new(100, 30);
+    let mut terminal = Terminal::new(backend).unwrap();
+    terminal
+        .draw(|frame| {
+            crate::ui::render(&mut app, frame);
+        })
+        .unwrap();
+    let plain = terminal.backend().buffer().clone();
+    app.mouse_state.press(60, 5, None);
+    app.mouse_state.drag(70, 6);
+    terminal
+        .draw(|frame| {
+            crate::ui::render(&mut app, frame);
+        })
+        .unwrap();
+    let selected = terminal.backend().buffer();
+    assert_ne!(plain[(65, 5)].bg, selected[(65, 5)].bg);
+    assert!(!app.mouse_state.text.is_empty());
+}
+
+#[test]
 fn theme_preview_restores_the_original_on_cancel() {
     let mut app = app_with(None);
     let original = app.theme;

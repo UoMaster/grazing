@@ -1,6 +1,6 @@
 use crate::data::DiffMode;
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum Command {
     NewWorkspace,
     AddProject,

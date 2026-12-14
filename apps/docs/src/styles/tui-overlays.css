@@ -89,6 +89,10 @@
   font-weight: 600;
 }
 
+.tui-dialog-close:hover {
+  background: color-mix(in srgb, var(--tui-accent) 85%, white);
+}
+
 .tui-dialog-actions {
   display: flex;
   justify-content: flex-end;

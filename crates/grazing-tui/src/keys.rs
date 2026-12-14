@@ -248,17 +248,39 @@ pub fn mouse(app: &mut App, event: MouseEvent) {
     app.mouse = (event.column, event.row);
     match event.kind {
         MouseEventKind::Down(MouseButton::Left) => {
-            let Some(action) = hit::at(&app.hits, event.column, event.row) else {
-                if matches!(
+            let action = hit::at(&app.hits, event.column, event.row);
+            app.mouse_state.press(event.column, event.row, action);
+            app.update_hover();
+        }
+        MouseEventKind::Drag(MouseButton::Left) => {
+            let dragged = app.mouse_state.drag(event.column, event.row);
+            app.update_hover();
+            app.dirty |= dragged;
+        }
+        MouseEventKind::Up(MouseButton::Left) => {
+            let (press, selection, screen) = app.mouse_state.finish();
+            if let Some(selection) = selection.filter(|selection| selection.dragged()) {
+                let text = selection.text(&screen);
+                if !text.is_empty() {
+                    let chars = text.chars().count();
+                    app.copy_text(text, &format!("{chars} chars"));
+                }
+                app.dirty = true;
+            } else if let Some(press) = press {
+                if let Some(action) = press.action {
+                    let released = hit::at(&app.hits, event.column, event.row);
+                    if released.as_ref() == Some(&action) {
+                        dispatch_hit(app, action);
+                    }
+                } else if matches!(
                     app.overlays.last(),
                     Some(Overlay::Palette(_) | Overlay::Context(_))
                 ) {
                     app.overlays.pop();
                     app.dirty = true;
                 }
-                return;
-            };
-            dispatch_hit(app, action);
+            }
+            app.update_hover();
         }
         MouseEventKind::Down(MouseButton::Right) => {
             let Some(action) = hit::at(&app.hits, event.column, event.row) else {
@@ -279,6 +301,9 @@ pub fn mouse(app: &mut App, event: MouseEvent) {
         }
         MouseEventKind::ScrollDown => scroll(app, event.column, event.row, 3),
         MouseEventKind::ScrollUp => scroll(app, event.column, event.row, -3),
+        MouseEventKind::Moved => {
+            app.dirty |= app.update_hover();
+        }
         _ => {}
     }
 }

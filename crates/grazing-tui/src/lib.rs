@@ -10,6 +10,7 @@ mod input;
 mod keys;
 mod msg;
 mod overlay;
+mod select;
 pub(crate) mod task;
 mod text;
 mod theme;
@@ -20,8 +21,8 @@ mod util;
 use anyhow::{Context, Result};
 use crossterm::cursor::{Hide, Show};
 use crossterm::event::{
-    DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture, Event,
-    KeyEventKind,
+    DisableBracketedPaste, DisableFocusChange, DisableMouseCapture, EnableBracketedPaste,
+    EnableFocusChange, EnableMouseCapture, Event, KeyEventKind,
 };
 use crossterm::execute;
 use crossterm::terminal::{
@@ -45,6 +46,7 @@ impl Screen {
             out,
             EnterAlternateScreen,
             EnableMouseCapture,
+            EnableFocusChange,
             EnableBracketedPaste,
             Hide
         ) {
@@ -75,6 +77,7 @@ impl Drop for Screen {
         let _ = execute!(
             out,
             DisableBracketedPaste,
+            DisableFocusChange,
             DisableMouseCapture,
             LeaveAlternateScreen,
             Show
@@ -120,10 +123,18 @@ pub fn run() -> Result<()> {
                 }
                 Event::Mouse(mouse) => keys::mouse(&mut app, mouse),
                 Event::Paste(text) => keys::paste(&mut app, text),
-                Event::Resize(_, _) => app.dirty = true,
+                Event::Resize(_, _) => {
+                    app.mouse_state.reset();
+                    app.dirty = true;
+                }
                 Event::FocusGained => {
                     app.request_snapshot(true);
                     app.request_list();
+                    app.dirty = true;
+                }
+                Event::FocusLost => {
+                    app.mouse = (u16::MAX, u16::MAX);
+                    app.mouse_state.reset();
                     app.dirty = true;
                 }
                 _ => {}

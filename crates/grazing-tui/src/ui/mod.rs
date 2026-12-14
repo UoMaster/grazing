@@ -10,7 +10,7 @@ mod sidebar;
 mod widgets;
 
 use crate::app::{App, View};
-use crate::hit::{Hit, HitAction};
+use crate::hit::{self, Hit, HitAction};
 use crate::theme::Theme;
 use ratatui::Frame;
 use ratatui::buffer::Buffer;
@@ -82,7 +82,24 @@ pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
         hits.clear();
         overlay::render(app, overlay, buf, &mut hits);
     }
+    let hover = if app.mouse_state.dragging() {
+        None
+    } else {
+        hit::hover(&hits, app.mouse.0, app.mouse.1)
+    };
+    if let Some(hit) = hover {
+        widgets::hover(buf, hit.rect, &theme);
+    }
+    app.mouse_state.hover = hover.map(|hit| hit.action.clone());
     render_toast(app, main, buf);
+    if let Some(selection) = app
+        .mouse_state
+        .selection
+        .filter(|selection| selection.dragged())
+    {
+        widgets::selection(buf, &selection, theme.selection());
+        app.mouse_state.text = crate::select::capture(buf);
+    }
     hits
 }
 

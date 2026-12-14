@@ -7,7 +7,7 @@ pub struct Hit {
     pub action: HitAction,
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum HitAction {
     Workspace(String),
     Group(String),
@@ -44,7 +44,7 @@ pub enum HitAction {
     ActivityArea,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ScrollArea {
     Sidebar,
     Overview,
@@ -68,18 +68,19 @@ impl Hit {
 pub fn at(hits: &[Hit], x: u16, y: u16) -> Option<HitAction> {
     hits.iter()
         .rev()
-        .find(|hit| {
-            x >= hit.rect.x && x < hit.rect.right() && y >= hit.rect.y && y < hit.rect.bottom()
-        })
+        .find(|hit| contains(hit, x, y))
         .map(|hit| hit.action.clone())
+}
+
+pub fn hover(hits: &[Hit], x: u16, y: u16) -> Option<&Hit> {
+    hits.iter()
+        .rev()
+        .find(|hit| contains(hit, x, y) && hoverable(&hit.action))
 }
 
 pub fn scroll_area(hits: &[Hit], x: u16, y: u16) -> Option<ScrollArea> {
     hits.iter().rev().find_map(|hit| {
-        if x >= hit.rect.x
-            && x < hit.rect.right()
-            && y >= hit.rect.y
-            && y < hit.rect.bottom()
+        if contains(hit, x, y)
             && let HitAction::Scroll(area) = hit.action
         {
             Some(area)
@@ -87,4 +88,15 @@ pub fn scroll_area(hits: &[Hit], x: u16, y: u16) -> Option<ScrollArea> {
             None
         }
     })
+}
+
+fn contains(hit: &Hit, x: u16, y: u16) -> bool {
+    x >= hit.rect.x && x < hit.rect.right() && y >= hit.rect.y && y < hit.rect.bottom()
+}
+
+fn hoverable(action: &HitAction) -> bool {
+    !matches!(
+        action,
+        HitAction::Scroll(_) | HitAction::PatchFocus | HitAction::ActivityArea
+    )
 }

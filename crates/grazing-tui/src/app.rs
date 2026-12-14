@@ -139,6 +139,7 @@ pub struct App {
     pub command_history: Vec<String>,
     pub hits: Vec<crate::hit::Hit>,
     pub mouse: (u16, u16),
+    pub mouse_state: crate::select::MouseState,
     pub theme: Theme,
     pub theme_name: String,
     pub theme_config: ThemeConfig,
@@ -235,6 +236,7 @@ impl App {
             command_history: Vec::new(),
             hits: Vec::new(),
             mouse: (0, 0),
+            mouse_state: crate::select::MouseState::default(),
             theme: Theme::grazing(),
             theme_name: crate::theme::DEFAULT_THEME.to_string(),
             theme_config: ThemeConfig::default(),
@@ -287,6 +289,19 @@ impl App {
             created: Instant::now(),
         });
         self.dirty = true;
+    }
+
+    pub fn update_hover(&mut self) -> bool {
+        let next = if self.mouse_state.dragging() {
+            None
+        } else {
+            crate::hit::hover(&self.hits, self.mouse.0, self.mouse.1).map(|hit| hit.action.clone())
+        };
+        if self.mouse_state.hover == next {
+            return false;
+        }
+        self.mouse_state.hover = next;
+        true
     }
 
     pub fn request_list(&mut self) {

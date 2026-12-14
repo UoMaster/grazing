@@ -149,6 +149,13 @@ export const helpSections = [
     ]
   },
   {
+    title: 'mouse',
+    items: [
+      ['click', 'open, focus, or run'],
+      ['drag', 'select and copy text']
+    ]
+  },
+  {
     title: 'workspaces',
     items: [
       ['n', 'new workspace'],

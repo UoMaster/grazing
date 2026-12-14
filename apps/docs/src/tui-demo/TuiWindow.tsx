@@ -85,15 +85,45 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
     return () => window.clearTimeout(timer);
   }, [overlayCount, topKind, buildTyping, buildKey, state.filterActive, state.ended, full, engaged]);
 
+  const dragRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressClick = useRef(false);
+  const focusOnUp = useRef(true);
+
   const focusRoot = () => rootRef.current?.focus({ preventScroll: true });
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     setEngaged(true);
+    suppressClick.current = false;
     const target = event.target as HTMLElement;
-    if (target.closest('input, textarea, select')) return;
-    event.preventDefault();
+    focusOnUp.current = !target.closest('input, textarea, select');
+    if (!focusOnUp.current) return;
+    dragRef.current = { x: event.clientX, y: event.clientY };
     focusRoot();
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const origin = dragRef.current;
+    if (!origin) return;
+    if (Math.abs(event.clientX - origin.x) > 3 || Math.abs(event.clientY - origin.y) > 3) {
+      suppressClick.current = true;
+      dragRef.current = null;
+    }
+  };
+
+  const onPointerUp = () => {
+    dragRef.current = null;
+    if (!suppressClick.current && focusOnUp.current) focusRoot();
+    window.setTimeout(() => {
+      suppressClick.current = false;
+    }, 0);
+  };
+
+  const onClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!suppressClick.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    suppressClick.current = false;
   };
 
   const onContext = (project: string | undefined, event: React.MouseEvent<HTMLElement>) => {
@@ -145,6 +175,10 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
       aria-label="grazing interactive dashboard"
       onKeyDown={(event) => handleTuiKey(event, state, dispatch, refs, compact)}
       onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onClickCapture={onClickCapture}
       onFocusCapture={() => setFocused(true)}
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);

@@ -82,7 +82,7 @@ export const en = {
       theme: 'theme',
       palette: 'palette'
     },
-    stageHint: 'Click the window, then use the real keys. Press ? for the full map, or t to preview themes.',
+    stageHint: 'Click the window, then use the real keys and mouse. Hover to preview buttons, drag across text to select and copy it, and press ? for the full map.',
     themeNote: 'Themes live in ~/.grazing/config.toml. Press t, preview any of the 19 palettes, and Enter writes the choice.',
     features: [
       {

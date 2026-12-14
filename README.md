@@ -190,9 +190,10 @@ means the base branch has commits to bring in (`s` syncs them), `pull` counts th
 behind the base branch, `push` counts commits that are not pushed to the remote yet, and `conflict`
 counts files with merge conflicts. The project detail line repeats them in words.
 
-The dashboard is mouse-friendly: click workspaces and tabs, click project rows, right-click a
-workspace or project for its context menu, and scroll lists and patches with the wheel. Jobs keep
-streaming while you move around and continue running in the core service after you quit.
+The dashboard is mouse-friendly: hover a row, tab, or button to see it respond, click workspaces and
+tabs, click project rows, right-click a workspace or project for its context menu, scroll lists and
+patches with the wheel, and drag across text to copy it to the clipboard. Jobs keep streaming while
+you move around and continue running in the core service after you quit.
 
 Bare `grazing` requires a terminal. When stdin or stdout is not a terminal, it prints the command
 help and exits with status 2 so scripts and batch usage never hang.
