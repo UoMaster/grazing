@@ -13,6 +13,7 @@ import { HelpOverlay } from './overlays/Help';
 import { InputOverlay } from './overlays/Input';
 import { PaletteOverlay } from './overlays/Palette';
 import { PickerOverlay } from './overlays/Picker';
+import { ThemeOverlay } from './overlays/Theme';
 import { handleTuiKey } from './keymap';
 import { selectedWorkspace, topOverlay } from './state';
 import type { Overlay } from './types';
@@ -128,6 +129,7 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
         {overlay.kind === 'confirm' ? <ConfirmOverlay confirm={overlay.confirm} dispatch={dispatch} /> : null}
         {overlay.kind === 'input' ? <InputOverlay input={overlay} dispatch={dispatch} /> : null}
         {overlay.kind === 'picker' ? <PickerOverlay state={state} picker={overlay} dispatch={dispatch} /> : null}
+        {overlay.kind === 'theme' ? <ThemeOverlay overlay={overlay} dispatch={dispatch} /> : null}
         {overlay.kind === 'build' ? <BuildOverlay state={state} build={overlay.build} dispatch={dispatch} /> : null}
       </div>
     );
@@ -135,6 +137,7 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
 
   return (
     <div
+      data-tui-theme={state.theme === 'grazing' ? undefined : state.theme}
       className={`tui-window ${full ? 'is-full' : ''} ${focused ? 'is-focused' : ''} ${state.sidebar ? '' : 'is-sidebar-hidden'}`}
       ref={rootRef}
       tabIndex={0}

@@ -33,6 +33,7 @@ pub fn key(app: &mut App, key: KeyEvent) {
 fn main_key(app: &mut App, key: KeyEvent) {
     match key.code {
         KeyCode::Char('?') => app.open_help(),
+        KeyCode::Char('t') => app.open_theme(),
         KeyCode::Char('p') if key.modifiers.contains(KeyModifiers::CONTROL) => app.open_palette(),
         KeyCode::Char(':') => app.open_palette(),
         KeyCode::Char('q') => app.quit(),
@@ -357,6 +358,9 @@ fn dispatch_hit(app: &mut App, action: HitAction) {
                 confirm.autostash = !confirm.autostash;
             }
         }
+        HitAction::ThemeSelect(index) => app.theme_select(index),
+        HitAction::ThemeApply => app.theme_apply(),
+        HitAction::ThemeCancel => app.theme_cancel(),
         HitAction::ContextItem(index) => {
             if let Some(Overlay::Context(context)) = app.overlays.last_mut() {
                 context.selected = index;

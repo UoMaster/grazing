@@ -153,7 +153,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             area.y + 1,
             area.width.saturating_sub(4),
             "no projects in this workspace · press a to add one",
-            Style::new().fg(theme.dim).bg(theme.bg),
+            Style::new().fg(theme.overlay1).bg(theme.bg),
         );
         hits.push(Hit::new(area, HitAction::Scroll(ScrollArea::Overview)));
         return;
@@ -181,7 +181,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             area.y,
             value_width,
             label,
-            Style::new().fg(theme.faint).bg(theme.bg),
+            Style::new().fg(theme.overlay0).bg(theme.bg),
         );
         x += value_width + 1;
     }
@@ -192,7 +192,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             area.y,
             plan.conflict,
             "conflict",
-            Style::new().fg(theme.faint).bg(theme.bg),
+            Style::new().fg(theme.overlay0).bg(theme.bg),
         );
         x += plan.conflict + 1;
     }
@@ -203,7 +203,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             area.y,
             plan.last,
             "last",
-            Style::new().fg(theme.faint).bg(theme.bg),
+            Style::new().fg(theme.overlay0).bg(theme.bg),
         );
     }
     let body = Rect::new(
@@ -236,7 +236,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
         }
         let is_selected = index == selected;
         let bg = if is_selected {
-            theme.selection
+            theme.active_row_bg
         } else {
             theme.bg
         };
@@ -267,7 +267,11 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             plan.name,
             &row.name,
             Style::new()
-                .fg(if is_selected { theme.text } else { theme.muted })
+                .fg(if is_selected {
+                    theme.text
+                } else {
+                    theme.subtext0
+                })
                 .bg(bg)
                 .add_modifier(if is_selected {
                     Modifier::BOLD
@@ -281,7 +285,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
         } else if row.error.is_some() {
             ("error".to_string(), theme.red)
         } else if row.changes == 0 {
-            ("clean".to_string(), theme.dim)
+            ("clean".to_string(), theme.overlay1)
         } else {
             (row.changes.to_string(), theme.yellow)
         };
@@ -303,7 +307,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             &ahead,
             Style::new()
                 .fg(if ahead == "-" {
-                    theme.faint
+                    theme.overlay0
                 } else {
                     theme.blue
                 })
@@ -325,7 +329,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
                 .fg(if sync == "yes" {
                     theme.yellow
                 } else {
-                    theme.faint
+                    theme.overlay0
                 })
                 .bg(bg),
         );
@@ -338,7 +342,11 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             PULL_WIDTH,
             &pull,
             Style::new()
-                .fg(if pull == "-" { theme.faint } else { theme.blue })
+                .fg(if pull == "-" {
+                    theme.overlay0
+                } else {
+                    theme.blue
+                })
                 .bg(bg),
         );
         x += PULL_WIDTH + 1;
@@ -350,7 +358,11 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             PUSH_WIDTH,
             &push,
             Style::new()
-                .fg(if push == "-" { theme.faint } else { theme.blue })
+                .fg(if push == "-" {
+                    theme.overlay0
+                } else {
+                    theme.blue
+                })
                 .bg(bg),
         );
         x += PUSH_WIDTH + 1;
@@ -366,7 +378,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
                     .fg(if row.conflicts > 0 {
                         theme.red
                     } else {
-                        theme.faint
+                        theme.overlay0
                     })
                     .bg(bg),
             );
@@ -398,7 +410,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
                     y,
                     plan.last,
                     &row.last,
-                    Style::new().fg(theme.dim).bg(bg),
+                    Style::new().fg(theme.overlay1).bg(bg),
                 );
             }
         }

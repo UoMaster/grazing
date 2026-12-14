@@ -1,18 +1,18 @@
 use crate::app::{App, LogKind};
 use crate::hit::{Hit, HitAction, ScrollArea};
-use crate::theme::{THEME, Theme};
+use crate::theme::Theme;
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
 pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
-    let theme = THEME;
+    let theme = app.theme;
     if area.height < 2 {
         return;
     }
     let title_style = Style::new()
-        .fg(theme.dim)
+        .fg(theme.overlay1)
         .bg(theme.bg)
         .add_modifier(Modifier::BOLD);
     widgets::put(
@@ -45,7 +45,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
             area.y,
             &format!("{} lines", app.activity.lines.len()),
-            Style::new().fg(theme.faint).bg(theme.bg),
+            Style::new().fg(theme.overlay0).bg(theme.bg),
         );
         let _ = last;
     }
@@ -53,7 +53,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         buf,
         Rect::new(area.x + 2, area.y + 1, area.width.saturating_sub(4), 1),
         area.y + 1,
-        Style::new().fg(theme.surface_hi).bg(theme.bg),
+        Style::new().fg(theme.surface1).bg(theme.bg),
     );
     let body = Rect::new(
         area.x,
@@ -120,11 +120,11 @@ fn line_style(kind: LogKind, theme: &Theme) -> Style {
             .fg(theme.accent)
             .bg(theme.bg)
             .add_modifier(Modifier::BOLD),
-        LogKind::Output => Style::new().fg(theme.muted).bg(theme.bg),
+        LogKind::Output => Style::new().fg(theme.subtext0).bg(theme.bg),
         LogKind::Stderr => Style::new().fg(theme.yellow).bg(theme.bg),
         LogKind::Success => Style::new().fg(theme.green).bg(theme.bg),
         LogKind::Error => Style::new().fg(theme.red).bg(theme.bg),
-        LogKind::Dim => Style::new().fg(theme.faint).bg(theme.bg),
+        LogKind::Dim => Style::new().fg(theme.overlay0).bg(theme.bg),
     }
 }
 
@@ -137,7 +137,7 @@ fn centered(buf: &mut Buffer, area: Rect, title: &str, hint: &str, theme: &Theme
         y.saturating_sub(1),
         width,
         title,
-        Style::new().fg(theme.dim).bg(theme.bg),
+        Style::new().fg(theme.overlay1).bg(theme.bg),
     );
     let width = console::measure_text_width(hint).min(area.width as usize) as u16;
     widgets::put(
@@ -146,6 +146,6 @@ fn centered(buf: &mut Buffer, area: Rect, title: &str, hint: &str, theme: &Theme
         y,
         width,
         hint,
-        Style::new().fg(theme.faint).bg(theme.bg),
+        Style::new().fg(theme.overlay0).bg(theme.bg),
     );
 }

@@ -2,7 +2,7 @@ use crate::app::{App, Command};
 use crate::data::{DiffMode, FileEntry};
 use crate::hit::{Hit, HitAction, ScrollArea};
 use crate::input::fit;
-use crate::theme::{THEME, Theme};
+use crate::theme::Theme;
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -14,7 +14,7 @@ enum Line {
 }
 
 pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
-    let theme = THEME;
+    let theme = app.theme;
     if area.height < 3 {
         return;
     }
@@ -42,7 +42,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         for y in body.y..body.bottom() {
             buf[(list.right(), y)]
                 .set_symbol("│")
-                .set_style(Style::new().fg(theme.surface_hi).bg(theme.bg));
+                .set_style(Style::new().fg(theme.surface1).bg(theme.bg));
         }
         render_list(app, list, buf, hits, &theme);
         render_patch(app, patch, buf, hits, &theme);
@@ -61,7 +61,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             buf,
             Rect::new(body.x, list.bottom(), body.width, 1),
             list.bottom(),
-            Style::new().fg(theme.surface_hi).bg(theme.bg),
+            Style::new().fg(theme.surface1).bg(theme.bg),
         );
         render_list(app, list, buf, hits, &theme);
         render_patch(app, patch, buf, hits, &theme);
@@ -76,11 +76,11 @@ fn render_header(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
         let rect = Rect::new(x, area.y, width, 1);
         let style = if app.changes.mode == mode {
             Style::new()
-                .fg(theme.accent_text)
+                .fg(theme.accent_foreground())
                 .bg(theme.accent)
                 .add_modifier(Modifier::BOLD)
         } else {
-            Style::new().fg(theme.dim).bg(theme.surface)
+            Style::new().fg(theme.overlay1).bg(theme.surface0)
         };
         widgets::button(buf, rect, &label, style);
         hits.push(Hit::new(
@@ -105,7 +105,7 @@ fn render_header(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
             Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
             area.y,
             &right,
-            Style::new().fg(theme.dim).bg(theme.bg),
+            Style::new().fg(theme.overlay1).bg(theme.bg),
         );
     } else if x + compact_width + 2 <= area.right() {
         widgets::put_right(
@@ -113,14 +113,14 @@ fn render_header(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
             Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
             area.y,
             &compact,
-            Style::new().fg(theme.dim).bg(theme.bg),
+            Style::new().fg(theme.overlay1).bg(theme.bg),
         );
     }
     widgets::hline(
         buf,
         Rect::new(area.x + 2, area.y + 1, area.width.saturating_sub(4), 1),
         area.y + 1,
-        Style::new().fg(theme.surface_hi).bg(theme.bg),
+        Style::new().fg(theme.surface1).bg(theme.bg),
     );
 }
 
@@ -153,11 +153,11 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
         .collect::<Vec<FileEntry>>();
     if app.changes.snapshot.is_none() {
         let (text, color) = if app.changes.loading {
-            (format!("{} reading diff…", app.spinner()), theme.dim)
+            (format!("{} reading diff…", app.spinner()), theme.overlay1)
         } else if let Some(error) = &app.changes.error {
             (format!("! {error}"), theme.red)
         } else {
-            ("no diff loaded".to_string(), theme.dim)
+            ("no diff loaded".to_string(), theme.overlay1)
         };
         widgets::put(
             buf,
@@ -202,7 +202,7 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                     area.width.saturating_sub(1),
                     project,
                     Style::new()
-                        .fg(theme.muted)
+                        .fg(theme.subtext0)
                         .bg(theme.bg)
                         .add_modifier(Modifier::BOLD),
                 );
@@ -211,7 +211,7 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                     Rect::new(area.x, y, area.width.saturating_sub(1), 1),
                     y,
                     &format!("{count}"),
-                    Style::new().fg(theme.faint).bg(theme.bg),
+                    Style::new().fg(theme.overlay0).bg(theme.bg),
                 );
             }
             Line::File(index) => {
@@ -219,7 +219,11 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                     continue;
                 };
                 let selected = *index == app.changes.selected;
-                let bg = if selected { theme.selection } else { theme.bg };
+                let bg = if selected {
+                    theme.active_row_bg
+                } else {
+                    theme.bg
+                };
                 let rect = Rect::new(area.x, y, area.width, 1);
                 widgets::fill(buf, rect, Style::new().bg(bg));
                 let stats = if file.binary {
@@ -241,7 +245,7 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                     path_width,
                     &file.path,
                     Style::new()
-                        .fg(if selected { theme.text } else { theme.muted })
+                        .fg(if selected { theme.text } else { theme.subtext0 })
                         .bg(bg),
                 );
                 if show_stats {
@@ -250,7 +254,7 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                         Rect::new(area.x, y, area.width.saturating_sub(2), 1),
                         y,
                         &stats,
-                        Style::new().fg(theme.dim).bg(bg),
+                        Style::new().fg(theme.overlay1).bg(bg),
                     );
                 }
                 hits.push(Hit::new(rect, HitAction::SelectFile(*index)));
@@ -282,7 +286,7 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
             area.y + 1,
             area.width.saturating_sub(2),
             "no changes",
-            Style::new().fg(theme.dim).bg(theme.bg),
+            Style::new().fg(theme.overlay1).bg(theme.bg),
         );
     }
 }
@@ -325,7 +329,7 @@ fn render_patch(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
         area.width.saturating_sub(2 + stats_width + 2),
         &title,
         Style::new()
-            .fg(if active { theme.accent } else { theme.dim })
+            .fg(if active { theme.accent } else { theme.overlay1 })
             .bg(theme.bg),
     );
     if let Some(stats) = &stats {
@@ -334,14 +338,14 @@ fn render_patch(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
             area.y,
             stats,
-            Style::new().fg(theme.dim).bg(theme.bg),
+            Style::new().fg(theme.overlay1).bg(theme.bg),
         );
     }
     widgets::hline(
         buf,
         Rect::new(area.x, area.y + 1, area.width.saturating_sub(1), 1),
         area.y + 1,
-        Style::new().fg(theme.surface_hi).bg(theme.bg),
+        Style::new().fg(theme.surface1).bg(theme.bg),
     );
     if area.height < 3 {
         return;
@@ -371,12 +375,22 @@ fn render_patch(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
         } else {
             "select a file"
         };
-        centered_text(buf, body, text, Style::new().fg(theme.dim).bg(theme.bg));
+        centered_text(
+            buf,
+            body,
+            text,
+            Style::new().fg(theme.overlay1).bg(theme.bg),
+        );
         return;
     }
     if app.changes.patch_loading {
         let text = format!("{} loading patch…", app.spinner());
-        centered_text(buf, body, &text, Style::new().fg(theme.dim).bg(theme.bg));
+        centered_text(
+            buf,
+            body,
+            &text,
+            Style::new().fg(theme.overlay1).bg(theme.bg),
+        );
         return;
     }
     if let Some(error) = &app.changes.patch_error {
@@ -395,7 +409,7 @@ fn render_patch(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             buf,
             body,
             "loading…",
-            Style::new().fg(theme.dim).bg(theme.bg),
+            Style::new().fg(theme.overlay1).bg(theme.bg),
         );
         return;
     };
@@ -428,7 +442,7 @@ fn render_patch(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
         if cut && body.width >= 3 {
             buf[(body.right() - 2, y)]
                 .set_symbol("›")
-                .set_style(Style::new().fg(theme.faint).bg(theme.bg));
+                .set_style(Style::new().fg(theme.overlay0).bg(theme.bg));
         }
     }
     if max_scroll > 0 {
@@ -450,7 +464,7 @@ fn patch_style(line: &str, theme: &Theme) -> Style {
     } else if line.starts_with("@@") {
         style.fg(theme.mauve)
     } else if line.starts_with("+++") || line.starts_with("---") || line.starts_with("index ") {
-        style.fg(theme.dim)
+        style.fg(theme.overlay1)
     } else if line.starts_with('+') {
         style.fg(theme.green)
     } else if line.starts_with('-') {
@@ -458,7 +472,7 @@ fn patch_style(line: &str, theme: &Theme) -> Style {
     } else if line.starts_with("Binary") {
         style.fg(theme.yellow)
     } else {
-        style.fg(theme.muted)
+        style.fg(theme.subtext0)
     }
 }
 

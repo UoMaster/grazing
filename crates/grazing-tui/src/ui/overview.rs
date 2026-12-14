@@ -1,6 +1,6 @@
 use crate::app::{App, Command};
 use crate::hit::{Hit, HitAction, ScrollArea};
-use crate::theme::{THEME, Theme};
+use crate::theme::Theme;
 use crate::time::relative_time;
 use crate::ui::widgets;
 use crate::util;
@@ -17,7 +17,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         render_empty(app, area, buf, hits);
         return;
     }
-    let theme = THEME;
+    let theme = app.theme;
     let header_height = if area.height >= 26 {
         4
     } else if area.height >= 9 {
@@ -54,7 +54,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
     }
 }
 
-fn render_empty(_app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
+fn render_empty(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let width = area.width.min(58);
     let height = 9;
     let rect = Rect::new(
@@ -63,7 +63,7 @@ fn render_empty(_app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
         width,
         height,
     );
-    let theme = THEME;
+    let theme = app.theme;
     if let Some(inner) = widgets::panel(
         buf,
         rect,
@@ -87,7 +87,7 @@ fn render_empty(_app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
             inner.y + 2,
             inner.width.saturating_sub(2),
             "multi-project git worktrees",
-            Style::new().fg(theme.dim).bg(theme.bg),
+            Style::new().fg(theme.overlay1).bg(theme.bg),
         );
         widgets::put(
             buf,
@@ -103,7 +103,7 @@ fn render_empty(_app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
             inner.y + 5,
             inner.width.saturating_sub(2),
             "?   keys",
-            Style::new().fg(theme.dim).bg(theme.bg),
+            Style::new().fg(theme.overlay1).bg(theme.bg),
         );
         let hit = Rect::new(inner.x + 1, inner.y + 4, inner.width.saturating_sub(2), 1);
         hits.push(Hit::new(hit, HitAction::Footer(Command::NewWorkspace)));
@@ -146,7 +146,7 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, _hits: &mut Vec<Hit>, 
             area.y,
             branch_room,
             &format!("branch {}", details.branch),
-            Style::new().fg(theme.dim).bg(theme.bg),
+            Style::new().fg(theme.overlay1).bg(theme.bg),
         );
     }
     if agents_width > 0 {
@@ -191,7 +191,7 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, _hits: &mut Vec<Hit>, 
                 {
                     theme.red
                 } else {
-                    theme.muted
+                    theme.subtext0
                 },
             )
             .bg(theme.bg),
@@ -206,7 +206,7 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, _hits: &mut Vec<Hit>, 
             area.y + 2,
             area.width.saturating_sub(4),
             &text,
-            Style::new().fg(theme.faint).bg(theme.bg),
+            Style::new().fg(theme.overlay0).bg(theme.bg),
         );
     }
     rule(buf, area, theme);
@@ -218,7 +218,7 @@ fn rule(buf: &mut Buffer, area: Rect, theme: &Theme) {
         buf,
         Rect::new(area.x + 2, y, area.width.saturating_sub(4), 1),
         y,
-        Style::new().fg(theme.surface_hi).bg(theme.bg),
+        Style::new().fg(theme.surface1).bg(theme.bg),
     );
 }
 
@@ -227,7 +227,7 @@ fn render_detail(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
         buf,
         area,
         area.y,
-        Style::new().fg(theme.surface_hi).bg(theme.bg),
+        Style::new().fg(theme.surface1).bg(theme.bg),
     );
     let Some(project) = app.selected_project() else {
         return;
@@ -275,7 +275,7 @@ fn render_detail(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
         area.width.saturating_sub(4),
         &text,
         Style::new()
-            .fg(if warn { theme.red } else { theme.muted })
+            .fg(if warn { theme.red } else { theme.subtext0 })
             .bg(theme.bg),
     );
     if area.height >= 4 {
@@ -308,7 +308,7 @@ fn render_detail(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
                     {
                         theme.red
                     } else {
-                        theme.dim
+                        theme.overlay1
                     },
                 )
                 .bg(theme.bg),

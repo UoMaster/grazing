@@ -3,6 +3,7 @@ import { cancelJobConfirm } from './confirms';
 import { landJob, removeProjectJob, removeWorkspaceJob, runJob, shipJob, syncJob } from './jobs';
 import { choosePicker, pickerBranches, reduceBuild } from './reduceBuild';
 import { selectedWorkspace, startJob, toastState, topOverlay } from './state';
+import { TUI_THEMES, themeAt, themeIndex } from './themes';
 import type { Action, DemoCommand, TuiState } from './types';
 
 function runCommand(state: TuiState, command: DemoCommand): TuiState {
@@ -12,6 +13,47 @@ function runCommand(state: TuiState, command: DemoCommand): TuiState {
 export function reduceOverlay(state: TuiState, action: Action): TuiState | null {
   const top = topOverlay(state);
   switch (action.type) {
+    case 'openTheme':
+      return {
+        ...state,
+        filterActive: false,
+        overlays: [{ kind: 'theme', selected: themeIndex(state.theme), original: state.theme }]
+      };
+    case 'themeMove':
+    case 'themeSelect': {
+      if (!top || top.kind !== 'theme') return null;
+      const index =
+        action.type === 'themeMove'
+          ? Math.min(Math.max(top.selected + action.delta, 0), TUI_THEMES.length - 1)
+          : Math.min(Math.max(action.index, 0), TUI_THEMES.length - 1);
+      const theme = themeAt(index);
+      return {
+        ...state,
+        theme,
+        overlays: state.overlays.map((overlay, itemIndex) =>
+          itemIndex === state.overlays.length - 1 && overlay.kind === 'theme'
+            ? { ...overlay, selected: index, error: undefined }
+            : overlay
+        )
+      };
+    }
+    case 'themeApply': {
+      if (!top || top.kind !== 'theme') return null;
+      return {
+        ...state,
+        overlays: state.overlays.slice(0, -1),
+        toast: { id: state.seq + 1, text: `theme · ${state.theme}`, kind: 'success' },
+        seq: state.seq + 1
+      };
+    }
+    case 'themeCancel': {
+      if (!top || top.kind !== 'theme') return null;
+      return {
+        ...state,
+        theme: top.original,
+        overlays: state.overlays.slice(0, -1)
+      };
+    }
     case 'openPalette':
       return { ...state, filterActive: false, overlays: [{ kind: 'palette', value: '', selected: 0 }] };
     case 'paletteValue': {

@@ -21,6 +21,7 @@ export function initialState(): TuiState {
     toast: null,
     pendingCopy: null,
     lastCommand: 'cargo test',
+    theme: 'grazing',
     history: ['cargo test', 'cargo clippy --all-targets', 'git status --short'],
     ended: false,
     refreshedAt: Date.now(),

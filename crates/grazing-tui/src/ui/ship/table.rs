@@ -81,7 +81,7 @@ pub(super) fn render_table(
             area.y + 1,
             area.width.saturating_sub(4),
             "no projects in this workspace · press a to add one",
-            Style::new().fg(theme.dim).bg(theme.bg),
+            Style::new().fg(theme.overlay1).bg(theme.bg),
         );
         hits.push(Hit::new(area, HitAction::Scroll(ScrollArea::Ship)));
         return;
@@ -112,7 +112,7 @@ pub(super) fn render_table(
             area.y,
             value_width,
             label,
-            Style::new().fg(theme.faint).bg(theme.bg),
+            Style::new().fg(theme.overlay0).bg(theme.bg),
         );
         x += value_width + 1;
     }
@@ -123,7 +123,7 @@ pub(super) fn render_table(
             area.y,
             merge_width,
             "merge",
-            Style::new().fg(theme.faint).bg(theme.bg),
+            Style::new().fg(theme.overlay0).bg(theme.bg),
         );
         x += merge_width + 1;
     }
@@ -134,7 +134,7 @@ pub(super) fn render_table(
             area.y,
             ready_width,
             "ready",
-            Style::new().fg(theme.faint).bg(theme.bg),
+            Style::new().fg(theme.overlay0).bg(theme.bg),
         );
         x += ready_width + 1;
     }
@@ -145,7 +145,7 @@ pub(super) fn render_table(
             area.y,
             error_width,
             "detail",
-            Style::new().fg(theme.faint).bg(theme.bg),
+            Style::new().fg(theme.overlay0).bg(theme.bg),
         );
     }
     let body = Rect::new(
@@ -178,7 +178,7 @@ pub(super) fn render_table(
         }
         let is_selected = index == selected;
         let bg = if is_selected {
-            theme.selection
+            theme.active_row_bg
         } else {
             theme.bg
         };
@@ -201,7 +201,11 @@ pub(super) fn render_table(
             name_width,
             &row.name,
             Style::new()
-                .fg(if is_selected { theme.text } else { theme.muted })
+                .fg(if is_selected {
+                    theme.text
+                } else {
+                    theme.subtext0
+                })
                 .bg(bg)
                 .add_modifier(if is_selected {
                     Modifier::BOLD
@@ -237,7 +241,7 @@ pub(super) fn render_table(
                 y,
                 merge_width,
                 &row.merge,
-                Style::new().fg(theme.dim).bg(bg),
+                Style::new().fg(theme.overlay1).bg(bg),
             );
             x += merge_width + 1;
         }
@@ -266,7 +270,7 @@ pub(super) fn render_table(
                     .fg(if row.error.is_some() {
                         theme.red
                     } else {
-                        theme.dim
+                        theme.overlay1
                     })
                     .bg(bg),
             );
@@ -281,7 +285,7 @@ fn state_color(row: &Row, theme: &Theme) -> ratatui::style::Color {
     } else if !row.ready || row.checks == "pending" {
         theme.yellow
     } else if row.checks == "none" || row.merge == "-" {
-        theme.dim
+        theme.overlay1
     } else {
         theme.green
     }
@@ -292,6 +296,6 @@ fn check_color(state: &str, theme: &Theme) -> ratatui::style::Color {
         "passing" => theme.green,
         "pending" => theme.yellow,
         "failing" => theme.red,
-        _ => theme.faint,
+        _ => theme.overlay0,
     }
 }

@@ -1,23 +1,26 @@
 use crate::app::App;
 use crate::hit::{Hit, HitAction, ScrollArea};
 use crate::overlay::{Overlay, PaletteOverlay};
-use crate::theme::{THEME, Theme};
+use crate::theme::Theme;
 use crate::ui::{build, widgets};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
 mod dialog;
+mod theme;
 
 pub fn render(app: &App, overlay: &Overlay, buf: &mut Buffer, hits: &mut Vec<Hit>) {
+    let theme = app.theme;
     match overlay {
         Overlay::Help(help) => render_help(app, help.scroll, buf, hits),
         Overlay::Palette(palette) => render_palette(app, palette, buf, hits),
         Overlay::Context(context) => render_context(app, context, buf, hits),
         Overlay::Confirm(confirm) => dialog::render_confirm(app, confirm, buf, hits),
-        Overlay::Input(input) => dialog::render_input(input, buf, hits),
-        Overlay::Picker(picker) => dialog::render_picker(picker, buf, hits),
+        Overlay::Input(input) => dialog::render_input(input, buf, hits, &theme),
+        Overlay::Picker(picker) => dialog::render_picker(picker, buf, hits, &theme),
         Overlay::Build(state) => build::render(app, state, buf, hits),
+        Overlay::Theme(overlay) => theme::render(app, overlay, buf, hits),
     }
 }
 
@@ -26,13 +29,13 @@ pub(super) fn rect_for(area: Rect, width: u16, height: u16) -> Option<Rect> {
 }
 
 fn render_help(app: &App, scroll: usize, buf: &mut Buffer, hits: &mut Vec<Hit>) {
+    let theme = app.theme;
     let area = buf.area;
     let Some(rect) = rect_for(area, 76, 24) else {
         return;
     };
-    let theme = THEME;
-    let border = Style::new().fg(theme.accent).bg(theme.panel);
-    let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel)) else {
+    let border = Style::new().fg(theme.accent).bg(theme.panel_bg);
+    let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) else {
         return;
     };
     widgets::panel_title(
@@ -41,9 +44,9 @@ fn render_help(app: &App, scroll: usize, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         "keys",
         Style::new()
             .fg(theme.accent)
-            .bg(theme.panel)
+            .bg(theme.panel_bg)
             .add_modifier(Modifier::BOLD),
-        Style::new().bg(theme.panel),
+        Style::new().bg(theme.panel_bg),
     );
     let close = Rect::new(inner.right().saturating_sub(11), inner.y, 11, 1);
     widgets::button(
@@ -51,7 +54,7 @@ fn render_help(app: &App, scroll: usize, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         close,
         " esc close ",
         Style::new()
-            .fg(theme.accent_text)
+            .fg(theme.accent_foreground())
             .bg(theme.accent)
             .add_modifier(Modifier::BOLD),
     );
@@ -78,7 +81,7 @@ fn render_help(app: &App, scroll: usize, buf: &mut Buffer, hits: &mut Vec<Hit>) 
                     title,
                     Style::new()
                         .fg(theme.accent)
-                        .bg(theme.panel)
+                        .bg(theme.panel_bg)
                         .add_modifier(Modifier::BOLD),
                 );
             }
@@ -89,7 +92,7 @@ fn render_help(app: &App, scroll: usize, buf: &mut Buffer, hits: &mut Vec<Hit>) 
                     y,
                     inner.width.saturating_sub(2),
                     key,
-                    Style::new().fg(theme.text).bg(theme.panel),
+                    Style::new().fg(theme.text).bg(theme.panel_bg),
                 );
                 widgets::put(
                     buf,
@@ -97,7 +100,7 @@ fn render_help(app: &App, scroll: usize, buf: &mut Buffer, hits: &mut Vec<Hit>) 
                     y,
                     inner.width.saturating_sub(14),
                     text,
-                    Style::new().fg(theme.dim).bg(theme.panel),
+                    Style::new().fg(theme.overlay1).bg(theme.panel_bg),
                 );
             }
             HelpLine::Blank => {}
@@ -109,7 +112,7 @@ fn render_help(app: &App, scroll: usize, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         inner.bottom().saturating_sub(1),
         inner.width,
         " j/k scroll · esc close",
-        Style::new().fg(theme.faint).bg(theme.panel),
+        Style::new().fg(theme.overlay0).bg(theme.panel_bg),
     );
     if max_scroll > 0 {
         widgets::scrollbar(
@@ -120,7 +123,6 @@ fn render_help(app: &App, scroll: usize, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             &theme,
         );
     }
-    let _ = app;
 }
 
 enum HelpLine {
@@ -174,12 +176,14 @@ fn help_lines() -> Vec<HelpLine> {
         Section("everywhere"),
         Item("/", "filter workspaces"),
         Item("^p  :", "command palette"),
+        Item("t", "theme"),
         Item("?", "this help"),
         Item("q  ^c", "quit"),
     ]
 }
 
 fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &mut Vec<Hit>) {
+    let theme = app.theme;
     let area = buf.area;
     let height = ((palette.items.len() as u16) + 7)
         .clamp(14, 26)
@@ -187,18 +191,17 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
     let Some(rect) = rect_for(area, 88, height) else {
         return;
     };
-    let theme = THEME;
-    let border = Style::new().fg(theme.accent).bg(theme.panel);
-    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel)) {
+    let border = Style::new().fg(theme.accent).bg(theme.panel_bg);
+    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) {
         widgets::panel_title(
             buf,
             rect,
             "command",
             Style::new()
                 .fg(theme.accent)
-                .bg(theme.panel)
+                .bg(theme.panel_bg)
                 .add_modifier(Modifier::BOLD),
-            Style::new().bg(theme.panel),
+            Style::new().bg(theme.panel_bg),
         );
         widgets::put(
             buf,
@@ -206,7 +209,7 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
             inner.y,
             inner.width,
             "/",
-            Style::new().fg(theme.accent).bg(theme.panel),
+            Style::new().fg(theme.accent).bg(theme.panel_bg),
         );
         let field = Rect::new(inner.x + 2, inner.y, inner.width.saturating_sub(2), 1);
         widgets::field(buf, field, &palette.input, true, &theme);
@@ -217,7 +220,7 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
                 field.y,
                 field.width.saturating_sub(1),
                 "type to filter commands and workspaces",
-                Style::new().fg(theme.faint).bg(theme.surface_hi),
+                Style::new().fg(theme.overlay0).bg(theme.surface1),
             );
         }
         let visible = palette.visible();
@@ -227,13 +230,13 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
             Rect::new(inner.x, inner.y, inner.width.saturating_sub(1), 1),
             inner.y,
             &format!("{}", visible.len()),
-            Style::new().fg(theme.faint).bg(theme.panel),
+            Style::new().fg(theme.overlay0).bg(theme.panel_bg),
         );
         widgets::hline(
             buf,
             Rect::new(inner.x, inner.y + 1, inner.width, 1),
             inner.y + 1,
-            Style::new().fg(theme.surface_hi).bg(theme.panel),
+            Style::new().fg(theme.surface1).bg(theme.panel_bg),
         );
         let body = Rect::new(
             inner.x,
@@ -253,9 +256,13 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
             };
             let y = body.y + (row - start) as u16;
             let selected = row == selected_position;
-            let bg = if selected { theme.accent } else { theme.panel };
+            let bg = if selected {
+                theme.accent
+            } else {
+                theme.panel_bg
+            };
             let fg = if selected {
-                theme.accent_text
+                theme.accent_foreground()
             } else {
                 theme.text
             };
@@ -283,9 +290,9 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
                 &hint,
                 Style::new()
                     .fg(if selected {
-                        theme.accent_text
+                        theme.accent_foreground()
                     } else {
-                        theme.dim
+                        theme.overlay1
                     })
                     .bg(bg),
             );
@@ -298,7 +305,7 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
                 body.y,
                 body.width.saturating_sub(2),
                 "no matches",
-                Style::new().fg(theme.faint).bg(theme.panel),
+                Style::new().fg(theme.overlay0).bg(theme.panel_bg),
             );
         }
         let footer = Rect::new(inner.x, inner.bottom().saturating_sub(1), inner.width, 1);
@@ -308,7 +315,7 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
             footer.y,
             footer.width,
             " enter run · esc close · type to search",
-            Style::new().fg(theme.faint).bg(theme.panel),
+            Style::new().fg(theme.overlay0).bg(theme.panel_bg),
         );
         if visible.len() > view {
             widgets::scrollbar(
@@ -320,7 +327,6 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
             );
         }
     }
-    let _ = app;
 }
 
 fn render_context(
@@ -329,6 +335,7 @@ fn render_context(
     buf: &mut Buffer,
     hits: &mut Vec<Hit>,
 ) {
+    let theme = app.theme;
     let area = buf.area;
     let width = context
         .items
@@ -356,15 +363,14 @@ fn render_context(
         ),
     };
     let rect = Rect::new(x, y, width, height);
-    let theme = THEME;
-    let border = Style::new().fg(theme.accent).bg(theme.panel);
-    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel)) {
+    let border = Style::new().fg(theme.accent).bg(theme.panel_bg);
+    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) {
         widgets::panel_title(
             buf,
             rect,
             &context.title,
-            Style::new().fg(theme.accent).bg(theme.panel),
-            Style::new().bg(theme.panel),
+            Style::new().fg(theme.accent).bg(theme.panel_bg),
+            Style::new().bg(theme.panel_bg),
         );
         hits.push(Hit::new(inner, HitAction::Scroll(ScrollArea::Context)));
         for (index, item) in context.items.iter().enumerate() {
@@ -373,9 +379,13 @@ fn render_context(
             }
             let y = inner.y + index as u16;
             let selected = index == context.selected;
-            let bg = if selected { theme.accent } else { theme.panel };
+            let bg = if selected {
+                theme.accent
+            } else {
+                theme.panel_bg
+            };
             let fg = if selected {
-                theme.accent_text
+                theme.accent_foreground()
             } else {
                 theme.text
             };
@@ -401,9 +411,9 @@ fn render_context(
                     &item.hint,
                     Style::new()
                         .fg(if selected {
-                            theme.accent_text
+                            theme.accent_foreground()
                         } else {
-                            theme.dim
+                            theme.overlay1
                         })
                         .bg(bg),
                 );
@@ -411,5 +421,4 @@ fn render_context(
             hits.push(Hit::new(rect, HitAction::ContextItem(index)));
         }
     }
-    let _ = app;
 }

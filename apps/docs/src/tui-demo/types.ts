@@ -1,3 +1,5 @@
+import type { TuiTheme } from './themes';
+
 export type View = 'overview' | 'changes' | 'activity' | 'ship';
 export type Focus = 'sidebar' | 'main';
 export type DiffMode = 'working' | 'staged' | 'base';
@@ -88,6 +90,7 @@ export type DemoCommand =
   | { kind: 'removeWorkspace' }
   | { kind: 'removeProject'; project: string }
   | { kind: 'help' }
+  | { kind: 'theme' }
   | { kind: 'palette' }
   | { kind: 'quit' }
   | { kind: 'selectWorkspace'; id: string }
@@ -184,7 +187,8 @@ export type Overlay =
   | { kind: 'confirm'; confirm: ConfirmState }
   | { kind: 'input'; title: string; label: string; hint: string; value: string; project?: string; purpose?: 'run' | 'ship'; error?: string }
   | { kind: 'picker'; title: string; project: string; value: string; selected: number }
-  | { kind: 'build'; build: BuildState };
+  | { kind: 'build'; build: BuildState }
+  | { kind: 'theme'; selected: number; original: TuiTheme; error?: string };
 
 export type Toast = {
   id: number;
@@ -217,6 +221,7 @@ export type TuiState = {
   pendingCopy: { text: string; label: string } | null;
   lastCommand: string;
   history: string[];
+  theme: TuiTheme;
   ended: boolean;
   refreshedAt: number;
   seq: number;
@@ -243,6 +248,11 @@ export type Action =
   | { type: 'copy'; text: string; label: string }
   | { type: 'clearCopy' }
   | { type: 'runCommand'; command: DemoCommand }
+  | { type: 'openTheme' }
+  | { type: 'themeMove'; delta: number }
+  | { type: 'themeSelect'; index: number }
+  | { type: 'themeApply' }
+  | { type: 'themeCancel' }
   | { type: 'openPalette' }
   | { type: 'paletteValue'; value: string }
   | { type: 'paletteMove'; delta: number }

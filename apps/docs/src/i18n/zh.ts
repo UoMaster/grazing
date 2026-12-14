@@ -80,9 +80,11 @@ export const zh: Dictionary = {
       sync: '同步',
       run: '执行命令',
       help: '快捷键',
+      theme: '主题',
       palette: '命令面板'
     },
-    stageHint: '点击窗口后即可使用真实快捷键，按 ? 查看完整键位。',
+    stageHint: '点击窗口后即可使用真实快捷键，按 ? 查看完整键位，按 t 预览主题。',
+    themeNote: '主题保存在 ~/.grazing/config.toml。按 t 预览 19 套内置配色，回车即可写入。',
     features: [
       {
         tag: '01 · 侧边栏',

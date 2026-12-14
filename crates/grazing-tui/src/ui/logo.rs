@@ -1,14 +1,14 @@
-use crate::theme::THEME;
+use crate::theme::Theme;
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
-pub fn render(buf: &mut Buffer, area: Rect) {
+pub fn render(buf: &mut Buffer, area: Rect, theme: Theme) {
     if area.width == 0 || area.height == 0 {
         return;
     }
-    widgets::fill(buf, area, Style::new().bg(THEME.panel));
+    widgets::fill(buf, area, Style::new().bg(theme.panel_bg));
     let text = "grazing";
     let width = console::measure_text_width(text) as u16;
     if width > area.width {
@@ -21,8 +21,8 @@ pub fn render(buf: &mut Buffer, area: Rect) {
         width,
         text,
         Style::new()
-            .fg(THEME.accent)
-            .bg(THEME.panel)
+            .fg(theme.accent)
+            .bg(theme.panel_bg)
             .add_modifier(Modifier::BOLD),
     );
 }

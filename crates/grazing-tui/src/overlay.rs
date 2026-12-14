@@ -1,6 +1,7 @@
 use crate::app::Command;
 use crate::build::BuildState;
 use crate::input::TextInput;
+use crate::theme::Theme;
 
 #[allow(clippy::large_enum_variant)]
 pub enum Overlay {
@@ -11,6 +12,7 @@ pub enum Overlay {
     Picker(PickerOverlay),
     Build(BuildState),
     Context(ContextOverlay),
+    Theme(ThemeOverlay),
 }
 
 impl Overlay {
@@ -188,6 +190,13 @@ impl PickerOverlay {
         let current = self.selected.min(len - 1) as isize;
         self.selected = (current + delta).clamp(0, len as isize - 1) as usize;
     }
+}
+
+pub struct ThemeOverlay {
+    pub selected: usize,
+    pub original: Theme,
+    pub original_name: String,
+    pub error: Option<String>,
 }
 
 pub struct ContextOverlay {

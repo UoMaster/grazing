@@ -26,6 +26,7 @@ import './styles/scenes-usage.css';
 import './styles/scenes-remove.css';
 import './styles/tui-section.css';
 import './styles/tui-window.css';
+import './styles/tui-themes.css';
 import './styles/tui-main.css';
 import './styles/tui-overview.css';
 import './styles/tui-changes.css';

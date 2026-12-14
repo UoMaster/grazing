@@ -20,7 +20,7 @@ pub(super) fn render_name(
             &format!("{} asking the model for three branch names…", app.spinner()),
             Style::new()
                 .fg(theme.accent)
-                .bg(theme.panel)
+                .bg(theme.panel_bg)
                 .add_modifier(Modifier::BOLD),
         );
         widgets::put(
@@ -29,7 +29,7 @@ pub(super) fn render_name(
             body.y + 3,
             body.width,
             &fit(&state.intent.value, body.width as usize),
-            Style::new().fg(theme.dim).bg(theme.panel),
+            Style::new().fg(theme.overlay1).bg(theme.panel_bg),
         );
         widgets::put(
             buf,
@@ -37,7 +37,7 @@ pub(super) fn render_name(
             body.y + 4,
             body.width,
             "tab type a name · esc back",
-            Style::new().fg(theme.faint).bg(theme.panel),
+            Style::new().fg(theme.overlay0).bg(theme.panel_bg),
         );
         return;
     }
@@ -50,7 +50,7 @@ pub(super) fn render_name(
             "branch name",
             Style::new()
                 .fg(theme.text)
-                .bg(theme.panel)
+                .bg(theme.panel_bg)
                 .add_modifier(Modifier::BOLD),
         );
         let field = Rect::new(body.x, body.y + 2, body.width, 1);
@@ -61,7 +61,7 @@ pub(super) fn render_name(
             body.y + 4,
             body.width,
             "lowercase letters, digits, and single hyphens · this is also the directory name",
-            Style::new().fg(theme.dim).bg(theme.panel),
+            Style::new().fg(theme.overlay1).bg(theme.panel_bg),
         );
         if let Some(error) = &state.name.error {
             widgets::put(
@@ -70,7 +70,7 @@ pub(super) fn render_name(
                 body.y + 5,
                 body.width,
                 &format!("! {error}"),
-                Style::new().fg(theme.red).bg(theme.panel),
+                Style::new().fg(theme.red).bg(theme.panel_bg),
             );
         }
         return;
@@ -83,7 +83,7 @@ pub(super) fn render_name(
         "branch name",
         Style::new()
             .fg(theme.text)
-            .bg(theme.panel)
+            .bg(theme.panel_bg)
             .add_modifier(Modifier::BOLD),
     );
     for (index, name) in state.name.suggestions.iter().enumerate() {
@@ -93,9 +93,9 @@ pub(super) fn render_name(
         }
         let selected = index == state.name.selected;
         let bg = if selected {
-            theme.selection
+            theme.active_row_bg
         } else {
-            theme.panel
+            theme.panel_bg
         };
         widgets::put(
             buf,
@@ -104,7 +104,7 @@ pub(super) fn render_name(
             body.width,
             &format!("{} {}  {name}", index + 1, if selected { "●" } else { "○" }),
             Style::new()
-                .fg(if selected { theme.text } else { theme.muted })
+                .fg(if selected { theme.text } else { theme.subtext0 })
                 .bg(bg)
                 .add_modifier(if selected {
                     Modifier::BOLD
@@ -120,7 +120,7 @@ pub(super) fn render_name(
             body.y + 6,
             body.width,
             &format!("! {error}"),
-            Style::new().fg(theme.red).bg(theme.panel),
+            Style::new().fg(theme.red).bg(theme.panel_bg),
         );
     }
     widgets::put(
@@ -129,7 +129,7 @@ pub(super) fn render_name(
         body.bottom().saturating_sub(1),
         body.width,
         "enter use · r regenerate · tab type a name · esc back",
-        Style::new().fg(theme.faint).bg(theme.panel),
+        Style::new().fg(theme.overlay0).bg(theme.panel_bg),
     );
 }
 
@@ -151,7 +151,7 @@ pub(super) fn render_bases(
         "base branches",
         Style::new()
             .fg(theme.text)
-            .bg(theme.panel)
+            .bg(theme.panel_bg)
             .add_modifier(Modifier::BOLD),
     );
     widgets::put_right(
@@ -163,7 +163,7 @@ pub(super) fn render_bases(
         } else {
             "enter change · c create"
         },
-        Style::new().fg(theme.faint).bg(theme.panel),
+        Style::new().fg(theme.overlay0).bg(theme.panel_bg),
     );
     let projects = state.base_projects();
     let view = body.height.saturating_sub(4) as usize;
@@ -173,9 +173,9 @@ pub(super) fn render_bases(
     {
         let selected = index == state.base_cursor;
         let bg = if selected {
-            theme.selection
+            theme.active_row_bg
         } else {
-            theme.panel
+            theme.panel_bg
         };
         let rect = Rect::new(body.x, y, body.width, 1);
         widgets::fill(buf, rect, Style::new().bg(bg));
@@ -186,7 +186,7 @@ pub(super) fn render_bases(
             body.width.saturating_sub(1),
             &project.name,
             Style::new()
-                .fg(if selected { theme.text } else { theme.muted })
+                .fg(if selected { theme.text } else { theme.subtext0 })
                 .bg(bg)
                 .add_modifier(if selected {
                     Modifier::BOLD
@@ -215,7 +215,7 @@ pub(super) fn render_bases(
             body.bottom().saturating_sub(3),
             body.width,
             &format!("! {error}"),
-            Style::new().fg(theme.red).bg(theme.panel),
+            Style::new().fg(theme.red).bg(theme.panel_bg),
         );
     }
     if let Some(error) = &state.error {
@@ -225,7 +225,7 @@ pub(super) fn render_bases(
             body.bottom().saturating_sub(2),
             body.width,
             &format!("! {error}"),
-            Style::new().fg(theme.red).bg(theme.panel),
+            Style::new().fg(theme.red).bg(theme.panel_bg),
         );
     }
 }

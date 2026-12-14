@@ -2,7 +2,7 @@ use crate::app::{App, SideRow};
 use crate::data::{ColorSet, workspace_badge, workspace_color};
 use crate::format::format_bytes;
 use crate::hit::{Hit, HitAction, ScrollArea};
-use crate::theme::{THEME, Theme};
+use crate::theme::Theme;
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -12,13 +12,13 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
     if area.width == 0 {
         return;
     }
-    let theme = THEME;
-    widgets::fill(buf, area, Style::new().bg(theme.sidebar));
+    let theme = app.theme;
+    widgets::fill(buf, area, Style::new().bg(theme.sidebar()));
     let content = Rect::new(area.x, area.y, area.width.saturating_sub(1), area.height);
     for y in area.y..area.bottom() {
         buf[(area.right() - 1, y)]
             .set_symbol("│")
-            .set_style(Style::new().fg(theme.surface_hi).bg(theme.sidebar));
+            .set_style(Style::new().fg(theme.surface1).bg(theme.sidebar()));
     }
     widgets::put(
         buf,
@@ -26,14 +26,14 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         content.y,
         content.width.saturating_sub(1),
         "workspaces",
-        Style::new().fg(theme.dim).bg(theme.sidebar),
+        Style::new().fg(theme.overlay1).bg(theme.sidebar()),
     );
     widgets::put_right(
         buf,
         Rect::new(content.x, content.y, content.width.saturating_sub(1), 1),
         content.y,
         &format!("v{}", env!("CARGO_PKG_VERSION")),
-        Style::new().fg(theme.faint).bg(theme.sidebar),
+        Style::new().fg(theme.overlay0).bg(theme.sidebar()),
     );
     if content.height >= 2 {
         let filter = Rect::new(content.x, content.y + 1, content.width, 1);
@@ -46,7 +46,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
                 filter.y,
                 filter.width,
                 " / filter",
-                Style::new().fg(theme.faint).bg(theme.sidebar),
+                Style::new().fg(theme.overlay0).bg(theme.sidebar()),
             );
         } else {
             let text = format!(" / {}", app.sidebar_filter.value);
@@ -56,7 +56,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
                 filter.y,
                 filter.width,
                 &text,
-                Style::new().fg(theme.dim).bg(theme.sidebar),
+                Style::new().fg(theme.overlay1).bg(theme.sidebar()),
             );
         }
         hits.push(Hit::new(filter, HitAction::SidebarFilter));
@@ -67,7 +67,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             buf,
             Rect::new(content.x, content.y + 2, content.width, 1),
             content.y + 2,
-            Style::new().fg(theme.surface_hi).bg(theme.sidebar),
+            Style::new().fg(theme.surface1).bg(theme.sidebar()),
         );
         body_y += 1;
     }
@@ -78,7 +78,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             buf,
             Rect::new(content.x, rule, content.width, 1),
             rule,
-            Style::new().fg(theme.surface_hi).bg(theme.sidebar),
+            Style::new().fg(theme.surface1).bg(theme.sidebar()),
         );
         render_foot(
             app,
@@ -100,7 +100,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
 }
 
 fn render_foot(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
-    let style = Style::new().fg(theme.faint).bg(theme.sidebar);
+    let style = Style::new().fg(theme.overlay0).bg(theme.sidebar());
     let memory = if app.stats_ready {
         format_bytes(app.usage.runtime.rss)
     } else {
@@ -196,7 +196,7 @@ fn render_workspaces(
         .last()
         .unwrap_or(0);
     app.sidebar_scroll = snapped;
-    let colors = colors();
+    let colors = colors(*theme);
     let mut y = area.y;
     for (index, row) in rows.iter().enumerate() {
         if offsets[index] < snapped {
@@ -208,7 +208,7 @@ fn render_workspaces(
         match row {
             SideRow::Group(group) => {
                 let rect = Rect::new(area.x, y, area.width, 1);
-                widgets::fill(buf, rect, Style::new().bg(theme.sidebar));
+                widgets::fill(buf, rect, Style::new().bg(theme.sidebar()));
                 let marker = if group.collapsed { "▸" } else { "▾" };
                 widgets::put(
                     buf,
@@ -217,8 +217,8 @@ fn render_workspaces(
                     rect.width.saturating_sub(1),
                     &format!("{marker} {}", group.label),
                     Style::new()
-                        .fg(theme.dim)
-                        .bg(theme.sidebar)
+                        .fg(theme.overlay1)
+                        .bg(theme.sidebar())
                         .add_modifier(Modifier::BOLD),
                 );
                 widgets::put_right(
@@ -226,7 +226,7 @@ fn render_workspaces(
                     Rect::new(rect.x, y, rect.width.saturating_sub(1), 1),
                     y,
                     &group.count.to_string(),
-                    Style::new().fg(theme.faint).bg(theme.sidebar),
+                    Style::new().fg(theme.overlay0).bg(theme.sidebar()),
                 );
                 hits.push(Hit::new(rect, HitAction::Group(group.key.clone())));
                 y += 1;
@@ -243,13 +243,13 @@ fn render_workspaces(
                 }
                 let rect = Rect::new(area.x, y, area.width, height as u16);
                 let bg = if selected {
-                    theme.selection
+                    theme.active_row_bg
                 } else {
-                    theme.sidebar
+                    theme.sidebar()
                 };
                 widgets::fill(buf, rect, Style::new().bg(bg));
                 let name_style = Style::new()
-                    .fg(if selected { theme.text } else { theme.muted })
+                    .fg(if selected { theme.text } else { theme.subtext0 })
                     .bg(bg)
                     .add_modifier(Modifier::BOLD);
                 let char = if snapshot.is_some() { "●" } else { "○" };
@@ -296,7 +296,7 @@ fn render_workspaces(
                         y + 1,
                         rect.width.saturating_sub(3),
                         &subtitle,
-                        Style::new().fg(theme.faint).bg(bg),
+                        Style::new().fg(theme.overlay0).bg(bg),
                     );
                 }
                 hits.push(Hit::new(rect, HitAction::Workspace(id.clone())));
@@ -316,13 +316,13 @@ fn render_workspaces(
     }
 }
 
-fn colors() -> ColorSet {
+fn colors(theme: Theme) -> ColorSet {
     ColorSet {
-        green: THEME.green,
-        yellow: THEME.yellow,
-        red: THEME.red,
-        blue: THEME.blue,
-        dim: THEME.dim,
+        green: theme.green,
+        yellow: theme.yellow,
+        red: theme.red,
+        blue: theme.blue,
+        dim: theme.overlay1,
     }
 }
 

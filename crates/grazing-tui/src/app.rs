@@ -1,9 +1,9 @@
 pub use crate::app::state::{Activity, Changes, LogKind, Toast, ToastKind};
-use crate::data::{DiffMode, ShipSnapshot, Snapshot};
+use crate::data::{ShipSnapshot, Snapshot};
 use crate::input::TextInput;
 use crate::overlay::Overlay;
 use crate::task::{self, Msg};
-use crate::theme::SPINNER;
+use crate::theme::{Appearance, SPINNER, Theme, ThemeConfig};
 use grazing_client::Client;
 use grazing_schema::Usage;
 use grazing_schema::{ProjectDetails, WorkspaceDetails};
@@ -11,12 +11,15 @@ use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
+mod command;
 mod display;
 mod nav;
 mod state;
 mod stats;
 #[cfg(test)]
 mod tests;
+
+pub use command::Command;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum View {
@@ -68,38 +71,6 @@ impl View {
 pub enum Focus {
     Sidebar,
     Main,
-}
-
-#[derive(Clone)]
-pub enum Command {
-    NewWorkspace,
-    AddProject,
-    RemoveWorkspace,
-    RemoveProject(String),
-    SyncWorkspace,
-    SyncProject(String),
-    SyncContinue,
-    SyncAbort,
-    ShipWorkspace,
-    CheckWorkspace,
-    LandWorkspace,
-    Run,
-    RunInProject(String),
-    OpenChanges(Option<String>),
-    OpenOverview,
-    OpenActivity,
-    Refresh,
-    CopyWorkspacePath,
-    CopyProjectPath(String),
-    OpenWorkspacePath,
-    OpenProjectPath(String),
-    Help,
-    Palette,
-    Quit,
-    SelectWorkspace(String),
-    SelectProject { workspace: String, project: String },
-    SetDiffMode(DiffMode),
-    CancelJob,
 }
 
 pub struct SideGroup {
@@ -168,6 +139,10 @@ pub struct App {
     pub command_history: Vec<String>,
     pub hits: Vec<crate::hit::Hit>,
     pub mouse: (u16, u16),
+    pub theme: Theme,
+    pub theme_name: String,
+    pub theme_config: ThemeConfig,
+    pub appearance: Appearance,
 }
 
 impl App {
@@ -260,6 +235,10 @@ impl App {
             command_history: Vec::new(),
             hits: Vec::new(),
             mouse: (0, 0),
+            theme: Theme::grazing(),
+            theme_name: crate::theme::DEFAULT_THEME.to_string(),
+            theme_config: ThemeConfig::default(),
+            appearance: Appearance::Dark,
         }
     }
 

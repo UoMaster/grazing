@@ -11,7 +11,7 @@ mod widgets;
 
 use crate::app::{App, View};
 use crate::hit::{Hit, HitAction};
-use crate::theme::THEME;
+use crate::theme::Theme;
 use ratatui::Frame;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -20,13 +20,14 @@ use ratatui::style::{Modifier, Style};
 pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
     let area = frame.area();
     app.screen = (area.width, area.height);
+    let theme = app.theme;
     let buf = frame.buffer_mut();
-    widgets::fill(buf, area, THEME.base());
+    widgets::fill(buf, area, theme.base());
     if area.width < 40 || area.height < 8 {
-        render_small(area, buf);
+        render_small(area, buf, theme);
         return Vec::new();
     }
-    logo::render(buf, Rect::new(area.x, area.y, area.width, 1));
+    logo::render(buf, Rect::new(area.x, area.y, area.width, 1), theme);
     let body = Rect::new(
         area.x,
         area.y + 1,
@@ -73,7 +74,7 @@ pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
     }
     let footer = Rect::new(main.x, area.height - 1, main.width, 1);
     let hints = footer::hints(app);
-    footer::render(buf, footer, &hints, &mut hits);
+    footer::render(buf, footer, &hints, &mut hits, theme);
     if app.overlays.iter().any(|overlay| overlay.dims_background()) {
         widgets::dim(buf, area);
     }
@@ -85,8 +86,8 @@ pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
     hits
 }
 
-fn render_small(area: Rect, buf: &mut Buffer) {
-    let style = Style::new().fg(THEME.red).add_modifier(Modifier::BOLD);
+fn render_small(area: Rect, buf: &mut Buffer, theme: Theme) {
+    let style = Style::new().fg(theme.red).add_modifier(Modifier::BOLD);
     if area.height > 2 {
         widgets::put(
             buf,
@@ -102,13 +103,14 @@ fn render_small(area: Rect, buf: &mut Buffer) {
             area.y + area.height / 2,
             area.width,
             &format!("{}x{} · resize to at least 40x8", area.width, area.height),
-            Style::new().fg(THEME.dim),
+            Style::new().fg(theme.overlay1),
         );
     }
 }
 
 fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
-    widgets::fill(buf, area, Style::new().bg(THEME.panel));
+    let theme = app.theme;
+    widgets::fill(buf, area, Style::new().bg(theme.panel_bg));
     let chip = if app.sidebar_visible {
         None
     } else {
@@ -172,7 +174,7 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
                 buf,
                 rect,
                 &crate::input::fit(&chip, width as usize),
-                Style::new().fg(THEME.text).bg(THEME.surface),
+                Style::new().fg(theme.text).bg(theme.surface0),
             );
             hits.push(Hit::new(rect, HitAction::WorkspaceSwitcher));
             x += width + 1;
@@ -189,11 +191,11 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
         let rect = Rect::new(x, area.y, width, 1);
         let style = if view == app.view {
             Style::new()
-                .fg(THEME.accent_text)
-                .bg(THEME.accent)
+                .fg(theme.accent_foreground())
+                .bg(theme.accent)
                 .add_modifier(Modifier::BOLD)
         } else {
-            Style::new().fg(THEME.dim).bg(THEME.surface)
+            Style::new().fg(theme.overlay1).bg(theme.surface0)
         };
         widgets::button(buf, rect, &text, style);
         hits.push(Hit::new(rect, HitAction::Tab(view)));
@@ -207,16 +209,16 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
         .selected_snapshot()
         .map(|snapshot| {
             if snapshot.summary.conflicts > 0 || snapshot.summary.missing > 0 {
-                THEME.red
+                theme.red
             } else if snapshot.summary.dirty > 0 {
-                THEME.yellow
+                theme.yellow
             } else if snapshot.summary.ahead > 0 || snapshot.summary.unpushed > 0 {
-                THEME.blue
+                theme.blue
             } else {
-                THEME.green
+                theme.green
             }
         })
-        .unwrap_or(THEME.dim);
+        .unwrap_or(theme.overlay1);
     widgets::put(
         buf,
         dot_x,
@@ -227,7 +229,7 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
         } else {
             "○"
         },
-        Style::new().fg(color).bg(THEME.panel),
+        Style::new().fg(color).bg(theme.panel_bg),
     );
     widgets::put(
         buf,
@@ -235,11 +237,12 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
         area.y,
         area.right().saturating_sub(dot_x + 2),
         &summary,
-        Style::new().fg(THEME.dim).bg(THEME.panel),
+        Style::new().fg(theme.overlay1).bg(theme.panel_bg),
     );
 }
 
 fn render_toast(app: &App, main: Rect, buf: &mut Buffer) {
+    let theme = app.theme;
     let Some(toast) = &app.toast else {
         return;
     };
@@ -255,19 +258,19 @@ fn render_toast(app: &App, main: Rect, buf: &mut Buffer) {
         return;
     }
     let color = match toast.kind {
-        crate::app::ToastKind::Info => THEME.accent,
-        crate::app::ToastKind::Success => THEME.green,
-        crate::app::ToastKind::Error => THEME.red,
+        crate::app::ToastKind::Info => theme.accent,
+        crate::app::ToastKind::Success => theme.green,
+        crate::app::ToastKind::Error => theme.red,
     };
-    let border = Style::new().fg(color).bg(THEME.panel);
-    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(THEME.panel)) {
+    let border = Style::new().fg(color).bg(theme.panel_bg);
+    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) {
         widgets::put(
             buf,
             inner.x + 1,
             inner.y,
             inner.width.saturating_sub(1),
             &toast.text,
-            Style::new().fg(THEME.text).bg(THEME.panel),
+            Style::new().fg(theme.text).bg(theme.panel_bg),
         );
     }
 }

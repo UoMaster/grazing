@@ -63,6 +63,19 @@ export function handleTuiKey(
       event.preventDefault();
       return;
     }
+    if (top.kind === 'theme') {
+      if (key === 'ArrowDown' || key === 'j') dispatch({ type: 'themeMove', delta: 1 });
+      else if (key === 'ArrowUp' || key === 'k') dispatch({ type: 'themeMove', delta: -1 });
+      else if (key === 'PageDown') dispatch({ type: 'themeMove', delta: 10 });
+      else if (key === 'PageUp') dispatch({ type: 'themeMove', delta: -10 });
+      else if (key === 'Home') dispatch({ type: 'themeSelect', index: 0 });
+      else if (key === 'End') dispatch({ type: 'themeSelect', index: 99 });
+      else if (key === 'Enter') dispatch({ type: 'themeApply' });
+      else if (key === 'Escape') dispatch({ type: 'themeCancel' });
+      else return;
+      event.preventDefault();
+      return;
+    }
     if (top.kind === 'palette') {
       if (key === 'ArrowDown' || key === 'j') dispatch({ type: 'paletteMove', delta: 1 });
       else if (key === 'ArrowUp' || key === 'k') dispatch({ type: 'paletteMove', delta: -1 });
@@ -171,6 +184,11 @@ export function handleTuiKey(
   if (key === '?') {
     event.preventDefault();
     dispatch({ type: 'runCommand', command: { kind: 'help' } });
+    return;
+  }
+  if (key === 't') {
+    event.preventDefault();
+    dispatch({ type: 'openTheme' });
     return;
   }
   if (key === ':') {

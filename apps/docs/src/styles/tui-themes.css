@@ -1,0 +1,391 @@
+.tui-window[data-tui-theme] {
+  color-scheme: dark;
+}
+
+.tui-window[data-tui-theme='catppuccin-latte'],
+.tui-window[data-tui-theme='tokyo-night-day'],
+.tui-window[data-tui-theme='gruvbox-light'],
+.tui-window[data-tui-theme='one-light'],
+.tui-window[data-tui-theme='solarized-light'],
+.tui-window[data-tui-theme='kanagawa-lotus'],
+.tui-window[data-tui-theme='rose-pine-dawn'] {
+  color-scheme: light;
+}
+
+.tui-window[data-tui-theme='catppuccin'] {
+  --tui-bg: #181825;
+  --tui-sidebar: #1e1e2e;
+  --tui-panel: #1e1e2e;
+  --tui-surface: #313244;
+  --tui-surface-hi: #45475a;
+  --tui-selection: #313244;
+  --tui-text: #cdd6f4;
+  --tui-muted: #a6adc8;
+  --tui-dim: #7f849c;
+  --tui-faint: #6c7086;
+  --tui-accent: #89b4fa;
+  --tui-accent-ink: #181825;
+  --tui-green: #a6e3a1;
+  --tui-yellow: #f9e2af;
+  --tui-red: #f38ba8;
+  --tui-blue: #89b4fa;
+  --tui-mauve: #cba6f7;
+  --tui-line: #313244;
+}
+
+.tui-window[data-tui-theme='catppuccin-latte'] {
+  --tui-bg: #eff1f5;
+  --tui-sidebar: #e6e9ef;
+  --tui-panel: #e6e9ef;
+  --tui-surface: #ccd0da;
+  --tui-surface-hi: #bcc0cc;
+  --tui-selection: #bdd0f5;
+  --tui-text: #4c4f69;
+  --tui-muted: #6c6f85;
+  --tui-dim: #8c8fa1;
+  --tui-faint: #9ca0b0;
+  --tui-accent: #1e66f5;
+  --tui-accent-ink: #eff1f5;
+  --tui-green: #40a02b;
+  --tui-yellow: #df8e1d;
+  --tui-red: #d20f39;
+  --tui-blue: #1e66f5;
+  --tui-mauve: #8839ef;
+  --tui-line: #ccd0da;
+}
+
+.tui-window[data-tui-theme='terminal'] {
+  --tui-bg: #0b0d0a;
+  --tui-sidebar: #10130e;
+  --tui-panel: #151a17;
+  --tui-surface: #20261c;
+  --tui-surface-hi: #2c3329;
+  --tui-selection: #26332b;
+  --tui-text: #dfe6d3;
+  --tui-muted: #a4ac9c;
+  --tui-dim: #717a68;
+  --tui-faint: #4d564b;
+  --tui-accent: #8bb8ff;
+  --tui-accent-ink: #0b0d0a;
+  --tui-green: #6fe08d;
+  --tui-yellow: #ecc35e;
+  --tui-red: #ff7b72;
+  --tui-blue: #8bb8ff;
+  --tui-mauve: #c7a6ff;
+  --tui-line: #20261c;
+}
+
+.tui-window[data-tui-theme='tokyo-night'] {
+  --tui-bg: #1a1b26;
+  --tui-sidebar: #232636;
+  --tui-panel: #232636;
+  --tui-surface: #24283b;
+  --tui-surface-hi: #414868;
+  --tui-selection: #2d3650;
+  --tui-text: #c0caf5;
+  --tui-muted: #a9b1d6;
+  --tui-dim: #697196;
+  --tui-faint: #565f89;
+  --tui-accent: #7aa2f7;
+  --tui-accent-ink: #1a1b26;
+  --tui-green: #9ece6a;
+  --tui-yellow: #e0af68;
+  --tui-red: #f7768e;
+  --tui-blue: #7aa2f7;
+  --tui-mauve: #bb9af7;
+  --tui-line: #24283b;
+}
+
+.tui-window[data-tui-theme='tokyo-night-day'] {
+  --tui-bg: #e1e2e7;
+  --tui-sidebar: #d2d3da;
+  --tui-panel: #d2d3da;
+  --tui-surface: #c4c8da;
+  --tui-surface-hi: #a8aecb;
+  --tui-selection: #b6cae7;
+  --tui-text: #3760bf;
+  --tui-muted: #6172b0;
+  --tui-dim: #68709a;
+  --tui-faint: #8990b3;
+  --tui-accent: #2e7de9;
+  --tui-accent-ink: #e1e2e7;
+  --tui-green: #587539;
+  --tui-yellow: #8c6c3e;
+  --tui-red: #f52a65;
+  --tui-blue: #2e7de9;
+  --tui-mauve: #7847bd;
+  --tui-line: #c4c8da;
+}
+
+.tui-window[data-tui-theme='dracula'] {
+  --tui-bg: #282a36;
+  --tui-sidebar: #373c52;
+  --tui-panel: #373c52;
+  --tui-surface: #44475a;
+  --tui-surface-hi: #6272a4;
+  --tui-selection: #463f5d;
+  --tui-text: #f8f8f2;
+  --tui-muted: #d2d2dc;
+  --tui-dim: #828cb4;
+  --tui-faint: #6272a4;
+  --tui-accent: #bd93f9;
+  --tui-accent-ink: #282a36;
+  --tui-green: #50fa7b;
+  --tui-yellow: #f1fa8c;
+  --tui-red: #ff5555;
+  --tui-blue: #8be9fd;
+  --tui-mauve: #ff79c6;
+  --tui-line: #44475a;
+}
+
+.tui-window[data-tui-theme='nord'] {
+  --tui-bg: #2e3440;
+  --tui-sidebar: #434c5e;
+  --tui-panel: #434c5e;
+  --tui-surface: #3b4252;
+  --tui-surface-hi: #434c5e;
+  --tui-selection: #40505d;
+  --tui-text: #eceff4;
+  --tui-muted: #d8dee9;
+  --tui-dim: #646e82;
+  --tui-faint: #4c566a;
+  --tui-accent: #88c0d0;
+  --tui-accent-ink: #2e3440;
+  --tui-green: #a3be8c;
+  --tui-yellow: #ebcb8b;
+  --tui-red: #bf616a;
+  --tui-blue: #81a1c1;
+  --tui-mauve: #b48ead;
+  --tui-line: #3b4252;
+}
+
+.tui-window[data-tui-theme='gruvbox'] {
+  --tui-bg: #282828;
+  --tui-sidebar: #323130;
+  --tui-panel: #323130;
+  --tui-surface: #3c3836;
+  --tui-surface-hi: #504945;
+  --tui-selection: #4b3f27;
+  --tui-text: #ebdbb2;
+  --tui-muted: #d5c4a1;
+  --tui-dim: #a89984;
+  --tui-faint: #928374;
+  --tui-accent: #d79921;
+  --tui-accent-ink: #282828;
+  --tui-green: #b8bb26;
+  --tui-yellow: #fabd2f;
+  --tui-red: #fb4934;
+  --tui-blue: #83a598;
+  --tui-mauve: #d3869b;
+  --tui-line: #3c3836;
+}
+
+.tui-window[data-tui-theme='gruvbox-light'] {
+  --tui-bg: #fbf1c7;
+  --tui-sidebar: #f2e5bc;
+  --tui-panel: #f2e5bc;
+  --tui-surface: #ebdbb2;
+  --tui-surface-hi: #d5c4a1;
+  --tui-selection: #ebdbb2;
+  --tui-text: #3c3836;
+  --tui-muted: #504945;
+  --tui-dim: #7c6f64;
+  --tui-faint: #928374;
+  --tui-accent: #076678;
+  --tui-accent-ink: #fbf1c7;
+  --tui-green: #79740e;
+  --tui-yellow: #b57614;
+  --tui-red: #9d0006;
+  --tui-blue: #076678;
+  --tui-mauve: #8f3f71;
+  --tui-line: #ebdbb2;
+}
+
+.tui-window[data-tui-theme='one-dark'] {
+  --tui-bg: #282c34;
+  --tui-sidebar: #313640;
+  --tui-panel: #313640;
+  --tui-surface: #2c313a;
+  --tui-surface-hi: #3e4451;
+  --tui-selection: #334659;
+  --tui-text: #abb2bf;
+  --tui-muted: #969ca8;
+  --tui-dim: #737a87;
+  --tui-faint: #5c6370;
+  --tui-accent: #61afef;
+  --tui-accent-ink: #282c34;
+  --tui-green: #98c379;
+  --tui-yellow: #e5c07b;
+  --tui-red: #e06c75;
+  --tui-blue: #61afef;
+  --tui-mauve: #c678dd;
+  --tui-line: #2c313a;
+}
+
+.tui-window[data-tui-theme='one-light'] {
+  --tui-bg: #fafafa;
+  --tui-sidebar: #d8dbe2;
+  --tui-panel: #d8dbe2;
+  --tui-surface: #f0f0f1;
+  --tui-surface-hi: #e5e5e6;
+  --tui-selection: #cddbf8;
+  --tui-text: #383a42;
+  --tui-muted: #686b77;
+  --tui-dim: #686b77;
+  --tui-faint: #a0a1a7;
+  --tui-accent: #4078f2;
+  --tui-accent-ink: #fafafa;
+  --tui-green: #50a14f;
+  --tui-yellow: #c18401;
+  --tui-red: #e45649;
+  --tui-blue: #4078f2;
+  --tui-mauve: #a626a4;
+  --tui-line: #f0f0f1;
+}
+
+.tui-window[data-tui-theme='solarized'] {
+  --tui-bg: #002b36;
+  --tui-sidebar: #164b57;
+  --tui-panel: #164b57;
+  --tui-surface: #073642;
+  --tui-surface-hi: #586e75;
+  --tui-selection: #083e55;
+  --tui-text: #93a1a1;
+  --tui-muted: #839496;
+  --tui-dim: #657b83;
+  --tui-faint: #586e75;
+  --tui-accent: #268bd2;
+  --tui-accent-ink: #002b36;
+  --tui-green: #859900;
+  --tui-yellow: #b58900;
+  --tui-red: #dc322f;
+  --tui-blue: #268bd2;
+  --tui-mauve: #d33682;
+  --tui-line: #073642;
+}
+
+.tui-window[data-tui-theme='solarized-light'] {
+  --tui-bg: #fdf6e3;
+  --tui-sidebar: #eee8d5;
+  --tui-panel: #eee8d5;
+  --tui-surface: #eee8d5;
+  --tui-surface-hi: #93a1a1;
+  --tui-selection: #c9dcdf;
+  --tui-text: #657b83;
+  --tui-muted: #839496;
+  --tui-dim: #586e75;
+  --tui-faint: #93a1a1;
+  --tui-accent: #268bd2;
+  --tui-accent-ink: #fdf6e3;
+  --tui-green: #859900;
+  --tui-yellow: #b58900;
+  --tui-red: #dc322f;
+  --tui-blue: #268bd2;
+  --tui-mauve: #d33682;
+  --tui-line: #eee8d5;
+}
+
+.tui-window[data-tui-theme='kanagawa'] {
+  --tui-bg: #1f1f28;
+  --tui-sidebar: #363646;
+  --tui-panel: #363646;
+  --tui-surface: #2a2a37;
+  --tui-surface-hi: #363646;
+  --tui-selection: #32384b;
+  --tui-text: #dcd7ba;
+  --tui-muted: #c8c3aa;
+  --tui-dim: #87867d;
+  --tui-faint: #727169;
+  --tui-accent: #7e9cd8;
+  --tui-accent-ink: #1f1f28;
+  --tui-green: #76946a;
+  --tui-yellow: #c0a36e;
+  --tui-red: #c34043;
+  --tui-blue: #7e9cd8;
+  --tui-mauve: #957fb8;
+  --tui-line: #2a2a37;
+}
+
+.tui-window[data-tui-theme='kanagawa-lotus'] {
+  --tui-bg: #f2ecbc;
+  --tui-sidebar: #d5cea3;
+  --tui-panel: #d5cea3;
+  --tui-surface: #dcd5ac;
+  --tui-surface-hi: #c9cbd1;
+  --tui-selection: #dcd5ac;
+  --tui-text: #545464;
+  --tui-muted: #43436c;
+  --tui-dim: #8a8980;
+  --tui-faint: #a09cac;
+  --tui-accent: #4d699b;
+  --tui-accent-ink: #f2ecbc;
+  --tui-green: #6f894e;
+  --tui-yellow: #77713f;
+  --tui-red: #c84053;
+  --tui-blue: #4d699b;
+  --tui-mauve: #624c83;
+  --tui-line: #dcd5ac;
+}
+
+.tui-window[data-tui-theme='rose-pine'] {
+  --tui-bg: #191724;
+  --tui-sidebar: #26233a;
+  --tui-panel: #26233a;
+  --tui-surface: #1f1d2e;
+  --tui-surface-hi: #26233a;
+  --tui-selection: #3b344b;
+  --tui-text: #e0def4;
+  --tui-muted: #c8c5dc;
+  --tui-dim: #908caa;
+  --tui-faint: #6e6a86;
+  --tui-accent: #c4a7e7;
+  --tui-accent-ink: #191724;
+  --tui-green: #31748f;
+  --tui-yellow: #f6c177;
+  --tui-red: #eb6f92;
+  --tui-blue: #31748f;
+  --tui-mauve: #c4a7e7;
+  --tui-line: #1f1d2e;
+}
+
+.tui-window[data-tui-theme='rose-pine-dawn'] {
+  --tui-bg: #faf4ed;
+  --tui-sidebar: #e3d9cf;
+  --tui-panel: #e3d9cf;
+  --tui-surface: #f2e9e1;
+  --tui-surface-hi: #fffaf3;
+  --tui-selection: #f2e9e1;
+  --tui-text: #464261;
+  --tui-muted: #797593;
+  --tui-dim: #797593;
+  --tui-faint: #9893a5;
+  --tui-accent: #907aa9;
+  --tui-accent-ink: #faf4ed;
+  --tui-green: #286983;
+  --tui-yellow: #ea9d34;
+  --tui-red: #b4637a;
+  --tui-blue: #286983;
+  --tui-mauve: #907aa9;
+  --tui-line: #f2e9e1;
+}
+
+.tui-window[data-tui-theme='vesper'] {
+  --tui-bg: #1a1a1a;
+  --tui-sidebar: #101010;
+  --tui-panel: #101010;
+  --tui-surface: #232323;
+  --tui-surface-hi: #282828;
+  --tui-selection: #232323;
+  --tui-text: #ffffff;
+  --tui-muted: #a0a0a0;
+  --tui-dim: #7e7e7e;
+  --tui-faint: #5c5c5c;
+  --tui-accent: #ffc799;
+  --tui-accent-ink: #1a1a1a;
+  --tui-green: #99ffe4;
+  --tui-yellow: #ffc799;
+  --tui-red: #ff8080;
+  --tui-blue: #b0b0b0;
+  --tui-mauve: #ffd1a8;
+  --tui-line: #232323;
+}

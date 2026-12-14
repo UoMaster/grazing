@@ -185,6 +185,7 @@ export const helpSections = [
     items: [
       ['/', 'filter workspaces'],
       ['^p  :', 'command palette'],
+      ['t', 'theme'],
       ['?', 'this help'],
       ['q  ^c', 'quit']
     ]

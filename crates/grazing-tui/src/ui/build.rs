@@ -1,7 +1,7 @@
 use crate::app::App;
 use crate::build::{BuildState, BuildStep};
 use crate::hit::{Hit, HitAction, ScrollArea};
-use crate::theme::{THEME, Theme};
+use crate::theme::Theme;
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -16,9 +16,9 @@ pub fn render(app: &App, state: &BuildState, buf: &mut Buffer, hits: &mut Vec<Hi
     let Some(rect) = widgets::centered(area, width, height) else {
         return;
     };
-    let theme = THEME;
-    let border = Style::new().fg(theme.accent).bg(theme.panel);
-    let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel)) else {
+    let theme = app.theme;
+    let border = Style::new().fg(theme.accent).bg(theme.panel_bg);
+    let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) else {
         return;
     };
     widgets::panel_title(
@@ -27,16 +27,16 @@ pub fn render(app: &App, state: &BuildState, buf: &mut Buffer, hits: &mut Vec<Hi
         state.title(),
         Style::new()
             .fg(theme.accent)
-            .bg(theme.panel)
+            .bg(theme.panel_bg)
             .add_modifier(Modifier::BOLD),
-        Style::new().bg(theme.panel),
+        Style::new().bg(theme.panel_bg),
     );
     render_steps(state, inner, buf, &theme);
     widgets::hline(
         buf,
         Rect::new(inner.x, inner.y + 1, inner.width, 1),
         inner.y + 1,
-        Style::new().fg(theme.surface_hi).bg(theme.panel),
+        Style::new().fg(theme.surface1).bg(theme.panel_bg),
     );
     let body = Rect::new(
         inner.x,
@@ -60,12 +60,12 @@ fn render_steps(state: &BuildState, inner: Rect, buf: &mut Buffer, theme: &Theme
         let style = if index == current {
             Style::new()
                 .fg(theme.accent)
-                .bg(theme.panel)
+                .bg(theme.panel_bg)
                 .add_modifier(Modifier::BOLD)
         } else if index < current {
-            Style::new().fg(theme.green).bg(theme.panel)
+            Style::new().fg(theme.green).bg(theme.panel_bg)
         } else {
-            Style::new().fg(theme.faint).bg(theme.panel)
+            Style::new().fg(theme.overlay0).bg(theme.panel_bg)
         };
         let text = format!("{}. {step}", index + 1);
         let width = console::measure_text_width(&text) as u16;
@@ -85,7 +85,7 @@ fn render_steps(state: &BuildState, inner: Rect, buf: &mut Buffer, theme: &Theme
                 inner.y,
                 inner.width.saturating_sub(x - inner.x),
                 "›",
-                Style::new().fg(theme.faint).bg(theme.panel),
+                Style::new().fg(theme.overlay0).bg(theme.panel_bg),
             );
             x += 2;
         }
@@ -99,7 +99,7 @@ fn render_steps(state: &BuildState, inner: Rect, buf: &mut Buffer, theme: &Theme
                 inner.y,
                 width,
                 error,
-                Style::new().fg(theme.red).bg(theme.panel),
+                Style::new().fg(theme.red).bg(theme.panel_bg),
             );
         }
     }
@@ -122,14 +122,14 @@ fn render_projects(
         body.y,
         body.width,
         "directory",
-        Style::new().fg(theme.dim).bg(theme.panel),
+        Style::new().fg(theme.overlay1).bg(theme.panel_bg),
     );
     widgets::put_right(
         buf,
         Rect::new(body.x, body.y, body.width.saturating_sub(1), 1),
         body.y,
         "enter scan · tab projects",
-        Style::new().fg(theme.faint).bg(theme.panel),
+        Style::new().fg(theme.overlay0).bg(theme.panel_bg),
     );
     let field = Rect::new(body.x, body.y + 1, body.width, 1);
     widgets::field(buf, field, &state.dir, state.dir_focus, theme);
@@ -142,7 +142,7 @@ fn render_projects(
             y,
             body.width,
             &format!("{} scanning directory…", app.spinner()),
-            Style::new().fg(theme.accent).bg(theme.panel),
+            Style::new().fg(theme.accent).bg(theme.panel_bg),
         );
     } else if let Some(error) = &state.scan_error {
         widgets::put(
@@ -151,7 +151,7 @@ fn render_projects(
             y,
             body.width,
             &format!("! {error}"),
-            Style::new().fg(theme.red).bg(theme.panel),
+            Style::new().fg(theme.red).bg(theme.panel_bg),
         );
     } else if let Some(error) = &state.error {
         widgets::put(
@@ -160,7 +160,7 @@ fn render_projects(
             y,
             body.width,
             &format!("! {error}"),
-            Style::new().fg(theme.red).bg(theme.panel),
+            Style::new().fg(theme.red).bg(theme.panel_bg),
         );
     } else {
         widgets::put(
@@ -173,7 +173,7 @@ fn render_projects(
                 state.scan.len(),
                 state.selected.len()
             ),
-            Style::new().fg(theme.dim).bg(theme.panel),
+            Style::new().fg(theme.overlay1).bg(theme.panel_bg),
         );
     }
     y += 1;
@@ -189,8 +189,8 @@ fn render_projects(
             body.width,
             "projects",
             Style::new()
-                .fg(theme.dim)
-                .bg(theme.panel)
+                .fg(theme.overlay1)
+                .bg(theme.panel_bg)
                 .add_modifier(Modifier::BOLD),
         );
         widgets::put_right(
@@ -198,7 +198,7 @@ fn render_projects(
             Rect::new(body.x, y, body.width.saturating_sub(1), 1),
             y,
             "/ filter",
-            Style::new().fg(theme.faint).bg(theme.panel),
+            Style::new().fg(theme.overlay0).bg(theme.panel_bg),
         );
         hits.push(Hit::new(header, HitAction::BuildFilterFocus));
     }
@@ -221,7 +221,7 @@ fn render_projects(
             } else {
                 "no projects · change the directory"
             },
-            Style::new().fg(theme.faint).bg(theme.panel),
+            Style::new().fg(theme.overlay0).bg(theme.panel_bg),
         );
         return;
     }
@@ -233,9 +233,9 @@ fn render_projects(
         let y = list.y + (row - start) as u16;
         let selected = row == state.cursor;
         let bg = if selected {
-            theme.selection
+            theme.active_row_bg
         } else {
-            theme.panel
+            theme.panel_bg
         };
         let rect = Rect::new(list.x, y, list.width, 1);
         widgets::fill(buf, rect, Style::new().bg(bg));
@@ -249,11 +249,11 @@ fn render_projects(
             "○"
         };
         let marker_color = if exists {
-            theme.faint
+            theme.overlay0
         } else if checked {
             theme.accent
         } else {
-            theme.faint
+            theme.overlay0
         };
         widgets::put(
             buf,
@@ -279,11 +279,11 @@ fn render_projects(
             &project.name,
             Style::new()
                 .fg(if exists {
-                    theme.faint
+                    theme.overlay0
                 } else if selected {
                     theme.text
                 } else {
-                    theme.muted
+                    theme.subtext0
                 })
                 .bg(bg)
                 .add_modifier(if selected {
@@ -303,7 +303,7 @@ fn render_projects(
                 } else if project.changes > 0 && !exists {
                     theme.yellow
                 } else {
-                    theme.dim
+                    theme.overlay1
                 })
                 .bg(bg),
         );
@@ -329,7 +329,7 @@ fn render_intent(
         "what are you working on?",
         Style::new()
             .fg(theme.text)
-            .bg(theme.panel)
+            .bg(theme.panel_bg)
             .add_modifier(Modifier::BOLD),
     );
     let field = Rect::new(body.x, body.y + 2, body.width, 1);
@@ -340,7 +340,7 @@ fn render_intent(
         body.y + 4,
         body.width,
         "describe the change in any language · the model returns three branch names",
-        Style::new().fg(theme.dim).bg(theme.panel),
+        Style::new().fg(theme.overlay1).bg(theme.panel_bg),
     );
     widgets::put(
         buf,
@@ -348,7 +348,7 @@ fn render_intent(
         body.y + 5,
         body.width,
         "enter generate · tab type a name yourself · esc back",
-        Style::new().fg(theme.faint).bg(theme.panel),
+        Style::new().fg(theme.overlay0).bg(theme.panel_bg),
     );
 }
 
@@ -371,7 +371,7 @@ fn render_buttons(
         buf,
         back,
         back_label,
-        Style::new().fg(theme.text).bg(theme.surface),
+        Style::new().fg(theme.text).bg(theme.surface0),
     );
     hits.push(Hit::new(back, HitAction::BuildBack));
     x += 12;
@@ -381,7 +381,7 @@ fn render_buttons(
             buf,
             all,
             " a all ",
-            Style::new().fg(theme.text).bg(theme.surface),
+            Style::new().fg(theme.text).bg(theme.surface0),
         );
         hits.push(Hit::new(all, HitAction::BuildToggleAll));
         x += 9;
@@ -393,7 +393,7 @@ fn render_buttons(
             create,
             " c create ",
             Style::new()
-                .fg(theme.accent_text)
+                .fg(theme.accent_foreground())
                 .bg(theme.accent)
                 .add_modifier(Modifier::BOLD),
         );
@@ -410,7 +410,7 @@ fn render_buttons(
         next,
         label,
         Style::new()
-            .fg(theme.accent_text)
+            .fg(theme.accent_foreground())
             .bg(theme.accent)
             .add_modifier(Modifier::BOLD),
     );

@@ -79,9 +79,11 @@ export const en = {
       sync: 'sync',
       run: 'run command',
       help: 'keys',
+      theme: 'theme',
       palette: 'palette'
     },
-    stageHint: 'Click the window, then use the real keys. Press ? for the full map.',
+    stageHint: 'Click the window, then use the real keys. Press ? for the full map, or t to preview themes.',
+    themeNote: 'Themes live in ~/.grazing/config.toml. Press t, preview any of the 19 palettes, and Enter writes the choice.',
     features: [
       {
         tag: '01 · sidebar',

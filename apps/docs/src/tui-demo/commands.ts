@@ -2,6 +2,7 @@ import { emptyBuild } from './data';
 import { abortConfirm, landConfirm, quitConfirm, removeProjectConfirm, removeWorkspaceConfirm, syncConfirm } from './confirms';
 import { checkJob } from './jobs';
 import { startJob } from './state';
+import { themeIndex } from './themes';
 import type { ContextItem, DemoCommand, PaletteItem, TuiState, Workspace } from './types';
 
 export function selectedWorkspace(state: TuiState): Workspace | undefined {
@@ -31,6 +32,7 @@ export function paletteItems(state: TuiState): PaletteItem[] {
     { label: 'open workspace path', hint: 'o', command: { kind: 'openWorkspacePath' } },
     { label: 'remove workspace', hint: 'X', command: { kind: 'removeWorkspace' } },
     { label: 'keys', hint: '?', command: { kind: 'help' } },
+    { label: 'theme', hint: 't', command: { kind: 'theme' } },
     { label: 'quit', hint: 'q', command: { kind: 'quit' } }
   ];
   for (const workspace of state.workspaces) {
@@ -344,6 +346,11 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
       };
     case 'help':
       return { ...state, overlays: [{ kind: 'help' }] };
+    case 'theme':
+      return {
+        ...state,
+        overlays: [{ kind: 'theme', selected: themeIndex(state.theme), original: state.theme }]
+      };
     case 'palette':
       return { ...state, overlays: [{ kind: 'palette', value: '', selected: 0 }] };
     case 'quit':

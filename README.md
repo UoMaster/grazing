@@ -147,10 +147,43 @@ waits for the workspace checks, and land merges the ready pull requests after co
 | `y` / `o` | Copy / open the selected path |
 | `/` | Filter workspaces (opens the switcher when the sidebar is hidden) |
 | `Ctrl+P` or `:` | Command palette and workspace/project switcher |
+| `t` | Theme picker with live preview |
 | `?` | Keyboard help |
 | `q` or `Ctrl+C` | Quit |
 
 Inside the changes view, `S` selects the staged diff instead of shipping.
+
+Press `t` to preview and save a theme. The picker starts on the active theme and applies each
+selection live; `Enter` writes it to `~/.grazing/config.toml` and `Esc` restores the previous one.
+The built-in palettes are `grazing` (the default), `catppuccin`, `catppuccin-latte`, `terminal`,
+`tokyo-night`, `tokyo-night-day`, `dracula`, `nord`, `gruvbox`, `gruvbox-light`, `one-dark`,
+`one-light`, `solarized`, `solarized-light`, `kanagawa`, `kanagawa-lotus`, `rose-pine`,
+`rose-pine-dawn`, and `vesper`. The `terminal` palette uses the terminal's ANSI colors.
+
+```toml
+[theme]
+name = "catppuccin"
+auto_switch = false
+dark_name = "catppuccin"
+light_name = "catppuccin-latte"
+
+[theme.custom]
+accent = "#89b4fa"
+panel_bg = "rgb(24, 24, 37)"
+sidebar_bg = "reset"
+active_row_bg = "#1e1e2e"
+selection_bg = "#313244"
+green = "#a6e3a1"
+yellow = "#f9e2af"
+red = "#f38ba8"
+blue = "#89b4fa"
+```
+
+Colors accept `#rgb`, `#rrggbb`, `rgb(r, g, b)`, named ANSI colors, and the reset aliases `reset`,
+`default`, `none`, and `transparent`. With `auto_switch = true`, `light_name` and `dark_name`
+choose the palette for the terminal's reported appearance at startup (`COLORFGBG`, or
+`GRAZING_APPEARANCE=light|dark`); `[theme.custom.light]` and `[theme.custom.dark]` layer
+mode-specific overrides on top of `[theme.custom]`.
 
 The git columns are explicit: `ahead` counts the commits on top of the base branch, `sync yes`
 means the base branch has commits to bring in (`s` syncs them), `pull` counts the commits you are

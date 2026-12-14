@@ -7,6 +7,7 @@ pub(super) fn render_confirm(
     buf: &mut Buffer,
     hits: &mut Vec<Hit>,
 ) {
+    let theme = app.theme;
     let area = buf.area;
     let mut extra = 0;
     if confirm.toggles {
@@ -19,23 +20,22 @@ pub(super) fn render_confirm(
     let Some(rect) = rect_for(area, 68, height) else {
         return;
     };
-    let theme = THEME;
     let accent = if confirm.danger {
         theme.red
     } else {
         theme.accent
     };
-    let border = Style::new().fg(accent).bg(theme.panel);
-    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel)) {
+    let border = Style::new().fg(accent).bg(theme.panel_bg);
+    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) {
         widgets::panel_title(
             buf,
             rect,
             &confirm.title,
             Style::new()
                 .fg(accent)
-                .bg(theme.panel)
+                .bg(theme.panel_bg)
                 .add_modifier(Modifier::BOLD),
-            Style::new().bg(theme.panel),
+            Style::new().bg(theme.panel_bg),
         );
         let mut y = inner.y + 1;
         for line in &confirm.lines {
@@ -43,9 +43,9 @@ pub(super) fn render_confirm(
                 break;
             }
             let style = match line.kind {
-                ConfirmLineKind::Text => Style::new().fg(theme.text).bg(theme.panel),
-                ConfirmLineKind::Muted => Style::new().fg(theme.dim).bg(theme.panel),
-                ConfirmLineKind::Warning => Style::new().fg(theme.yellow).bg(theme.panel),
+                ConfirmLineKind::Text => Style::new().fg(theme.text).bg(theme.panel_bg),
+                ConfirmLineKind::Muted => Style::new().fg(theme.overlay1).bg(theme.panel_bg),
+                ConfirmLineKind::Warning => Style::new().fg(theme.yellow).bg(theme.panel_bg),
             };
             widgets::put(
                 buf,
@@ -101,7 +101,7 @@ pub(super) fn render_confirm(
             primary,
             " ↵ confirm ",
             Style::new()
-                .fg(theme.accent_text)
+                .fg(theme.accent_foreground())
                 .bg(accent)
                 .add_modifier(Modifier::BOLD),
         );
@@ -109,12 +109,11 @@ pub(super) fn render_confirm(
             buf,
             cancel,
             " esc cancel ",
-            Style::new().fg(theme.text).bg(theme.surface),
+            Style::new().fg(theme.text).bg(theme.surface0),
         );
         hits.push(Hit::new(primary, HitAction::ConfirmPrimary));
         hits.push(Hit::new(cancel, HitAction::ConfirmCancel));
     }
-    let _ = app;
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -135,8 +134,8 @@ fn render_toggle(
         rect.width.saturating_sub(1),
         if value { "●" } else { "○" },
         Style::new()
-            .fg(if value { theme.accent } else { theme.faint })
-            .bg(theme.panel),
+            .fg(if value { theme.accent } else { theme.overlay0 })
+            .bg(theme.panel_bg),
     );
     widgets::put(
         buf,
@@ -144,28 +143,32 @@ fn render_toggle(
         rect.y,
         rect.width.saturating_sub(3),
         &format!("{key}  {label}"),
-        Style::new().fg(theme.muted).bg(theme.panel),
+        Style::new().fg(theme.subtext0).bg(theme.panel_bg),
     );
     hits.push(Hit::new(rect, action));
 }
 
-pub(super) fn render_input(input: &InputOverlay, buf: &mut Buffer, hits: &mut Vec<Hit>) {
+pub(super) fn render_input(
+    input: &InputOverlay,
+    buf: &mut Buffer,
+    hits: &mut Vec<Hit>,
+    theme: &Theme,
+) {
     let area = buf.area;
     let Some(rect) = rect_for(area, 66, 9) else {
         return;
     };
-    let theme = THEME;
-    let border = Style::new().fg(theme.accent).bg(theme.panel);
-    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel)) {
+    let border = Style::new().fg(theme.accent).bg(theme.panel_bg);
+    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) {
         widgets::panel_title(
             buf,
             rect,
             &input.title,
             Style::new()
                 .fg(theme.accent)
-                .bg(theme.panel)
+                .bg(theme.panel_bg)
                 .add_modifier(Modifier::BOLD),
-            Style::new().bg(theme.panel),
+            Style::new().bg(theme.panel_bg),
         );
         widgets::put(
             buf,
@@ -173,14 +176,14 @@ pub(super) fn render_input(input: &InputOverlay, buf: &mut Buffer, hits: &mut Ve
             inner.y + 1,
             inner.width.saturating_sub(1),
             &input.label,
-            Style::new().fg(theme.dim).bg(theme.panel),
+            Style::new().fg(theme.overlay1).bg(theme.panel_bg),
         );
         widgets::field(
             buf,
             Rect::new(inner.x + 1, inner.y + 2, inner.width.saturating_sub(2), 1),
             &input.input,
             true,
-            &theme,
+            theme,
         );
         let message = input.error.as_deref().unwrap_or(&input.hint);
         widgets::put(
@@ -193,9 +196,9 @@ pub(super) fn render_input(input: &InputOverlay, buf: &mut Buffer, hits: &mut Ve
                 .fg(if input.error.is_some() {
                     theme.red
                 } else {
-                    theme.faint
+                    theme.overlay0
                 })
-                .bg(theme.panel),
+                .bg(theme.panel_bg),
         );
         let primary = Rect::new(inner.x, inner.bottom().saturating_sub(1), 9, 1);
         let cancel = Rect::new(inner.x + 11, inner.bottom().saturating_sub(1), 13, 1);
@@ -204,7 +207,7 @@ pub(super) fn render_input(input: &InputOverlay, buf: &mut Buffer, hits: &mut Ve
             primary,
             &format!(" ↵ {} ", input.action.primary()),
             Style::new()
-                .fg(theme.accent_text)
+                .fg(theme.accent_foreground())
                 .bg(theme.accent)
                 .add_modifier(Modifier::BOLD),
         );
@@ -212,14 +215,19 @@ pub(super) fn render_input(input: &InputOverlay, buf: &mut Buffer, hits: &mut Ve
             buf,
             cancel,
             " esc cancel ",
-            Style::new().fg(theme.text).bg(theme.surface),
+            Style::new().fg(theme.text).bg(theme.surface0),
         );
         hits.push(Hit::new(primary, HitAction::InputSubmit));
         hits.push(Hit::new(cancel, HitAction::OverlayClose));
     }
 }
 
-pub(super) fn render_picker(picker: &PickerOverlay, buf: &mut Buffer, hits: &mut Vec<Hit>) {
+pub(super) fn render_picker(
+    picker: &PickerOverlay,
+    buf: &mut Buffer,
+    hits: &mut Vec<Hit>,
+    theme: &Theme,
+) {
     let area = buf.area;
     let height = ((picker.items.len() as u16) + 7)
         .clamp(12, 26)
@@ -227,21 +235,20 @@ pub(super) fn render_picker(picker: &PickerOverlay, buf: &mut Buffer, hits: &mut
     let Some(rect) = rect_for(area, 72, height) else {
         return;
     };
-    let theme = THEME;
-    let border = Style::new().fg(theme.accent).bg(theme.panel);
-    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel)) {
+    let border = Style::new().fg(theme.accent).bg(theme.panel_bg);
+    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) {
         widgets::panel_title(
             buf,
             rect,
             &picker.title,
             Style::new()
                 .fg(theme.accent)
-                .bg(theme.panel)
+                .bg(theme.panel_bg)
                 .add_modifier(Modifier::BOLD),
-            Style::new().bg(theme.panel),
+            Style::new().bg(theme.panel_bg),
         );
         let field = Rect::new(inner.x, inner.y, inner.width, 1);
-        widgets::field(buf, field, &picker.input, true, &theme);
+        widgets::field(buf, field, &picker.input, true, theme);
         if picker.input.is_empty() {
             widgets::put(
                 buf,
@@ -249,7 +256,7 @@ pub(super) fn render_picker(picker: &PickerOverlay, buf: &mut Buffer, hits: &mut
                 field.y,
                 field.width.saturating_sub(1),
                 "type to filter",
-                Style::new().fg(theme.faint).bg(theme.surface_hi),
+                Style::new().fg(theme.overlay0).bg(theme.surface1),
             );
         }
         let visible = picker.visible();
@@ -258,13 +265,13 @@ pub(super) fn render_picker(picker: &PickerOverlay, buf: &mut Buffer, hits: &mut
             Rect::new(inner.x, inner.y, inner.width.saturating_sub(1), 1),
             inner.y,
             &format!("{}", visible.len()),
-            Style::new().fg(theme.faint).bg(theme.panel),
+            Style::new().fg(theme.overlay0).bg(theme.panel_bg),
         );
         widgets::hline(
             buf,
             Rect::new(inner.x, inner.y + 1, inner.width, 1),
             inner.y + 1,
-            Style::new().fg(theme.surface_hi).bg(theme.panel),
+            Style::new().fg(theme.surface1).bg(theme.panel_bg),
         );
         let body = Rect::new(
             inner.x,
@@ -283,9 +290,9 @@ pub(super) fn render_picker(picker: &PickerOverlay, buf: &mut Buffer, hits: &mut
             let y = body.y + (row - start) as u16;
             let is_selected = row == selected;
             let bg = if is_selected {
-                theme.selection
+                theme.active_row_bg
             } else {
-                theme.panel
+                theme.panel_bg
             };
             let rect = Rect::new(body.x, y, body.width, 1);
             widgets::fill(buf, rect, Style::new().bg(bg));
@@ -297,7 +304,11 @@ pub(super) fn render_picker(picker: &PickerOverlay, buf: &mut Buffer, hits: &mut
                 body.width.saturating_sub(1),
                 if current { "●" } else { " " },
                 Style::new()
-                    .fg(if current { theme.accent } else { theme.faint })
+                    .fg(if current {
+                        theme.accent
+                    } else {
+                        theme.overlay0
+                    })
                     .bg(bg),
             );
             widgets::put(
@@ -307,7 +318,11 @@ pub(super) fn render_picker(picker: &PickerOverlay, buf: &mut Buffer, hits: &mut
                 body.width.saturating_sub(3),
                 item,
                 Style::new()
-                    .fg(if is_selected { theme.text } else { theme.muted })
+                    .fg(if is_selected {
+                        theme.text
+                    } else {
+                        theme.subtext0
+                    })
                     .bg(bg)
                     .add_modifier(if is_selected {
                         Modifier::BOLD
@@ -324,7 +339,7 @@ pub(super) fn render_picker(picker: &PickerOverlay, buf: &mut Buffer, hits: &mut
                 body.y,
                 body.width.saturating_sub(2),
                 "no matches",
-                Style::new().fg(theme.faint).bg(theme.panel),
+                Style::new().fg(theme.overlay0).bg(theme.panel_bg),
             );
         }
         widgets::put(
@@ -333,7 +348,7 @@ pub(super) fn render_picker(picker: &PickerOverlay, buf: &mut Buffer, hits: &mut
             inner.bottom().saturating_sub(1),
             inner.width,
             &format!(" {}", picker.hint),
-            Style::new().fg(theme.faint).bg(theme.panel),
+            Style::new().fg(theme.overlay0).bg(theme.panel_bg),
         );
         if visible.len() > view {
             widgets::scrollbar(
@@ -341,7 +356,7 @@ pub(super) fn render_picker(picker: &PickerOverlay, buf: &mut Buffer, hits: &mut
                 Rect::new(body.right().saturating_sub(1), body.y, 1, body.height),
                 visible.len().saturating_sub(selected + 1),
                 visible.len().saturating_sub(view),
-                &theme,
+                theme,
             );
         }
         hits.push(Hit::new(

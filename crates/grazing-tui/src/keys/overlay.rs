@@ -14,6 +14,7 @@ pub(super) fn overlay_key(app: &mut App, key: KeyEvent) {
         Some(Overlay::Picker(_)) => picker_key(app, key),
         Some(Overlay::Build(_)) => build_key(app, key),
         Some(Overlay::Context(_)) => context_key(app, key),
+        Some(Overlay::Theme(_)) => theme_key(app, key),
         None => {}
     }
 }
@@ -224,6 +225,25 @@ pub(super) fn picker_key(app: &mut App, key: KeyEvent) {
     app.dirty = true;
 }
 
+pub(super) fn theme_key(app: &mut App, key: KeyEvent) {
+    match key.code {
+        KeyCode::Esc => app.theme_cancel(),
+        KeyCode::Enter => app.theme_apply(),
+        KeyCode::Char('j') | KeyCode::Down => app.theme_move(1),
+        KeyCode::Char('k') | KeyCode::Up => app.theme_move(-1),
+        KeyCode::PageDown => app.theme_move(10),
+        KeyCode::PageUp => app.theme_move(-10),
+        KeyCode::Home => app.theme_select(0),
+        KeyCode::End => {
+            if let Some(index) = crate::theme::THEME_NAMES.len().checked_sub(1) {
+                app.theme_select(index);
+            }
+        }
+        _ => {}
+    }
+    app.dirty = true;
+}
+
 pub(super) fn context_key(app: &mut App, key: KeyEvent) {
     match key.code {
         KeyCode::Esc => {
@@ -266,7 +286,9 @@ pub(super) fn active_text(app: &mut App) -> Option<&mut input::TextInput> {
             BuildStep::Name if state.name.manual_mode => Some(&mut state.name.manual),
             _ => None,
         },
-        Some(Overlay::Help(_) | Overlay::Confirm(_) | Overlay::Context(_)) => None,
+        Some(Overlay::Help(_) | Overlay::Confirm(_) | Overlay::Context(_) | Overlay::Theme(_)) => {
+            None
+        }
         None => None,
     }
 }

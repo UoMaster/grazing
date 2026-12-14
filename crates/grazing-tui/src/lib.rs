@@ -87,6 +87,8 @@ pub fn run() -> Result<()> {
     let snapshot = client.snapshot()?;
     let (tx, rx) = mpsc::channel();
     let mut app = app::App::new(snapshot.workspaces, tx.clone(), client.clone());
+    let (theme_config, theme_diagnostics) = theme::load();
+    app.apply_theme_config(theme_config, theme_diagnostics);
     task::spawn_events(tx, client);
     let mut screen = Screen::enter()?;
     for warning in &snapshot.warnings {

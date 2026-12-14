@@ -133,9 +133,9 @@ pub fn centered(area: Rect, width: u16, height: u16) -> Option<Rect> {
 
 pub fn field(buf: &mut Buffer, rect: Rect, input: &TextInput, active: bool, theme: &Theme) {
     let bg = if active {
-        theme.surface_hi
+        theme.surface1
     } else {
-        theme.surface
+        theme.surface0
     };
     let style = Style::new().fg(theme.text).bg(bg);
     fill(buf, rect, style);
@@ -161,7 +161,7 @@ pub fn field(buf: &mut Buffer, rect: Rect, input: &TextInput, active: bool, them
             } else {
                 &symbol
             })
-            .set_style(Style::new().fg(theme.accent_text).bg(theme.accent));
+            .set_style(Style::new().fg(theme.accent_foreground()).bg(theme.accent));
         }
     }
 }
@@ -202,9 +202,9 @@ pub fn scrollbar(
     for row in 0..track.height {
         let in_thumb = (row as usize) >= thumb_top && (row as usize) < thumb_top + thumb_len;
         let style = if in_thumb {
-            Style::new().fg(theme.dim).bg(theme.panel)
+            Style::new().fg(theme.overlay1).bg(theme.panel_bg)
         } else {
-            Style::new().fg(theme.faint).bg(theme.panel)
+            Style::new().fg(theme.overlay0).bg(theme.panel_bg)
         };
         buf[(track.x, track.y + row)]
             .set_symbol("▐")

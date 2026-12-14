@@ -2,6 +2,7 @@ mod build;
 mod confirm;
 mod core;
 mod run;
+mod theme;
 
 use crate::app::{App, Command, Focus, ToastKind, View};
 use crate::build::BuildStep;
@@ -38,6 +39,7 @@ impl App {
             Command::OpenProjectPath(project) => self.open_project(&project),
             Command::Help => self.open_help(),
             Command::Palette => self.open_palette(),
+            Command::Theme => self.open_theme(),
             Command::Quit => self.quit(),
             Command::SelectWorkspace(id) => {
                 self.view = View::Overview;
@@ -98,6 +100,7 @@ impl App {
             item("open workspace path", "o", Command::OpenWorkspacePath),
             item("remove workspace", "X", Command::RemoveWorkspace),
             item("keys", "?", Command::Help),
+            item("theme", "t", Command::Theme),
             item("quit", "q", Command::Quit),
         ];
         for workspace in &self.workspaces {

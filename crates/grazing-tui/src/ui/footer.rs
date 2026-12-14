@@ -2,7 +2,7 @@ use crate::app::{App, Command, Focus, View};
 use crate::build::BuildStep;
 use crate::hit::{Hit, HitAction};
 use crate::overlay::Overlay;
-use crate::theme::THEME;
+use crate::theme::Theme;
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -114,6 +114,11 @@ fn overlay_hints(overlay: &Overlay) -> Vec<Hint> {
             }
             hints
         }
+        Overlay::Theme(_) => vec![
+            hint("j/k", "preview", None),
+            hint("↵", "apply", None),
+            hint("esc", "cancel", None),
+        ],
         Overlay::Build(state) => match state.step {
             BuildStep::Projects if state.dir_focus => vec![
                 hint("↵", "scan", None),
@@ -166,12 +171,13 @@ fn hint(key: &'static str, label: &'static str, command: Option<Command>) -> Hin
     }
 }
 
-pub fn render(buf: &mut Buffer, area: Rect, hints: &[Hint], hits: &mut Vec<Hit>) {
-    widgets::fill(buf, area, Style::new().bg(THEME.panel));
+pub fn render(buf: &mut Buffer, area: Rect, hints: &[Hint], hits: &mut Vec<Hit>, theme: Theme) {
+    widgets::fill(buf, area, Style::new().bg(theme.panel_bg));
     let mut right = area.right().saturating_sub(1);
     let global = [
         ("?", "keys", Command::Help),
         ("^p", "command", Command::Palette),
+        ("t", "theme", Command::Theme),
         ("q", "quit", Command::Quit),
     ];
     let mut right_edges = Vec::new();
@@ -189,6 +195,7 @@ pub fn render(buf: &mut Buffer, area: Rect, hints: &[Hint], hits: &mut Vec<Hit>)
         let (key, label) = match command {
             Command::Help => ("?", "keys"),
             Command::Palette => ("^p", "command"),
+            Command::Theme => ("t", "theme"),
             Command::Quit => ("q", "quit"),
             _ => ("", ""),
         };
@@ -198,7 +205,7 @@ pub fn render(buf: &mut Buffer, area: Rect, hints: &[Hint], hits: &mut Vec<Hit>)
             area.y,
             width,
             key,
-            Style::new().fg(THEME.accent).bg(THEME.panel),
+            Style::new().fg(theme.accent).bg(theme.panel_bg),
         );
         widgets::put(
             buf,
@@ -206,7 +213,7 @@ pub fn render(buf: &mut Buffer, area: Rect, hints: &[Hint], hits: &mut Vec<Hit>)
             area.y,
             width,
             label,
-            Style::new().fg(THEME.dim).bg(THEME.panel),
+            Style::new().fg(theme.overlay1).bg(theme.panel_bg),
         );
         hits.push(Hit::new(
             Rect::new(start, area.y, width, 1),
@@ -228,7 +235,7 @@ pub fn render(buf: &mut Buffer, area: Rect, hints: &[Hint], hits: &mut Vec<Hit>)
             area.y,
             width,
             hint.key,
-            Style::new().fg(THEME.accent).bg(THEME.panel),
+            Style::new().fg(theme.accent).bg(theme.panel_bg),
         );
         widgets::put(
             buf,
@@ -236,7 +243,7 @@ pub fn render(buf: &mut Buffer, area: Rect, hints: &[Hint], hits: &mut Vec<Hit>)
             area.y,
             width,
             hint.label,
-            Style::new().fg(THEME.dim).bg(THEME.panel),
+            Style::new().fg(theme.overlay1).bg(theme.panel_bg),
         );
         if let Some(command) = &hint.command {
             hits.push(Hit::new(

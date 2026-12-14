@@ -1,49 +1,59 @@
 use ratatui::style::{Color, Style};
 
-#[derive(Clone, Copy)]
+mod config;
+mod palette;
+
+pub use config::{
+    Appearance, DEFAULT_THEME, ThemeConfig, detect_appearance, load, resolve, resolve_manual, save,
+};
+pub use palette::{THEME_NAMES, canonical_theme_name};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Theme {
     pub bg: Color,
-    pub sidebar: Color,
-    pub panel: Color,
-    pub surface: Color,
-    pub surface_hi: Color,
-    pub selection: Color,
+    pub panel_bg: Color,
+    pub sidebar_bg: Color,
+    pub active_row_bg: Color,
+    pub selection_bg: Color,
+    pub surface0: Color,
+    pub surface1: Color,
+    pub surface_dim: Color,
+    pub overlay0: Color,
+    pub overlay1: Color,
     pub text: Color,
-    pub muted: Color,
-    pub dim: Color,
-    pub faint: Color,
+    pub subtext0: Color,
     pub accent: Color,
-    pub accent_text: Color,
+    pub accent_fg: Option<Color>,
+    pub mauve: Color,
     pub green: Color,
     pub yellow: Color,
     pub red: Color,
     pub blue: Color,
-    pub mauve: Color,
+    pub teal: Color,
+    pub peach: Color,
 }
 
-pub const THEME: Theme = Theme {
-    bg: Color::Rgb(15, 19, 17),
-    sidebar: Color::Rgb(18, 23, 20),
-    panel: Color::Rgb(21, 26, 23),
-    surface: Color::Rgb(28, 34, 30),
-    surface_hi: Color::Rgb(38, 46, 40),
-    selection: Color::Rgb(34, 47, 39),
-    text: Color::Rgb(229, 233, 227),
-    muted: Color::Rgb(182, 190, 183),
-    dim: Color::Rgb(110, 120, 111),
-    faint: Color::Rgb(73, 81, 74),
-    accent: Color::Rgb(168, 217, 139),
-    accent_text: Color::Rgb(17, 24, 13),
-    green: Color::Rgb(154, 217, 139),
-    yellow: Color::Rgb(227, 196, 122),
-    red: Color::Rgb(224, 113, 120),
-    blue: Color::Rgb(130, 170, 255),
-    mauve: Color::Rgb(201, 167, 245),
-};
-
 impl Theme {
+    pub const fn grazing() -> Self {
+        palette::grazing()
+    }
+
     pub fn base(&self) -> Style {
         Style::new().fg(self.text).bg(self.bg)
+    }
+
+    pub fn accent_foreground(&self) -> Color {
+        self.accent_fg.unwrap_or(match self.panel_bg {
+            Color::Reset => self.surface_dim,
+            color => color,
+        })
+    }
+
+    pub fn sidebar(&self) -> Color {
+        match self.sidebar_bg {
+            Color::Reset => self.panel_bg,
+            color => color,
+        }
     }
 }
 

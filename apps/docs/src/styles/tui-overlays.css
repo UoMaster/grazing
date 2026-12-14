@@ -392,3 +392,97 @@
   font-size: 8px;
 }
 
+
+.tui-theme-dialog {
+  width: min(560px, 92%);
+  height: min(540px, 84%);
+}
+
+.tui-theme-hint {
+  flex-shrink: 0;
+  padding: 7px 11px;
+  color: var(--tui-dim);
+  font-size: 8.5px;
+}
+
+.tui-theme-list {
+  flex: 1;
+  min-height: 0;
+  padding: 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.tui-theme-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 22px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--tui-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 9.5px;
+  text-align: left;
+}
+
+.tui-theme-mark {
+  width: 9px;
+  flex-shrink: 0;
+  color: var(--tui-accent);
+}
+
+.tui-theme-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tui-theme-swatches {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.tui-theme-swatches i {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+
+.tui-theme-item em {
+  flex-shrink: 0;
+  color: var(--tui-faint);
+  font-style: normal;
+  font-size: 8px;
+}
+
+.tui-theme-item:hover {
+  background: color-mix(in srgb, var(--tui-surface) 55%, transparent);
+}
+
+.tui-theme-item.is-selected {
+  background: var(--tui-accent);
+  color: var(--tui-accent-ink);
+  font-weight: 600;
+}
+
+.tui-theme-item.is-selected .tui-theme-mark,
+.tui-theme-item.is-selected em {
+  color: color-mix(in srgb, var(--tui-accent-ink) 70%, transparent);
+}
+
+.tui-theme-foot {
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.tui-theme-foot span {
+  margin-left: auto;
+  color: var(--tui-faint);
+  font-size: 8px;
+}

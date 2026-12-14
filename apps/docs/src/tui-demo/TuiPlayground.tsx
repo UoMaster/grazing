@@ -25,7 +25,8 @@ export function TuiPlayground() {
     { key: 'n', label: copy.try.newWorkspace, command: { kind: 'newWorkspace' } },
     { key: 's', label: copy.try.sync, command: { kind: 'syncWorkspace' } },
     { key: 'x', label: copy.try.run, command: { kind: 'runAll' } },
-    { key: '?', label: copy.try.help, command: { kind: 'help' } }
+    { key: '?', label: copy.try.help, command: { kind: 'help' } },
+    { key: 't', label: copy.try.theme, command: { kind: 'theme' } }
   ];
 
   return (
@@ -76,6 +77,8 @@ export function TuiPlayground() {
           </button>
           <span className="tui-try-hint">{copy.stageHint}</span>
         </div>
+
+        <p className="tui-theme-note">{copy.themeNote}</p>
 
         <div className="tui-feature-grid">
           {copy.features.map((feature, index) => (

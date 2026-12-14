@@ -265,3 +265,41 @@ fn renders_every_view_on_the_smallest_terminal() {
         }
     }
 }
+
+#[test]
+fn theme_preview_restores_the_original_on_cancel() {
+    let mut app = app_with(None);
+    let original = app.theme;
+    app.open_theme();
+    app.theme_move(1);
+    assert_ne!(app.theme, original);
+    app.theme_cancel();
+    assert_eq!(app.theme, original);
+}
+
+#[test]
+fn theme_config_resolves_before_the_first_frame() {
+    let mut app = app_with(None);
+    let config = crate::theme::ThemeConfig {
+        name: Some("nord".to_string()),
+        ..crate::theme::ThemeConfig::default()
+    };
+    app.apply_theme_config(config, Vec::new());
+    assert_eq!(app.theme_name, "nord");
+    assert_eq!(app.theme.accent, ratatui::style::Color::Rgb(136, 192, 208));
+}
+
+#[test]
+fn renders_the_theme_picker() {
+    let mut app = app_with_snapshot();
+    app.open_theme();
+    for (width, height) in [(40, 10), (64, 16), (120, 40)] {
+        let backend = TestBackend::new(width, height);
+        let mut terminal = Terminal::new(backend).unwrap();
+        terminal
+            .draw(|frame| {
+                crate::ui::render(&mut app, frame);
+            })
+            .unwrap();
+    }
+}
