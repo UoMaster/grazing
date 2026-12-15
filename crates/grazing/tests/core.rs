@@ -1,7 +1,9 @@
 mod common;
 
 use serde_json::Value;
+use std::fs;
 use std::io::{BufRead, BufReader};
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::{Duration, Instant};
 
@@ -198,4 +200,56 @@ fn core_service_starts_and_stops_on_demand() {
         .unwrap();
     let status: Value = serde_json::from_slice(&status.stdout).unwrap();
     assert_eq!(status["running"], false);
+}
+
+struct StopOnDrop {
+    home: PathBuf,
+}
+
+impl Drop for StopOnDrop {
+    fn drop(&mut self) {
+        let _ = common::grazing(&self.home)
+            .args(["service", "stop"])
+            .output();
+    }
+}
+
+fn registration(home: &Path) -> Value {
+    let path = home.join(".grazing/service.json");
+    serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap()
+}
+
+#[test]
+fn core_service_restarts_when_the_binary_changes() {
+    let fixture = common::Fixture::new();
+    let started = common::grazing(&fixture.home)
+        .args(["service", "start", "--port", "0"])
+        .output()
+        .unwrap();
+    assert!(started.status.success());
+    let _guard = StopOnDrop {
+        home: fixture.home.clone(),
+    };
+    let expected = fs::canonicalize(env!("CARGO_BIN_EXE_grazing")).unwrap();
+    let expected = expected.to_string_lossy().to_string();
+    let first = registration(&fixture.home);
+    assert_eq!(first["executable"].as_str(), Some(expected.as_str()));
+    let first_pid = first["pid"].as_u64().unwrap();
+
+    let path = fixture.home.join(".grazing/service.json");
+    let mut stale = first.clone();
+    stale["executable"] = Value::String("/nonexistent/grazing".to_string());
+    fs::write(&path, serde_json::to_string_pretty(&stale).unwrap()).unwrap();
+    let restarted = common::grazing(&fixture.home)
+        .args(["service", "start", "--port", "0"])
+        .output()
+        .unwrap();
+    assert!(
+        restarted.status.success(),
+        "{}",
+        String::from_utf8_lossy(&restarted.stderr)
+    );
+    let second = registration(&fixture.home);
+    assert_ne!(second["pid"].as_u64().unwrap(), first_pid);
+    assert_eq!(second["executable"].as_str(), Some(expected.as_str()));
 }

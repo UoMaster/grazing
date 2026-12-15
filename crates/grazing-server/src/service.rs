@@ -215,6 +215,7 @@ mod tests {
             pid: 42,
             token: "abc".to_string(),
             started_at: 7,
+            executable: Some("/tmp/grazing".to_string()),
         };
         write(&path, &registration).unwrap();
         assert_eq!(read(&path).unwrap(), Some(registration.clone()));

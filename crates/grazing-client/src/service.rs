@@ -12,19 +12,28 @@ pub fn ensure_registration(port: Option<u16>) -> Result<Registration> {
 
 fn ensure(port: Option<u16>) -> Result<Registration> {
     let path = registration_path()?;
+    let current = current_executable();
     if let Ok(Some(registration)) = read_registration(&path) {
         let healthy = probe(&registration.url).ok().flatten().is_some();
-        if registration.version == env!("CARGO_PKG_VERSION") && healthy {
+        let same_version = registration.version == env!("CARGO_PKG_VERSION");
+        let same_binary = same_executable(&registration, current.as_deref());
+        if same_version && same_binary && healthy {
             return Ok(registration);
         }
         if healthy
-            && registration.version != env!("CARGO_PKG_VERSION")
+            && (!same_version || !same_binary)
             && has_active_jobs(&registration).unwrap_or(false)
         {
+            if !same_version {
+                bail!(
+                    "core {} has active jobs; finish or cancel them before upgrading to {}",
+                    registration.version,
+                    env!("CARGO_PKG_VERSION")
+                );
+            }
             bail!(
-                "core {} has active jobs; finish or cancel them before upgrading to {}",
-                registration.version,
-                env!("CARGO_PKG_VERSION")
+                "core {} has active jobs; finish or cancel them before restarting",
+                registration.version
             );
         }
         stop(&registration);
@@ -34,6 +43,7 @@ fn ensure(port: Option<u16>) -> Result<Registration> {
     while Instant::now() < deadline {
         if let Ok(Some(registration)) = read_registration(&path)
             && registration.version == env!("CARGO_PKG_VERSION")
+            && same_executable(&registration, current.as_deref())
             && probe(&registration.url).ok().flatten().is_some()
         {
             return Ok(registration);
@@ -46,6 +56,20 @@ fn ensure(port: Option<u16>) -> Result<Registration> {
         std::thread::sleep(Duration::from_millis(50));
     }
     bail!("timed out waiting for the grazing core")
+}
+
+fn current_executable() -> Option<PathBuf> {
+    let path = std::env::current_exe().ok()?;
+    Some(std::fs::canonicalize(&path).unwrap_or(path))
+}
+
+fn same_executable(registration: &Registration, current: Option<&Path>) -> bool {
+    let (Some(current), Some(recorded)) = (current, registration.executable.as_deref()) else {
+        return false;
+    };
+    let recorded = Path::new(recorded);
+    let recorded = std::fs::canonicalize(recorded).unwrap_or_else(|_| recorded.to_path_buf());
+    recorded == current
 }
 
 fn spawn(port: Option<u16>) -> Result<Option<Child>> {

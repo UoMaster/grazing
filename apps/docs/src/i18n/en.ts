@@ -394,7 +394,7 @@ export const en = {
       },
       {
         title: 'Integrations belong to the core.',
-        body: 'Agent tool handoff is a core capability, not a client script: GET /api/agent-tools lists the platforms, POST /api/agent-tools/attach runs the handoff, and POST /api/agent-tools/open switches to the tool on that workspace. Orca is the first; every client only draws the dialog.'
+        body: 'Agent tool handoff is a core capability, not a client script: GET /api/agent-tools lists the platforms, POST /api/agent-tools/attach runs the handoff, and POST /api/agent-tools/open switches to the tool on that workspace. Orca is the first and its CLI is resolved from GRAZING_ORCA, PATH, the macOS app bundle, or the standard Windows install locations; every client only draws the dialog.'
       },
       {
         title: 'Updates come from the core.',

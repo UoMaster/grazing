@@ -4,27 +4,29 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+mod binary;
+
 struct Provider {
     id: &'static str,
     name: &'static str,
     description: &'static str,
+    bundle: Option<&'static str>,
 }
 
 const PROVIDERS: [Provider; 1] = [Provider {
     id: "orca",
     name: "Orca",
     description: "create an Orca project for this workspace",
+    bundle: Some("Orca"),
 }];
 
 pub fn tools() -> Vec<AgentTool> {
     PROVIDERS
         .iter()
         .map(|provider| {
-            let binary = binary(provider.id);
-            let found = which(&binary);
-            let reason = found
-                .is_none()
-                .then(|| format!("{binary} was not found in PATH"));
+            let reason = binary::resolve(provider.id, provider.bundle)
+                .err()
+                .map(|error| error.to_string());
             AgentTool {
                 id: provider.id.to_string(),
                 name: provider.name.to_string(),
@@ -45,7 +47,7 @@ pub fn attach(tool: &str, path: &Path, name: &str) -> Result<AgentAttachment> {
         name.to_string()
     };
     match tool {
-        "orca" => attach_orca(&binary("orca"), &path, &name),
+        "orca" => attach_orca(&resolve("orca")?, &path, &name),
         other => bail!("unknown agent tool {other}"),
     }
 }
@@ -53,12 +55,20 @@ pub fn attach(tool: &str, path: &Path, name: &str) -> Result<AgentAttachment> {
 pub fn open(tool: &str, path: &Path) -> Result<AgentActivation> {
     let path = crate::util::ensure_absolute_dir(path)?;
     match tool {
-        "orca" => open_orca(&binary("orca"), &path),
+        "orca" => open_orca(&resolve("orca")?, &path),
         other => bail!("unknown agent tool {other}"),
     }
 }
 
-fn open_orca(binary: &str, path: &Path) -> Result<AgentActivation> {
+fn resolve(id: &str) -> Result<PathBuf> {
+    let provider = PROVIDERS
+        .iter()
+        .find(|provider| provider.id == id)
+        .with_context(|| format!("unknown agent tool {id}"))?;
+    binary::resolve(provider.id, provider.bundle)
+}
+
+fn open_orca(binary: &Path, path: &Path) -> Result<AgentActivation> {
     let selector = format!("path:{}", path.display());
     let activate = vec![
         "worktree".to_string(),
@@ -102,39 +112,8 @@ fn folder_name(path: &Path) -> Result<String> {
         .with_context(|| format!("cannot determine the name of {}", path.display()))
 }
 
-fn binary(id: &str) -> String {
-    let key = format!("GRAZING_{}", id.to_uppercase());
-    std::env::var(&key)
-        .ok()
-        .filter(|value| !value.trim().is_empty())
-        .unwrap_or_else(|| id.to_string())
-}
-
-fn which(binary: &str) -> Option<PathBuf> {
-    let path = std::env::var_os("PATH")?;
-    for dir in std::env::split_paths(&path) {
-        let candidate = dir.join(binary);
-        if executable(&candidate) {
-            return Some(candidate);
-        }
-    }
-    None
-}
-
-#[cfg(unix)]
-fn executable(path: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::metadata(path)
-        .map(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
-        .unwrap_or(false)
-}
-
-#[cfg(not(unix))]
-fn executable(path: &Path) -> bool {
-    path.is_file()
-}
-
-fn attach_orca(binary: &str, path: &Path, name: &str) -> Result<AgentAttachment> {
+fn attach_orca(binary: &Path, path: &Path, name: &str) -> Result<AgentAttachment> {
+    let label = label(binary);
     let path_text = path.display().to_string();
     let add = vec![
         "repo".to_string(),
@@ -153,11 +132,11 @@ fn attach_orca(binary: &str, path: &Path, name: &str) -> Result<AgentAttachment>
         },
     };
     let repo =
-        repo.with_context(|| format!("{binary} did not return the project for {path_text}"))?;
+        repo.with_context(|| format!("{label} did not return the project for {path_text}"))?;
     let id = repo
         .get("id")
         .and_then(Value::as_str)
-        .with_context(|| format!("{binary} did not return the project id for {path_text}"))?
+        .with_context(|| format!("{label} did not return the project id for {path_text}"))?
         .to_string();
     let current = repo
         .get("displayName")
@@ -184,7 +163,7 @@ fn attach_orca(binary: &str, path: &Path, name: &str) -> Result<AgentAttachment>
     })
 }
 
-fn find_repo(binary: &str, path: &str) -> Result<Option<Value>> {
+fn find_repo(binary: &Path, path: &str) -> Result<Option<Value>> {
     let args = vec!["repo".to_string(), "list".to_string(), "--json".to_string()];
     let value = json(binary, &args)?;
     let repos = value
@@ -197,21 +176,22 @@ fn find_repo(binary: &str, path: &str) -> Result<Option<Value>> {
         .find(|repo| repo.get("path").and_then(Value::as_str) == Some(path)))
 }
 
-fn json(binary: &str, args: &[String]) -> Result<Value> {
+fn json(binary: &Path, args: &[String]) -> Result<Value> {
+    let name = label(binary);
     let output = run(binary, args)?;
     let parsed = serde_json::from_slice::<Value>(&output.stdout).ok();
     if !output.status.success() {
         return Err(failure(binary, args, &output, parsed.as_ref()));
     }
-    let value =
-        parsed.with_context(|| format!("{binary} {} did not return JSON", args.join(" ")))?;
+    let value = parsed.with_context(|| format!("{name} {} did not return JSON", args.join(" ")))?;
     if value.get("ok") == Some(&Value::Bool(false)) {
-        bail!("{binary} {} failed: {}", args.join(" "), message(&value));
+        bail!("{name} {} failed: {}", args.join(" "), message(&value));
     }
     Ok(value)
 }
 
-fn run(binary: &str, args: &[String]) -> Result<Output> {
+fn run(binary: &Path, args: &[String]) -> Result<Output> {
+    let name = label(binary);
     match Command::new(binary)
         .args(args)
         .stdin(Stdio::null())
@@ -220,22 +200,23 @@ fn run(binary: &str, args: &[String]) -> Result<Output> {
     {
         Ok(output) => Ok(output),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Err(anyhow!(
-            "{binary} was not found; install it or set GRAZING_ORCA"
+            "{name} was not found; install it or set GRAZING_ORCA"
         )),
-        Err(error) => Err(error).with_context(|| format!("cannot run {binary}")),
+        Err(error) => Err(error).with_context(|| format!("cannot run {name}")),
     }
 }
 
 fn failure(
-    binary: &str,
+    binary: &Path,
     args: &[String],
     output: &Output,
     parsed: Option<&Value>,
 ) -> anyhow::Error {
+    let name = label(binary);
     if let Some(value) = parsed
         && value.get("ok") == Some(&Value::Bool(false))
     {
-        return anyhow!("{binary} {} failed: {}", args.join(" "), message(value));
+        return anyhow!("{name} {} failed: {}", args.join(" "), message(value));
     }
     let stderr = String::from_utf8_lossy(&output.stderr);
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -245,10 +226,17 @@ fn failure(
         stderr.trim()
     };
     if detail.is_empty() {
-        anyhow!("{binary} {} failed", args.join(" "))
+        anyhow!("{name} {} failed", args.join(" "))
     } else {
-        anyhow!("{binary} {} failed: {detail}", args.join(" "))
+        anyhow!("{name} {} failed: {detail}", args.join(" "))
     }
+}
+
+fn label(binary: &Path) -> String {
+    binary
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| binary.display().to_string())
 }
 
 fn message(value: &Value) -> String {
@@ -292,7 +280,7 @@ mod tests {
         );
         let workspace = dir.path().join("feat-x");
         fs::create_dir(&workspace).unwrap();
-        let attachment = attach_orca(binary.to_str().unwrap(), &workspace, "测试技能").unwrap();
+        let attachment = attach_orca(&binary, &workspace, "测试技能").unwrap();
         assert_eq!(attachment.id.as_deref(), Some("r1"));
         assert_eq!(attachment.name, "测试技能");
         let calls = fs::read_to_string(&log).unwrap();
@@ -313,7 +301,7 @@ mod tests {
         );
         let workspace = dir.path().join("same");
         fs::create_dir(&workspace).unwrap();
-        attach_orca(binary.to_str().unwrap(), &workspace, "same").unwrap();
+        attach_orca(&binary, &workspace, "same").unwrap();
         let calls = fs::read_to_string(&log).unwrap();
         assert!(!calls.contains("setup-update"));
     }
@@ -335,7 +323,7 @@ mod tests {
             .unwrap()
             .replace("PLACEHOLDER", workspace.to_str().unwrap());
         fs::write(&binary, text).unwrap();
-        let attachment = attach_orca(binary.to_str().unwrap(), &workspace, "new").unwrap();
+        let attachment = attach_orca(&binary, &workspace, "new").unwrap();
         assert_eq!(attachment.id.as_deref(), Some("r9"));
     }
 
@@ -355,7 +343,7 @@ mod tests {
         );
         let workspace = dir.path().join("feat-open");
         fs::create_dir(&workspace).unwrap();
-        let activation = open_orca(binary.to_str().unwrap(), &workspace).unwrap();
+        let activation = open_orca(&binary, &workspace).unwrap();
         assert_eq!(activation.method, "activate");
         let calls = fs::read_to_string(&log).unwrap();
         assert!(!calls.contains("--new-window"));
@@ -378,7 +366,7 @@ mod tests {
         );
         let workspace = dir.path().join("feat-open");
         fs::create_dir(&workspace).unwrap();
-        let activation = open_orca(binary.to_str().unwrap(), &workspace).unwrap();
+        let activation = open_orca(&binary, &workspace).unwrap();
         assert_eq!(activation.method, "window");
         let calls = fs::read_to_string(&log).unwrap();
         assert!(calls.contains("open --new-window --worktree"));
@@ -393,7 +381,7 @@ mod tests {
         );
         let workspace = dir.path().join("feat-z");
         fs::create_dir(&workspace).unwrap();
-        let error = attach_orca(binary.to_str().unwrap(), &workspace, "name").unwrap_err();
+        let error = attach_orca(&binary, &workspace, "name").unwrap_err();
         assert!(error.to_string().contains("Orca is not running"));
     }
 }

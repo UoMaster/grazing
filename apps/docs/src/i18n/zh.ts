@@ -391,7 +391,7 @@ export const zh: Dictionary = {
       },
       {
         title: '对接外部工具是 Core 的能力。',
-        body: 'Agent 工具交接不写在客户端里：GET /api/agent-tools 列出可用平台，POST /api/agent-tools/attach 执行交接，POST /api/agent-tools/open 切到对应工作区。今天只有 Orca，后面会有更多；客户端只负责画弹窗。'
+        body: 'Agent 工具交接不写在客户端里：GET /api/agent-tools 列出可用平台，POST /api/agent-tools/attach 执行交接，POST /api/agent-tools/open 切到对应工作区。今天只有 Orca；Core 会从 GRAZING_ORCA、PATH、macOS app bundle 或 Windows 标准安装位置找到它的 CLI，客户端只负责画弹窗。'
       },
       {
         title: '更新由 Core 驱动。',

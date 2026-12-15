@@ -18,6 +18,7 @@ fn client() -> Client {
         pid: 1,
         token: "test".to_string(),
         started_at: 0,
+        executable: None,
     })
 }
 

@@ -228,6 +228,10 @@ grazing service restart
 grazing service stop
 ```
 
+The recorded core is reused only when its version and executable both match the client, so a
+local build restarts a stale service instead of talking to a different binary. Running jobs block
+that restart just like they block an upgrade.
+
 The core listens on `127.0.0.1` only, requires its token for `/api`, and rejects cross-site
 requests. The HTTP API exposes the same data the dashboard renders: workspaces, status, diffs,
 pull request checks, usage, jobs, and a Server-Sent Events feed for job output.
@@ -235,7 +239,9 @@ pull request checks, usage, jobs, and a Server-Sent Events feed for job output.
 Agent tool handoff is a core capability rather than a client script: `GET /api/agent-tools` lists
 the available targets, `POST /api/agent-tools/attach` registers a workspace path with the chosen
 tool, and `POST /api/agent-tools/open` switches to that tool on the workspace. Orca is the first
-target; point `GRAZING_ORCA` at a CLI outside `PATH`.
+target; the core resolves its CLI from `GRAZING_ORCA`, `PATH`, the macOS app bundle, and the
+standard Windows `LocalAppData` and `Program Files` locations, so launching the core from outside
+an Orca terminal still works.
 
 ## Updates
 

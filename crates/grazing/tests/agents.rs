@@ -1,0 +1,44 @@
+mod common;
+
+use serde_json::Value;
+use std::fs;
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
+
+#[test]
+fn agent_tools_use_the_configured_binary() {
+    let fixture = common::Fixture::new();
+    let binary = fixture.home.join("fake-orca");
+    fs::write(&binary, "#!/bin/sh\n").unwrap();
+    #[cfg(unix)]
+    {
+        let mut permissions = fs::metadata(&binary).unwrap().permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&binary, permissions).unwrap();
+    }
+    let output = common::grazing(&fixture.home)
+        .args(["api", "agent-tools"])
+        .env("GRAZING_ORCA", &binary)
+        .output()
+        .unwrap();
+    common::assert_success(&output);
+    let value: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(value["tools"][0]["available"], true);
+    assert!(value["tools"][0]["reason"].is_null());
+
+    let missing = fixture.home.join("missing-orca");
+    let output = common::grazing(&fixture.home)
+        .args(["api", "agent-tools"])
+        .env("GRAZING_ORCA", &missing)
+        .output()
+        .unwrap();
+    common::assert_success(&output);
+    let value: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(value["tools"][0]["available"], false);
+    assert!(
+        value["tools"][0]["reason"]
+            .as_str()
+            .unwrap()
+            .contains("GRAZING_ORCA is not executable")
+    );
+}

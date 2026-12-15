@@ -53,12 +53,14 @@ async fn run(config: Config) -> Result<()> {
     let address = listener.local_addr()?;
     let url = service::advertise_url(address);
     let token = service::new_token();
+    let executable = std::fs::canonicalize(&config.cli).unwrap_or_else(|_| config.cli.clone());
     let registration = Registration {
         version: config.version.clone(),
         url: url.clone(),
         pid: std::process::id(),
         token: token.clone(),
         started_at: service::now(),
+        executable: Some(executable.to_string_lossy().to_string()),
     };
     let registration_path = service::registration_path()?;
     service::write(&registration_path, &registration)?;

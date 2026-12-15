@@ -7,6 +7,8 @@ pub struct Registration {
     pub pid: u32,
     pub token: String,
     pub started_at: u64,
+    #[serde(default)]
+    pub executable: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
