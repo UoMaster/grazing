@@ -1,6 +1,6 @@
 [package]
 name = "grazing-domain"
-version = "0.8.4"
+version = "0.8.5"
 edition = "2024"
 description = "Domain behavior for grazing"
 license = "MIT"

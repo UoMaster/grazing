@@ -58,7 +58,7 @@ export function UpgradeScene({ active, playKey }: SceneProps) {
           <div className="upgrade-versions">
             <div className="upgrade-version">
               <em>{copy.current}</em>
-              <b>v0.8.4</b>
+              <b>v0.8.5</b>
             </div>
             <span className="upgrade-arrow">→</span>
             <div className="upgrade-version is-new" data-version>
