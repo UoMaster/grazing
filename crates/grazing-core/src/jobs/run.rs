@@ -24,6 +24,7 @@ pub async fn run(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .env("GRAZING_TUI", "1")
+        .env("GRAZING_JOB_ID", &id)
         .env("GIT_TERMINAL_PROMPT", "0")
         .kill_on_drop(true);
     #[cfg(unix)]

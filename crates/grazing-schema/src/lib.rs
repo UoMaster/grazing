@@ -9,6 +9,16 @@ pub struct Registration {
     pub started_at: u64,
 }
 
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct UpdateStatus {
+    pub current: String,
+    #[serde(default)]
+    pub latest: Option<String>,
+    pub available: bool,
+    #[serde(default)]
+    pub url: Option<String>,
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum JobStatus {

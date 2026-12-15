@@ -7,6 +7,7 @@ mod overlay;
 mod overview;
 mod ship;
 mod sidebar;
+mod update;
 mod widgets;
 
 use crate::app::{App, View};
@@ -27,7 +28,14 @@ pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
         render_small(area, buf, theme);
         return Vec::new();
     }
+    let mut hits = Vec::new();
     logo::render(buf, Rect::new(area.x, area.y, area.width, 1), theme);
+    update::render_notice(
+        app,
+        Rect::new(area.x, area.y, area.width, 1),
+        buf,
+        &mut hits,
+    );
     let body = Rect::new(
         area.x,
         area.y + 1,
@@ -45,7 +53,6 @@ pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
         area.width.saturating_sub(sidebar_width),
         body.height,
     );
-    let mut hits = Vec::new();
     if sidebar_width > 0 {
         sidebar::render(
             app,

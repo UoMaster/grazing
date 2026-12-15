@@ -8,6 +8,7 @@ pub mod project;
 pub mod registry;
 pub mod ship;
 pub mod status;
+pub mod update;
 pub mod usage;
 pub mod util;
 pub mod workspace;

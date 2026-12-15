@@ -6,6 +6,7 @@ export function initialState(): TuiState {
   const first = workspaces[0];
   return {
     workspaces,
+    update: { current: '0.8.4', latest: '0.9.0', available: true },
     selected: first.id,
     project: first.projects[0]?.name ?? null,
     focus: 'sidebar',
@@ -246,6 +247,12 @@ export function applyJobEffect(state: TuiState, spec: JobSpec): TuiState {
           }))
         };
       })
+    };
+  }
+  if (effect.kind === 'upgrade') {
+    return {
+      ...state,
+      update: { ...state.update, current: effect.version, latest: effect.version, available: false, installed: effect.version }
     };
   }
   if (effect.kind === 'land') {

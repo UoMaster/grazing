@@ -210,7 +210,28 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
         </div>
       </div>
 
-      <div className="tui-logo">grazing</div>
+      <div className="tui-logo">
+        <span>grazing</span>
+        {state.update.installed ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            className="tui-update-notice is-ok"
+            onClick={() => dispatch({ type: 'runCommand', command: { kind: 'upgrade' } })}
+          >
+            ✓ updated to v{state.update.installed} · restart grazing
+          </button>
+        ) : state.update.available ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            className="tui-update-notice"
+            onClick={() => dispatch({ type: 'runCommand', command: { kind: 'upgrade' } })}
+          >
+            ↑ v{state.update.latest} available · u upgrade
+          </button>
+        ) : null}
+      </div>
 
       <div className="tui-body">
         <Sidebar state={state} dispatch={dispatch} onContext={onContext} />

@@ -16,6 +16,7 @@ mod text;
 mod theme;
 mod time;
 mod ui;
+mod update;
 mod util;
 
 use anyhow::{Context, Result};

@@ -73,6 +73,7 @@ pub enum ApiCommand {
         #[arg(long)]
         path: PathBuf,
     },
+    UpdateCheck,
 }
 
 pub fn run(args: ApiArgs) -> Result<()> {
@@ -96,6 +97,7 @@ pub fn run(args: ApiArgs) -> Result<()> {
         ApiCommand::AgentTools => agent_tools(),
         ApiCommand::AgentAttach { tool, path, name } => agent_attach(&tool, &path, &name),
         ApiCommand::AgentOpen { tool, path } => agent_open(&tool, &path),
+        ApiCommand::UpdateCheck => update_check(),
     }
 }
 
@@ -176,6 +178,11 @@ fn agent_attach(tool: &str, path: &Path, name: &str) -> Result<()> {
 fn agent_open(tool: &str, path: &Path) -> Result<()> {
     let activation = agents::open(tool, path)?;
     print(&serde_json::to_value(activation)?)
+}
+
+fn update_check() -> Result<()> {
+    let status = grazing_domain::update::check(env!("CARGO_PKG_VERSION"))?;
+    print(&serde_json::to_value(status)?)
 }
 
 fn resolve(target: &str) -> Result<registry::WorkspaceRecord> {

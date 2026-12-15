@@ -6,6 +6,7 @@ import { DoctorScene } from './DoctorScene';
 import { ModelScene } from './ModelScene';
 import { ProjectsScene } from './ProjectsScene';
 import { RemoveScene } from './RemoveScene';
+import { UpgradeScene } from './UpgradeScene';
 import { UsageScene } from './UsageScene';
 import { WsScene } from './WsScene';
 import { WsRmScene } from './WsRmScene';
@@ -104,5 +105,15 @@ export const scenes: Scene[] = [
     caption: { en: en.scenes.wsrm.caption, zh: zh.scenes.wsrm.caption },
     duration: 9200,
     Component: WsRmScene
+  },
+  {
+    id: 'upgrade',
+    index: '10',
+    title: 'upgrade',
+    short: { en: en.scenes.upgrade.short, zh: zh.scenes.upgrade.short },
+    command: 'grazing upgrade',
+    caption: { en: en.scenes.upgrade.caption, zh: zh.scenes.upgrade.caption },
+    duration: 8600,
+    Component: UpgradeScene
   }
 ];

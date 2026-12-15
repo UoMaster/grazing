@@ -1,5 +1,5 @@
 import { emptyBuild } from './data';
-import { abortConfirm, landConfirm, quitConfirm, removeProjectConfirm, removeWorkspaceConfirm, syncConfirm } from './confirms';
+import { abortConfirm, landConfirm, quitConfirm, removeProjectConfirm, removeWorkspaceConfirm, syncConfirm, upgradeConfirm } from './confirms';
 import { checkJob } from './jobs';
 import { agentsOverlay, startJob } from './state';
 import { themeIndex } from './themes';
@@ -29,6 +29,7 @@ export function paletteItems(state: TuiState): PaletteItem[] {
     { label: 'overview', hint: '1', command: { kind: 'overview' } },
     { label: 'activity', hint: '3', command: { kind: 'activity' } },
     { label: 'refresh', hint: 'r', command: { kind: 'refresh' } },
+    { label: 'upgrade', hint: 'u', command: { kind: 'upgrade' } },
     { label: 'copy workspace path', hint: 'y', command: { kind: 'copyWorkspacePath' } },
     { label: 'open workspace path', hint: 'o', command: { kind: 'openWorkspacePath' } },
     { label: 'remove workspace', hint: 'X', command: { kind: 'removeWorkspace' } },
@@ -350,6 +351,15 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
         ...toast(state, `refreshed ${state.workspaces.length} workspaces`, 'info'),
         refreshedAt: Date.now()
       };
+    case 'upgrade': {
+      if (state.update.installed) {
+        return toast(state, `restart grazing to use v${state.update.installed}`, 'info');
+      }
+      if (!state.update.available) {
+        return toast(state, `grazing v${state.update.current} is up to date`, 'success');
+      }
+      return { ...state, overlays: [{ kind: 'confirm', confirm: upgradeConfirm(state.update) }] };
+    }
     case 'help':
       return { ...state, overlays: [{ kind: 'help' }] };
     case 'theme':

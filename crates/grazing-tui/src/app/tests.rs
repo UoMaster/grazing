@@ -4,6 +4,7 @@ use crate::overlay::{ConfirmAction, Overlay};
 use crossterm::event::KeyCode;
 
 mod agents;
+mod update;
 use grazing_client::Client;
 use grazing_schema::Registration;
 use grazing_schema::WorkspaceDetails;

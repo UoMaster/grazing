@@ -8,6 +8,11 @@ use std::process::{Command, Stdio};
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
+mod agents;
+mod update;
+pub use agents::{attach_agent, load_agent_tools, open_agent};
+pub use update::{UpdateMsg, load_update};
+
 #[derive(Clone, Copy)]
 pub enum LineLevel {
     Output,
@@ -147,6 +152,7 @@ pub enum Msg {
     WorkspaceUpdated {
         id: String,
     },
+    Update(UpdateMsg),
 }
 
 pub fn load_list(tx: Sender<Msg>, client: Client) {
@@ -333,57 +339,6 @@ pub fn suggest_names(
     });
 }
 
-pub fn load_agent_tools(tx: Sender<Msg>, client: Client) {
-    std::thread::spawn(move || {
-        let message = match client.agent_tools() {
-            Ok(tools) => Msg::AgentToolsLoaded { tools },
-            Err(error) => Msg::AgentToolsFailed {
-                error: format!("{error:#}"),
-            },
-        };
-        let _ = tx.send(message);
-    });
-}
-
-pub fn attach_agent(tx: Sender<Msg>, client: Client, tool: String, path: String, name: String) {
-    std::thread::spawn(move || {
-        let message = match client.agent_attach(&tool, &path, &name) {
-            Ok(attachment) => Msg::AgentAttached { attachment },
-            Err(error) => Msg::AgentAttachFailed {
-                error: format!("{error:#}"),
-            },
-        };
-        let _ = tx.send(message);
-    });
-}
-
-pub fn open_agent(
-    tx: Sender<Msg>,
-    client: Client,
-    tool: String,
-    path: String,
-    label: String,
-    name: String,
-) {
-    std::thread::spawn(move || {
-        let message = match client.agent_open(&tool, &path) {
-            Ok(activation) => Msg::AgentOpened {
-                label,
-                name,
-                method: activation.method,
-                error: None,
-            },
-            Err(error) => Msg::AgentOpened {
-                label,
-                name,
-                method: String::new(),
-                error: Some(format!("{error:#}")),
-            },
-        };
-        let _ = tx.send(message);
-    });
-}
-
 pub fn run_job(tx: Sender<Msg>, client: Client, spec: JobSpec) {
     std::thread::spawn(move || {
         let request = JobRequest {
@@ -467,6 +422,7 @@ fn map_event(event: Event) -> Option<Msg> {
             }
         }),
         Event::WorkspaceUpdated(id) => Some(Msg::WorkspaceUpdated { id }),
+        Event::UpdateAvailable(status) => Some(Msg::Update(UpdateMsg::Available(status))),
     }
 }
 

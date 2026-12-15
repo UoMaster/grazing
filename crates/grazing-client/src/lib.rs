@@ -1,11 +1,11 @@
 use anyhow::{Context, Result, bail};
 use grazing_protocol::{
-    AgentToolsPayload, BranchesPayload, ChecksPayload, DiffPayload, PatchPayload, ScanPayload,
-    SnapshotPayload, SuggestPayload,
+    AgentToolsPayload, BranchesPayload, ChecksPayload, DiffPayload, JobsPayload, PatchPayload,
+    ScanPayload, SnapshotPayload, SuggestPayload,
 };
 use grazing_schema::{
     AgentActivation, AgentAttachment, AgentTool, DiffMode, JobRequest, JobSnapshot, Registration,
-    StatusOutput, Usage,
+    StatusOutput, UpdateStatus, Usage,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -33,6 +33,7 @@ pub enum Event {
     },
     JobFinished(JobSnapshot),
     WorkspaceUpdated(String),
+    UpdateAvailable(UpdateStatus),
 }
 
 #[derive(Clone)]
@@ -167,6 +168,19 @@ impl Client {
 
     pub fn start_job(&self, request: JobRequest) -> Result<JobSnapshot> {
         self.post_json(grazing_protocol::JOBS, &request)
+    }
+
+    pub fn jobs(&self) -> Result<Vec<JobSnapshot>> {
+        let payload: JobsPayload = self.get_json(grazing_protocol::JOBS, &[])?;
+        Ok(payload.jobs)
+    }
+
+    pub fn update(&self) -> Result<UpdateStatus> {
+        self.get_json(grazing_protocol::UPDATE, &[])
+    }
+
+    pub fn check_update(&self) -> Result<UpdateStatus> {
+        self.post_json(grazing_protocol::UPDATE_CHECK, &serde_json::json!({}))
     }
 
     pub fn cancel_job(&self, id: &str) -> Result<()> {

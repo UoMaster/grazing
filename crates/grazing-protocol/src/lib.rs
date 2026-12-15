@@ -1,4 +1,6 @@
-use grazing_schema::{AgentTool, Project, ProjectCheck, ShipSummary, WorkspaceDetails};
+use grazing_schema::{
+    AgentTool, JobSnapshot, Project, ProjectCheck, ShipSummary, WorkspaceDetails,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -12,6 +14,8 @@ pub const SCAN: &str = "/api/scan";
 pub const BRANCHES: &str = "/api/branches";
 pub const SUGGEST: &str = "/api/suggest";
 pub const JOBS: &str = "/api/jobs";
+pub const UPDATE: &str = "/api/update";
+pub const UPDATE_CHECK: &str = "/api/update/check";
 pub const AGENT_TOOLS: &str = "/api/agent-tools";
 pub const AGENT_ATTACH: &str = "/api/agent-tools/attach";
 pub const AGENT_OPEN: &str = "/api/agent-tools/open";
@@ -64,6 +68,12 @@ pub mod event {
     pub const JOB_OUTPUT: &str = "job.output";
     pub const JOB_FINISHED: &str = "job.finished";
     pub const WORKSPACE_UPDATED: &str = "workspace.updated";
+    pub const UPDATE_AVAILABLE: &str = "update.available";
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct JobsPayload {
+    pub jobs: Vec<JobSnapshot>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

@@ -1,5 +1,5 @@
 import { workspaceSummary } from './data';
-import type { ConfirmState, Workspace } from './types';
+import type { ConfirmState, UpdateState, Workspace } from './types';
 
 export function syncConfirm(workspace: Workspace, project?: string): ConfirmState {
   const lines: ConfirmState['lines'] = [
@@ -122,6 +122,24 @@ export function quitConfirm(title: string): ConfirmState {
     ],
     action: { kind: 'quit' },
     danger: true,
+    force: false,
+    keep: false,
+    autostash: false,
+    toggles: false,
+    syncToggle: false
+  };
+}
+
+export function upgradeConfirm(update: UpdateState): ConfirmState {
+  return {
+    title: 'upgrade grazing',
+    lines: [
+      { text: `v${update.current} -> v${update.latest}`, kind: 'text' },
+      { text: 'download from GitHub Releases and verify the checksum', kind: 'muted' },
+      { text: 'running core jobs must finish before upgrading', kind: 'warning' }
+    ],
+    action: { kind: 'upgrade', version: update.latest },
+    danger: false,
     force: false,
     keep: false,
     autostash: false,

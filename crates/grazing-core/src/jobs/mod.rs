@@ -12,11 +12,11 @@ use state::{JobInner, now_millis};
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 const ALLOWED: &[&str] = &[
     "add", "checks", "commit", "create", "diff", "exec", "land", "pr", "push", "remove", "ship",
-    "status", "sync", "usage", "ws",
+    "status", "sync", "upgrade", "usage", "ws",
 ];
 
 #[derive(Clone)]
@@ -26,6 +26,7 @@ pub struct JobManager {
     store: JobStore,
     sequence: Arc<AtomicU64>,
     active: Arc<Mutex<HashSet<String>>>,
+    upgrading: Arc<AtomicBool>,
 }
 
 impl JobManager {
@@ -36,20 +37,45 @@ impl JobManager {
             store: JobStore::default(),
             sequence: Arc::new(AtomicU64::new(1)),
             active: Arc::new(Mutex::new(HashSet::new())),
+            upgrading: Arc::new(AtomicBool::new(false)),
         }
     }
 
     pub fn start(&self, request: JobRequest) -> Result<JobSnapshot, CoreError> {
         validate(&request)?;
-        if let Some(workspace) = &request.workspace {
-            let mut active = self.active.lock().unwrap();
-            if !active.insert(workspace.clone()) {
+        let upgrading = request.args[0] == "upgrade";
+        let mut active = self.active.lock().unwrap();
+        if upgrading {
+            let busy = self
+                .store
+                .snapshots()
+                .iter()
+                .any(|job| matches!(job.status, JobStatus::Queued | JobStatus::Running));
+            if busy || self.upgrading.load(Ordering::Acquire) {
                 return Err(CoreError::conflict(
-                    "workspace_busy",
-                    format!("workspace {workspace} already has a running job"),
+                    "core_busy",
+                    "core has active jobs; finish or cancel them before upgrading",
                 ));
             }
+            self.upgrading.store(true, Ordering::Release);
+        } else if self.upgrading.load(Ordering::Acquire) {
+            return Err(CoreError::conflict(
+                "core_busy",
+                "core is upgrading; try again when it finishes",
+            ));
         }
+        if let Some(workspace) = &request.workspace
+            && !active.insert(workspace.clone())
+        {
+            if upgrading {
+                self.upgrading.store(false, Ordering::Release);
+            }
+            return Err(CoreError::conflict(
+                "workspace_busy",
+                format!("workspace {workspace} already has a running job"),
+            ));
+        }
+        drop(active);
         let sequence = self.sequence.fetch_add(1, Ordering::Relaxed);
         let id = format!("{}-{sequence}", now_millis());
         let title = request
@@ -77,8 +103,12 @@ impl JobManager {
         let args = request.args;
         let active = self.active.clone();
         let workspace = request.workspace;
+        let upgrade_state = self.upgrading.clone();
         tokio::spawn(async move {
             let _ = run::run(cli, events, id, inner, args).await;
+            if upgrading {
+                upgrade_state.store(false, Ordering::Release);
+            }
             if let Some(workspace) = workspace {
                 active.lock().unwrap().remove(&workspace);
             }
@@ -170,6 +200,7 @@ mod tests {
         assert!(validate(&request(&["status"])).is_ok());
         assert!(validate(&request(&["ws", "show"])).is_ok());
         assert!(validate(&request(&["ws", "rm", "demo", "--yes"])).is_ok());
+        assert!(validate(&request(&["upgrade"])).is_ok());
     }
 
     #[cfg(unix)]
@@ -197,6 +228,22 @@ mod tests {
             args: vec!["usage".to_string()],
         });
         assert!(second.is_err());
+        assert!(manager.start(request(&["upgrade"])).is_err());
         let _ = manager.cancel(&first.id);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn rejects_other_jobs_while_upgrading() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let directory = tempfile::tempdir().unwrap();
+        let script = directory.path().join("fake-grazing");
+        std::fs::write(&script, "#!/bin/sh\nsleep 1\n").unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let manager = JobManager::new(Cli::new(script), EventBus::new(16));
+        let upgrade = manager.start(request(&["upgrade"])).unwrap();
+        assert!(manager.start(request(&["usage"])).is_err());
+        let _ = manager.cancel(&upgrade.id);
     }
 }

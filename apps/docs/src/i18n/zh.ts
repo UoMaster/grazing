@@ -80,6 +80,7 @@ export const zh: Dictionary = {
       agentTools: 'agent 工具',
       sync: '同步',
       run: '执行命令',
+      upgrade: '升级',
       help: '快捷键',
       theme: '主题',
       palette: '命令面板'
@@ -111,6 +112,11 @@ export const zh: Dictionary = {
         tag: '05 · agent 工具',
         title: '工作区建好，顺手交接。',
         body: '新建工作区结束后会多问一句：还要出现在哪里。默认「什么都不做」；选 Orca 后由 core 调用 orca repo add，把工作区目录作为 folder 项目加入，并用你确认的名称命名——默认填入当时写的需求。attach 成功后会自动切到 Orca；运行中的 Orca 激活不了该工作区时，退回到新开一个窗口。之后在左侧右键任意工作区，可以再次打开同一个交接弹窗。'
+      },
+      {
+        tag: '06 · 更新',
+        title: '新版本发布？按一个键。',
+        body: 'Core 会检查 GitHub Releases，并在顶栏显示 ↑ vX available · u upgrade。按 u 并确认，二进制会在 SHA256 校验后替换；还有运行中的任务时会阻止升级直到任务结束。'
       }
     ],
     noteBefore: '所有操作都只发生在内存里。',
@@ -310,6 +316,22 @@ export const zh: Dictionary = {
       agents: 'AGENTS.md 存在',
       clean: '干净',
       done: '工作区已删除 · 3 个工作树 · 3 个分支'
+    },
+    upgrade: {
+      short: '把 grazing 升级到最新版本。',
+      caption:
+        'Core 会检查 GitHub Releases 并在面板里提示。grazing upgrade 下载压缩包、校验 SHA256SUMS、替换二进制，然后提示重启。',
+      release: '最新版本',
+      version: '版本',
+      current: '当前',
+      latest: '最新',
+      steps: '升级',
+      download: '下载 grazing-aarch64-apple-darwin.tar.gz',
+      verify: '校验 SHA256SUMS',
+      replace: '替换 ~/.local/bin/grazing',
+      restart: '重启 grazing 使用 v0.9.0',
+      installed: '已安装 ~/.local/bin/grazing',
+      done: '已更新 v0.8.4 → v0.9.0 · 重启 grazing'
     }
   },
   features: {
@@ -370,11 +392,16 @@ export const zh: Dictionary = {
       {
         title: '对接外部工具是 Core 的能力。',
         body: 'Agent 工具交接不写在客户端里：GET /api/agent-tools 列出可用平台，POST /api/agent-tools/attach 执行交接，POST /api/agent-tools/open 切到对应工作区。今天只有 Orca，后面会有更多；客户端只负责画弹窗。'
+      },
+      {
+        title: '更新由 Core 驱动。',
+        body: 'Core 会对比最新 GitHub Release 并缓存结果。GET /api/update 返回快照，POST /api/update/check 立即刷新，update.available 通过 SSE 推给客户端；面板提示和 grazing upgrade 共用同一套逻辑。'
       }
     ],
     commands: [
       { command: 'grazing serve', body: '前台运行 Core。' },
       { command: 'grazing service status', body: '查看运行中的 Core 和端口。' },
+      { command: 'grazing upgrade', body: '下载、校验并替换为最新版本的二进制。' },
       { command: 'grazing service stop', body: '显式停止 Core 及其任务。' }
     ],
     layers: 'schema → protocol → domain · core → server · 客户端',

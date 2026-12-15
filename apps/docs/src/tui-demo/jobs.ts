@@ -236,6 +236,23 @@ export function shipJob(workspace: Workspace, message: string): JobSpec {
   };
 }
 
+export function upgradeJob(from: string, version: string): JobSpec {
+  const lines: LogLine[] = [
+    { text: `updating grazing ${from} -> ${version}`, kind: 'output', pause: 420 },
+    { text: 'downloading release archive', kind: 'dim', pause: 360 },
+    { text: 'verifying checksum', kind: 'dim', pause: 300 },
+    { text: 'installed ~/.local/bin/grazing', kind: 'output', pause: 320 },
+    { text: `✓ upgrade complete · restart grazing to use v${version}`, kind: 'success', pause: 280 }
+  ];
+  return {
+    title: `upgrade grazing to v${version}`,
+    command: 'grazing upgrade',
+    lines,
+    effect: { kind: 'upgrade', version },
+    result: { kind: 'success', text: `updated to v${version} · restart grazing` }
+  };
+}
+
 export function checkJob(workspace: Workspace): JobSpec {
   const pulls = pullsFor(workspace);
   const ready = pulls.filter((pull) => pull.ready).length;

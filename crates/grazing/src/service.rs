@@ -147,11 +147,11 @@ fn stop(registration: &Registration) {
     }
 }
 
-fn registration_path() -> Result<PathBuf> {
+pub(crate) fn registration_path() -> Result<PathBuf> {
     Ok(util::home_dir()?.join(".grazing").join("service.json"))
 }
 
-fn read(path: &Path) -> Result<Option<Registration>> {
+pub(crate) fn read(path: &Path) -> Result<Option<Registration>> {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -160,7 +160,7 @@ fn read(path: &Path) -> Result<Option<Registration>> {
     Ok(serde_json::from_str(&text).ok())
 }
 
-fn probe(registration: &Registration) -> bool {
+pub(crate) fn probe(registration: &Registration) -> bool {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(2)))
         .http_status_as_error(false)

@@ -176,7 +176,8 @@ export const helpSections = [
       ['x', 'run command in every project'],
       ['d / D', 'changes · all / project'],
       ['y / o', 'copy / open path'],
-      ['r', 'refresh']
+      ['r', 'refresh'],
+      ['u', 'upgrade or check for updates']
     ]
   },
   {

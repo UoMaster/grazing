@@ -151,6 +151,7 @@ existing workspace.
 | `h` / `l` / `0` | Changes view, focused patch: pan left or right, reset the pan |
 | `e` | Activity view: stop the running job |
 | `r` | Refresh the workspace list, status, and ship checks |
+| `u` | Upgrade to the latest release, or check for updates |
 | `y` / `o` | Copy / open the selected path |
 | `/` | Filter workspaces (opens the switcher when the sidebar is hidden) |
 | `Ctrl+P` or `:` | Command palette and workspace/project switcher |
@@ -235,6 +236,24 @@ Agent tool handoff is a core capability rather than a client script: `GET /api/a
 the available targets, `POST /api/agent-tools/attach` registers a workspace path with the chosen
 tool, and `POST /api/agent-tools/open` switches to that tool on the workspace. Orca is the first
 target; point `GRAZING_ORCA` at a CLI outside `PATH`.
+
+## Updates
+
+The core compares its version with the latest GitHub release when it starts and every 10 minutes.
+When a newer release exists, the dashboard shows `↑ vX.Y.Z available · u upgrade` in the top bar
+and the core publishes `update.available` on the event stream. `GET /api/update` returns the
+cached status, `POST /api/update/check` checks immediately, and `GRAZING_DISABLE_UPDATE_CHECK=1`
+turns off automatic checks.
+
+Press `u` in the dashboard or run `grazing upgrade` to install the update. The command downloads
+the archive for the current platform, verifies it against the release's `SHA256SUMS`, replaces
+the running executable, and asks you to restart `grazing`. It refuses to run while the core has
+queued or running jobs. `grazing upgrade --json` prints the result for scripts.
+
+```bash
+grazing upgrade
+grazing upgrade --json
+```
 
 ## Commands
 
@@ -839,6 +858,24 @@ phase in one object. `--cleanup` requires `--land` and the whole workspace.
 `--ai` sends the staged diff, the project name, and the workspace intent to the configured
 model; use `-m` to avoid network calls. Pull request bodies stay local except for the `gh`
 calls that create and edit the pull requests.
+
+### upgrade
+
+Replace the current `grazing` executable with the latest GitHub release.
+
+```bash
+grazing upgrade
+grazing upgrade --json
+```
+
+The command checks the latest release, downloads `grazing-<target>.tar.gz` (or `.zip` on
+Windows), verifies it with `SHA256SUMS`, and replaces the running executable. Restart `grazing`
+to use the new version. Upgrading stops with an error if the core still has queued or running
+jobs.
+
+| Option | Description |
+| --- | --- |
+| `--json` | Print the result as JSON. |
 
 ### path
 

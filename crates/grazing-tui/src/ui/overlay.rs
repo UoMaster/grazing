@@ -162,6 +162,7 @@ fn help_lines() -> Vec<HelpLine> {
         Item("d / D", "changes · all / project"),
         Item("y / o", "copy / open path"),
         Item("r", "refresh"),
+        Item("u", "upgrade or check for updates"),
         Item("X", "remove workspace from its menu"),
         Blank,
         Section("changes"),

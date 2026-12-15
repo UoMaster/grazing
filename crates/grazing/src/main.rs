@@ -30,6 +30,7 @@ mod ship;
 mod show;
 mod status;
 mod sync;
+mod upgrade;
 mod usage;
 mod util;
 mod workspace;
@@ -46,7 +47,7 @@ use std::process::ExitCode;
     version,
     about = "Multi-project Git worktree workspaces",
     propagate_version = true,
-    after_help = "Run `grazing` with no command for the interactive dashboard.\n\nExamples:\n  grazing\n  grazing doctor\n  grazing doctor --json\n  grazing serve\n  grazing service status\n  grazing model login\n  grazing create --describe \"add passkey login\" --project web --project api\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing status\n  grazing status --fetch --json\n  grazing usage\n  grazing usage --json\n  grazing diff --stat\n  grazing path apps/uo-work-tree\n  grazing exec -- cargo test\n  grazing exec -p api -p web --jobs 4 -- npm run lint\n  grazing sync\n  grazing sync --dry-run\n  grazing sync --continue\n  grazing commit -a -m \"feat: add passkey login\"\n  grazing push\n  grazing pr --draft --label feature\n  grazing checks --wait\n  grazing land --yes\n  grazing ship -a -m \"feat: add passkey login\" --yes\n  grazing add --workspace apps/uo-work-tree --project B --base dev\n  grazing remove --workspace apps/uo-work-tree --project B --yes\n  grazing projects api\n  grazing ws\n  grazing ws show apps/uo-work-tree\n  grazing ws rm apps/uo-work-tree --yes\n  grazing ws ls --json"
+    after_help = "Run `grazing` with no command for the interactive dashboard.\n\nExamples:\n  grazing\n  grazing doctor\n  grazing doctor --json\n  grazing serve\n  grazing service status\n  grazing upgrade\n  grazing model login\n  grazing create --describe \"add passkey login\" --project web --project api\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing status\n  grazing status --fetch --json\n  grazing usage\n  grazing usage --json\n  grazing diff --stat\n  grazing path apps/uo-work-tree\n  grazing exec -- cargo test\n  grazing exec -p api -p web --jobs 4 -- npm run lint\n  grazing sync\n  grazing sync --dry-run\n  grazing sync --continue\n  grazing commit -a -m \"feat: add passkey login\"\n  grazing push\n  grazing pr --draft --label feature\n  grazing checks --wait\n  grazing land --yes\n  grazing ship -a -m \"feat: add passkey login\" --yes\n  grazing add --workspace apps/uo-work-tree --project B --base dev\n  grazing remove --workspace apps/uo-work-tree --project B --yes\n  grazing projects api\n  grazing ws\n  grazing ws show apps/uo-work-tree\n  grazing ws rm apps/uo-work-tree --yes\n  grazing ws ls --json"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -89,6 +90,8 @@ enum Command {
     Serve(serve::ServeArgs),
     #[command(about = "Manage the local core service")]
     Service(service::ServiceArgs),
+    #[command(about = "Upgrade grazing to the latest GitHub release")]
+    Upgrade(upgrade::UpgradeArgs),
     #[command(hide = true, about = "Internal JSON bridge for the core service")]
     Api(api::ApiArgs),
     #[command(about = "Add projects to an existing workspace")]
@@ -152,6 +155,7 @@ fn main() -> ExitCode {
         Some(Command::Model(args)) => model::run(args),
         Some(Command::Serve(args)) => serve::run(args),
         Some(Command::Service(args)) => service::run(args),
+        Some(Command::Upgrade(args)) => upgrade::run(args),
         Some(Command::Api(args)) => api::run(args),
         Some(Command::Doctor(args)) => with_registry(|_| doctor::run(args)),
         Some(Command::Create(args)) => with_registry(|registry| create::run(args, registry)),

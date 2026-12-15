@@ -31,4 +31,5 @@ libc = "0.2.191"
 windows-sys = { version = "0.61.2", features = ["Win32_System_Console"] }
 
 [dev-dependencies]
+sha2 = "0.10.9"
 tempfile = "3.27.0"

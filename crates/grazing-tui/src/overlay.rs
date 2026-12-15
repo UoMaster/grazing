@@ -93,6 +93,9 @@ pub enum ConfirmAction {
     Land {
         workspace: String,
     },
+    Upgrade {
+        version: String,
+    },
     CancelJob,
     Quit,
 }

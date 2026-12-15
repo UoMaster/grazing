@@ -12,10 +12,10 @@ use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use futures_util::StreamExt;
-use grazing_core::{Cli, CoreError, EventBus, JobManager};
+use grazing_core::{Cli, CoreError, EventBus, JobManager, UpdateManager};
 use grazing_protocol::{
-    self as protocol, BranchesPayload, ChecksPayload, DiffPayload, PatchPayload, ScanPayload,
-    SnapshotPayload, SuggestPayload,
+    self as protocol, BranchesPayload, ChecksPayload, DiffPayload, JobsPayload, PatchPayload,
+    ScanPayload, SnapshotPayload, SuggestPayload,
 };
 use grazing_schema::{JobRequest, JobSnapshot, Registration};
 use serde::Deserialize;
@@ -34,6 +34,7 @@ pub(crate) struct AppState {
     pub(crate) cli: Cli,
     events: EventBus,
     jobs: JobManager,
+    pub(crate) updates: UpdateManager,
     shutdown: Arc<Notify>,
 }
 
@@ -64,6 +65,8 @@ async fn run(config: Config) -> Result<()> {
     let events = EventBus::new(4096);
     let cli = Cli::new(config.cli);
     let jobs = JobManager::new(cli.clone(), events.clone());
+    let updates = UpdateManager::new(cli.clone(), events.clone(), config.version.clone());
+    let update_task = tokio::spawn(updates.clone().run());
     let shutdown = Arc::new(Notify::new());
     let state = AppState {
         token: Arc::from(token),
@@ -72,6 +75,7 @@ async fn run(config: Config) -> Result<()> {
         cli,
         events: events.clone(),
         jobs,
+        updates,
         shutdown: shutdown.clone(),
     };
     if config.service {
@@ -92,6 +96,7 @@ async fn run(config: Config) -> Result<()> {
     let result = axum::serve(listener, router(state))
         .with_graceful_shutdown(shutdown_signal)
         .await;
+    update_task.abort();
     service::remove_if_ours(&registration_path, &registration);
     result.map_err(|error| anyhow::anyhow!(error))
 }
@@ -116,6 +121,8 @@ fn router(state: AppState) -> Router {
         .route(protocol::AGENT_ATTACH, post(crate::agents::attach))
         .route(protocol::AGENT_OPEN, post(crate::agents::open))
         .route(protocol::JOBS, get(list_jobs).post(create_job))
+        .route(protocol::UPDATE, get(crate::update::status))
+        .route(protocol::UPDATE_CHECK, post(crate::update::check))
         .route(protocol::JOB, get(job))
         .route(protocol::JOB_LOG, get(job_log))
         .route(protocol::JOB_CANCEL, post(cancel_job))
@@ -335,8 +342,10 @@ async fn suggest(
     Ok(Json(serde_json::from_value(value)?))
 }
 
-async fn list_jobs(State(state): State<AppState>) -> Json<Value> {
-    Json(json!({ "jobs": state.jobs.list() }))
+async fn list_jobs(State(state): State<AppState>) -> Json<JobsPayload> {
+    Json(JobsPayload {
+        jobs: state.jobs.list(),
+    })
 }
 
 async fn create_job(

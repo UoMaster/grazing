@@ -165,7 +165,8 @@ pub fn grazing(home: &Path) -> Command {
         .env("GIT_COMMITTER_NAME", "Test Author")
         .env("GIT_COMMITTER_EMAIL", "author@example.com")
         .env_remove("DEEPSEEK_API_KEY")
-        .env_remove("DEEPSEEK_BASE_URL");
+        .env_remove("DEEPSEEK_BASE_URL")
+        .env("GRAZING_DISABLE_UPDATE_CHECK", "1");
     command
 }
 

@@ -35,6 +35,7 @@ impl App {
             Command::OpenOverview => self.switch_view(View::Overview),
             Command::OpenActivity => self.switch_view(View::Activity),
             Command::Refresh => self.refresh(),
+            Command::Upgrade => self.open_upgrade(),
             Command::CopyWorkspacePath => self.copy_workspace(),
             Command::CopyProjectPath(project) => self.copy_project(&project),
             Command::OpenWorkspacePath => self.open_workspace(),
@@ -73,9 +74,14 @@ impl App {
         }
         self.job_seq += 1;
         let id = self.job_seq;
+        let workspace = if args.first().map(String::as_str) == Some("upgrade") {
+            None
+        } else {
+            self.selected.clone()
+        };
         self.start_job(task::JobSpec {
             id,
-            workspace: self.selected.clone(),
+            workspace,
             title,
             args,
             select_ref,
@@ -99,6 +105,7 @@ impl App {
             item("overview", "1", Command::OpenOverview),
             item("activity", "3", Command::OpenActivity),
             item("refresh", "r", Command::Refresh),
+            item("upgrade", "u", Command::Upgrade),
             item("copy workspace path", "y", Command::CopyWorkspacePath),
             item("open workspace path", "o", Command::OpenWorkspacePath),
             item("remove workspace", "X", Command::RemoveWorkspace),

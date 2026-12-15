@@ -79,6 +79,7 @@ export const en = {
       agentTools: 'agent tools',
       sync: 'sync',
       run: 'run command',
+      upgrade: 'upgrade',
       help: 'keys',
       theme: 'theme',
       palette: 'palette'
@@ -110,6 +111,11 @@ export const en = {
         tag: '05 · agent tools',
         title: 'Create the workspace, then hand it off.',
         body: 'A new workspace ends with one more question: where else should it live. Nothing is the default. Pick Orca and the core runs orca repo add on the workspace path as a folder project, named with what you confirm, prefilled from the intent you wrote. Attaching then switches to Orca, or opens a focused window when the running Orca cannot activate the workspace. Right-click any workspace to open the same handoff later.'
+      },
+      {
+        tag: '06 · updates',
+        title: 'New release? One key.',
+        body: 'The core checks GitHub Releases and shows ↑ vX available · u upgrade in the top bar. Press u, confirm, and the binary is replaced after SHA256 verification; active jobs block the upgrade until they finish.'
       }
     ],
     noteBefore: 'Everything runs in memory. ',
@@ -309,6 +315,22 @@ export const en = {
       agents: 'AGENTS.md present',
       clean: 'clean',
       done: 'workspace removed · 3 worktrees · 3 branches'
+    },
+    upgrade: {
+      short: 'Update grazing to the latest release.',
+      caption:
+        'The core checks GitHub Releases and shows a notice in the dashboard. grazing upgrade downloads the archive, verifies SHA256SUMS, replaces the binary, and asks you to restart.',
+      release: 'latest release',
+      version: 'version',
+      current: 'current',
+      latest: 'latest',
+      steps: 'upgrade',
+      download: 'download grazing-aarch64-apple-darwin.tar.gz',
+      verify: 'verify SHA256SUMS',
+      replace: 'replace ~/.local/bin/grazing',
+      restart: 'restart grazing to use v0.9.0',
+      installed: 'installed ~/.local/bin/grazing',
+      done: 'updated v0.8.4 → v0.9.0 · restart grazing'
     }
   },
   features: {
@@ -373,11 +395,16 @@ export const en = {
       {
         title: 'Integrations belong to the core.',
         body: 'Agent tool handoff is a core capability, not a client script: GET /api/agent-tools lists the platforms, POST /api/agent-tools/attach runs the handoff, and POST /api/agent-tools/open switches to the tool on that workspace. Orca is the first; every client only draws the dialog.'
+      },
+      {
+        title: 'Updates come from the core.',
+        body: 'The core compares its version with the latest GitHub release and caches the result. GET /api/update returns the snapshot, POST /api/update/check refreshes it, and update.available reaches clients over SSE. The dashboard prompt and grazing upgrade share one path.'
       }
     ],
     commands: [
       { command: 'grazing serve', body: 'Run the core in the foreground.' },
       { command: 'grazing service status', body: 'Show the running core and its port.' },
+      { command: 'grazing upgrade', body: 'Download, verify, and replace the binary with the latest release.' },
       { command: 'grazing service stop', body: 'Stop the core and its jobs explicitly.' }
     ],
     layers: 'schema → protocol → domain · core → server · clients',

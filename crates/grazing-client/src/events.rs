@@ -1,7 +1,7 @@
 use super::{Client, Event};
 use anyhow::Result;
 use grazing_protocol::{JobOutputEvent, WorkspaceEvent, event as names};
-use grazing_schema::JobSnapshot;
+use grazing_schema::{JobSnapshot, UpdateStatus};
 use std::io::{BufRead, BufReader};
 use std::sync::mpsc::Sender;
 use std::time::Duration;
@@ -92,6 +92,13 @@ fn handle_event(tx: &Sender<Event>, event: &str, data: &str) -> Result<()> {
             tx.send(Event::WorkspaceUpdated(workspace.id))
                 .map_err(|error| anyhow::anyhow!(error))?;
         }
+        names::UPDATE_AVAILABLE => {
+            let Ok(status) = serde_json::from_str::<UpdateStatus>(data) else {
+                return Ok(());
+            };
+            tx.send(Event::UpdateAvailable(status))
+                .map_err(|error| anyhow::anyhow!(error))?;
+        }
         _ => {}
     }
     Ok(())
@@ -140,6 +147,19 @@ mod tests {
         match rx.recv().unwrap() {
             Event::WorkspaceUpdated(id) => assert_eq!(id, "abc"),
             _ => panic!("expected workspace update"),
+        }
+        handle_event(
+            &tx,
+            names::UPDATE_AVAILABLE,
+            r#"{"current":"0.8.4","latest":"0.9.0","available":true,"url":null}"#,
+        )
+        .unwrap();
+        match rx.recv().unwrap() {
+            Event::UpdateAvailable(status) => {
+                assert!(status.available);
+                assert_eq!(status.latest.as_deref(), Some("0.9.0"));
+            }
+            _ => panic!("expected update event"),
         }
     }
 }

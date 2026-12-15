@@ -364,6 +364,7 @@ impl App {
                     self.pending_handoff = None;
                     self.toast(ToastKind::Error, format!("{title} · failed"));
                 }
+                self.upgrade_finished(ok);
                 self.request_list();
                 self.request_snapshot(true);
                 self.request_stats(true);
@@ -380,6 +381,7 @@ impl App {
             Msg::JobRejected { id, error } => {
                 if self.activity.job.as_ref().is_some_and(|job| job.id == id) {
                     self.pending_handoff = None;
+                    self.cancel_upgrade();
                     let title = self
                         .activity
                         .job
@@ -448,6 +450,7 @@ impl App {
                     state.error = Some(error);
                 }
             }
+            Msg::Update(message) => self.apply_update(message),
             Msg::CoreConnected => {
                 let reconnected = !self.core_connected;
                 self.core_connected = true;
@@ -457,6 +460,7 @@ impl App {
                     self.request_snapshot(true);
                     self.request_stats(true);
                     self.request_disk(true);
+                    self.request_update(false);
                     if self.view == View::Changes {
                         self.request_diff(true);
                     }

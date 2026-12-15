@@ -1,7 +1,7 @@
 import { applyCommand, contextItems, paletteItems, visiblePalette } from './commands';
 import { cancelJobConfirm } from './confirms';
 import { agentTools } from './data';
-import { landJob, removeProjectJob, removeWorkspaceJob, runJob, shipJob, syncJob } from './jobs';
+import { landJob, removeProjectJob, removeWorkspaceJob, runJob, shipJob, syncJob, upgradeJob } from './jobs';
 import { choosePicker, pickerBranches, reduceBuild } from './reduceBuild';
 import { selectedWorkspace, startJob, toastState, topOverlay } from './state';
 import { TUI_THEMES, themeAt, themeIndex } from './themes';
@@ -151,7 +151,7 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
       const confirm = top.confirm;
       const action = confirm.action;
       const workspace =
-        action.kind === 'cancelJob' || action.kind === 'quit'
+        action.kind === 'cancelJob' || action.kind === 'quit' || action.kind === 'upgrade'
           ? undefined
           : state.workspaces.find((entry) => entry.id === action.workspaceId);
       if (action.kind === 'sync') {
@@ -211,6 +211,9 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
       if (action.kind === 'land') {
         if (!workspace) return toastState(state, 'workspace is missing', 'error');
         return startJob({ ...state, overlays: [] }, landJob(workspace));
+      }
+      if (action.kind === 'upgrade') {
+        return startJob({ ...state, overlays: [] }, upgradeJob(state.update.current, action.version));
       }
       if (action.kind === 'cancelJob') {
         if (!state.job) return { ...state, overlays: [] };

@@ -145,6 +145,7 @@ pub struct App {
     pub theme_name: String,
     pub theme_config: ThemeConfig,
     pub appearance: Appearance,
+    pub update: crate::update::UpdateState,
 }
 
 impl App {
@@ -243,6 +244,7 @@ impl App {
             theme_name: crate::theme::DEFAULT_THEME.to_string(),
             theme_config: ThemeConfig::default(),
             appearance: Appearance::Dark,
+            update: crate::update::UpdateState::new(),
         }
     }
 
@@ -251,6 +253,7 @@ impl App {
         self.request_snapshot(true);
         self.request_stats(true);
         self.request_disk(true);
+        self.request_update(false);
     }
 
     pub fn selected_details(&self) -> Option<&WorkspaceDetails> {

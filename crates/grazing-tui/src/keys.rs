@@ -63,6 +63,7 @@ fn main_key(app: &mut App, key: KeyEvent) {
         KeyCode::Tab => app.switch_view(app.view.next()),
         KeyCode::BackTab => app.switch_view(app.view.previous()),
         KeyCode::Char('r') => app.refresh(),
+        KeyCode::Char('u') => app.execute(Command::Upgrade),
         KeyCode::Char('y') => {
             if app.focus == Focus::Main
                 && let Some(project) = app.project.clone()

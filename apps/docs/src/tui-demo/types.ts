@@ -84,6 +84,7 @@ export type DemoCommand =
   | { kind: 'overview' }
   | { kind: 'activity' }
   | { kind: 'refresh' }
+  | { kind: 'upgrade' }
   | { kind: 'copyWorkspacePath' }
   | { kind: 'copyProjectPath'; project: string }
   | { kind: 'openWorkspacePath' }
@@ -115,6 +116,7 @@ export type ConfirmAction =
   | { kind: 'removeWorkspace'; workspaceId: string }
   | { kind: 'syncAbort'; workspaceId: string }
   | { kind: 'land'; workspaceId: string }
+  | { kind: 'upgrade'; version: string }
   | { kind: 'cancelJob' }
   | { kind: 'quit' };
 
@@ -138,6 +140,7 @@ export type JobEffect =
   | { kind: 'removeWorkspace'; workspaceId: string }
   | { kind: 'ship'; workspaceId: string }
   | { kind: 'land'; workspaceId: string }
+  | { kind: 'upgrade'; version: string }
   | { kind: 'run' }
   | { kind: 'none' };
 
@@ -226,8 +229,16 @@ export type ChangesState = {
   patchFocus: boolean;
 };
 
+export type UpdateState = {
+  current: string;
+  latest: string;
+  available: boolean;
+  installed?: string;
+};
+
 export type TuiState = {
   workspaces: Workspace[];
+  update: UpdateState;
   selected: string | null;
   project: string | null;
   focus: Focus;

@@ -373,6 +373,11 @@ export function handleTuiKey(
     dispatch({ type: 'refresh' });
     return;
   }
+  if (key === 'u') {
+    event.preventDefault();
+    dispatch({ type: 'runCommand', command: { kind: 'upgrade' } });
+    return;
+  }
   if (key === 'z') {
     event.preventDefault();
     dispatch({ type: 'toggleSidebar' });

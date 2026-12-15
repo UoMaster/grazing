@@ -402,6 +402,7 @@ impl App {
                 }
                 self.launch(format!("remove {project} from {reference}"), args, None);
             }
+            ConfirmAction::Upgrade { version } => self.start_upgrade(version),
             ConfirmAction::CancelJob => self.cancel_job(),
             ConfirmAction::Quit => {
                 self.quit = true;

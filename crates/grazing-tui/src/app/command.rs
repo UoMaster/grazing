@@ -20,6 +20,7 @@ pub enum Command {
     OpenOverview,
     OpenActivity,
     Refresh,
+    Upgrade,
     CopyWorkspacePath,
     CopyProjectPath(String),
     OpenWorkspacePath,
