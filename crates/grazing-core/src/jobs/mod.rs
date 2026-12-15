@@ -136,10 +136,15 @@ fn validate(request: &JobRequest) -> Result<(), CoreError> {
             format!("command {command} cannot run as a job"),
         ));
     }
-    if command == "ws" && !matches!(request.args.get(1).map(String::as_str), Some("ls" | "show")) {
+    if command == "ws"
+        && !matches!(
+            request.args.get(1).map(String::as_str),
+            Some("ls" | "show" | "rm")
+        )
+    {
         return Err(CoreError::bad_request(
             "invalid_job",
-            "only ws ls and ws show can run as jobs",
+            "only ws ls, ws show and ws rm can run as jobs",
         ));
     }
     Ok(())
@@ -161,9 +166,10 @@ mod tests {
     #[test]
     fn rejects_unknown_commands() {
         assert!(validate(&request(&["serve"])).is_err());
-        assert!(validate(&request(&["ws", "rm"])).is_err());
+        assert!(validate(&request(&["ws", "other"])).is_err());
         assert!(validate(&request(&["status"])).is_ok());
         assert!(validate(&request(&["ws", "show"])).is_ok());
+        assert!(validate(&request(&["ws", "rm", "demo", "--yes"])).is_ok());
     }
 
     #[cfg(unix)]
