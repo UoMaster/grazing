@@ -136,6 +136,12 @@ pub enum Msg {
     AgentAttachFailed {
         error: String,
     },
+    AgentOpened {
+        label: String,
+        name: String,
+        method: String,
+        error: Option<String>,
+    },
     CoreConnected,
     CoreDisconnected(String),
     WorkspaceUpdated {
@@ -345,6 +351,33 @@ pub fn attach_agent(tx: Sender<Msg>, client: Client, tool: String, path: String,
             Ok(attachment) => Msg::AgentAttached { attachment },
             Err(error) => Msg::AgentAttachFailed {
                 error: format!("{error:#}"),
+            },
+        };
+        let _ = tx.send(message);
+    });
+}
+
+pub fn open_agent(
+    tx: Sender<Msg>,
+    client: Client,
+    tool: String,
+    path: String,
+    label: String,
+    name: String,
+) {
+    std::thread::spawn(move || {
+        let message = match client.agent_open(&tool, &path) {
+            Ok(activation) => Msg::AgentOpened {
+                label,
+                name,
+                method: activation.method,
+                error: None,
+            },
+            Err(error) => Msg::AgentOpened {
+                label,
+                name,
+                method: String::new(),
+                error: Some(format!("{error:#}")),
             },
         };
         let _ = tx.send(message);

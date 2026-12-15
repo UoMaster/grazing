@@ -90,7 +90,7 @@ export function AgentsOverlay({ agents, dispatch }: Props) {
               <Spinner active /> attaching…
             </div>
           ) : (
-            <div className="tui-build-note">orca repo add --path … --kind folder</div>
+            <div className="tui-build-note">attach registers the folder project, then switches to Orca</div>
           )}
         </div>
       )}

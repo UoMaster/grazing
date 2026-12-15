@@ -176,3 +176,26 @@ fn offers_agent_tools_in_the_workspace_menu() {
             .any(|item| item.label == "attach to agent tool")
     );
 }
+
+#[test]
+fn reports_the_agent_window_after_attaching() {
+    use crate::task::Msg;
+    let mut app = app_with(Some("parent"));
+    app.handle(Msg::AgentOpened {
+        label: "Orca".to_string(),
+        name: "demo".to_string(),
+        method: "activate".to_string(),
+        error: None,
+    });
+    let toast = app.toast.as_ref().expect("no toast after opening the tool");
+    assert!(toast.text.contains("Orca"));
+    assert!(toast.text.contains("switched"));
+    app.handle(Msg::AgentOpened {
+        label: "Orca".to_string(),
+        name: "demo".to_string(),
+        method: String::new(),
+        error: Some("orca was not found".to_string()),
+    });
+    let toast = app.toast.as_ref().expect("no toast after a failed open");
+    assert!(toast.text.contains("open failed"));
+}

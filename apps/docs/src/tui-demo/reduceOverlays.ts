@@ -351,7 +351,7 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
       return {
         ...state,
         overlays: state.overlays.slice(0, -1),
-        toast: { id: state.seq + 1, text: `${tool.name} · ${name}`, kind: 'success' },
+        toast: { id: state.seq + 1, text: `${tool.name} · ${name} · switched to it`, kind: 'success' },
         seq: state.seq + 1
       };
     }

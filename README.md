@@ -121,8 +121,10 @@ waits for the workspace checks, and land merges the ready pull requests after co
 
 Creating a workspace ends with an agent tools dialog. `Nothing` is the default; pick `Orca` to have
 the core call the Orca CLI, register the workspace folder as a project, and name it after the intent
-you typed. The name is editable before attaching. The same dialog reopens from the workspace
-context menu (`m` or right-click) and the `Ctrl+P` palette for any existing workspace.
+you typed. The name is editable before attaching, and a successful attach switches to Orca, falling
+back to a focused new window when the running Orca cannot activate the workspace. The same dialog
+reopens from the workspace context menu (`m` or right-click) and the `Ctrl+P` palette for any
+existing workspace.
 
 | Key | Action |
 | --- | --- |
@@ -230,8 +232,9 @@ requests. The HTTP API exposes the same data the dashboard renders: workspaces, 
 pull request checks, usage, jobs, and a Server-Sent Events feed for job output.
 
 Agent tool handoff is a core capability rather than a client script: `GET /api/agent-tools` lists
-the available targets and `POST /api/agent-tools/attach` registers a workspace path with the
-chosen tool. Orca is the first target; point `GRAZING_ORCA` at a CLI outside `PATH`.
+the available targets, `POST /api/agent-tools/attach` registers a workspace path with the chosen
+tool, and `POST /api/agent-tools/open` switches to that tool on the workspace. Orca is the first
+target; point `GRAZING_ORCA` at a CLI outside `PATH`.
 
 ## Commands
 

@@ -1,7 +1,7 @@
 use crate::app::{App, Focus, LogKind, ToastKind, View};
 use crate::build::BuildState;
 use crate::overlay::Overlay;
-use crate::task::{LineLevel, Msg};
+use crate::task::{self, LineLevel, Msg};
 use std::time::{Duration, Instant};
 
 impl App {
@@ -414,7 +414,34 @@ impl App {
                     self.overlays.pop();
                 }
                 self.toast(ToastKind::Success, format!("{label} · {}", attachment.name));
+                task::open_agent(
+                    self.tx.clone(),
+                    self.client.clone(),
+                    attachment.tool.clone(),
+                    attachment.path.clone(),
+                    label,
+                    attachment.name.clone(),
+                );
             }
+            Msg::AgentOpened {
+                label,
+                name,
+                method,
+                error,
+            } => match error {
+                Some(error) => self.toast(
+                    ToastKind::Error,
+                    format!("{label} · {name} · open failed: {error}"),
+                ),
+                None => {
+                    let detail = if method == "window" {
+                        "opened in a new window"
+                    } else {
+                        "switched to it"
+                    };
+                    self.toast(ToastKind::Success, format!("{label} · {name} · {detail}"));
+                }
+            },
             Msg::AgentAttachFailed { error } => {
                 if let Some(Overlay::AgentTools(state)) = self.overlays.last_mut() {
                     state.attaching = false;

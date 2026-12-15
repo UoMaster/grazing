@@ -1,5 +1,5 @@
 use anyhow::{Context, Result, anyhow, bail};
-use grazing_schema::{AgentAttachment, AgentTool};
+use grazing_schema::{AgentActivation, AgentAttachment, AgentTool};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -48,6 +48,51 @@ pub fn attach(tool: &str, path: &Path, name: &str) -> Result<AgentAttachment> {
         "orca" => attach_orca(&binary("orca"), &path, &name),
         other => bail!("unknown agent tool {other}"),
     }
+}
+
+pub fn open(tool: &str, path: &Path) -> Result<AgentActivation> {
+    let path = crate::util::ensure_absolute_dir(path)?;
+    match tool {
+        "orca" => open_orca(&binary("orca"), &path),
+        other => bail!("unknown agent tool {other}"),
+    }
+}
+
+fn open_orca(binary: &str, path: &Path) -> Result<AgentActivation> {
+    let selector = format!("path:{}", path.display());
+    let activate = vec![
+        "worktree".to_string(),
+        "activate".to_string(),
+        "--worktree".to_string(),
+        selector.clone(),
+        "--json".to_string(),
+    ];
+    let method = match json(binary, &activate) {
+        Ok(value) if activated(&value) => "activate",
+        Ok(_) | Err(_) => {
+            let open = vec![
+                "open".to_string(),
+                "--new-window".to_string(),
+                "--worktree".to_string(),
+                selector,
+                "--json".to_string(),
+            ];
+            json(binary, &open)?;
+            "window"
+        }
+    };
+    Ok(AgentActivation {
+        tool: "orca".to_string(),
+        path: path.display().to_string(),
+        method: method.to_string(),
+    })
+}
+
+fn activated(value: &Value) -> bool {
+    value
+        .pointer("/result/activated")
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
 }
 
 fn folder_name(path: &Path) -> Result<String> {
@@ -292,6 +337,51 @@ mod tests {
         fs::write(&binary, text).unwrap();
         let attachment = attach_orca(binary.to_str().unwrap(), &workspace, "new").unwrap();
         assert_eq!(attachment.id.as_deref(), Some("r9"));
+    }
+
+    #[test]
+    fn activates_a_registered_workspace() {
+        let dir = TempDir::new().unwrap();
+        let log = dir.path().join("calls.log");
+        let binary = script(
+            &dir,
+            &format!(
+                "echo \"$@\" >> {log}\n\
+                 case \"$1 $2\" in\n\
+                 'worktree activate') echo '{{\"ok\":true,\"result\":{{\"activated\":true}}}}' ;;\n\
+                 esac",
+                log = log.display()
+            ),
+        );
+        let workspace = dir.path().join("feat-open");
+        fs::create_dir(&workspace).unwrap();
+        let activation = open_orca(binary.to_str().unwrap(), &workspace).unwrap();
+        assert_eq!(activation.method, "activate");
+        let calls = fs::read_to_string(&log).unwrap();
+        assert!(!calls.contains("--new-window"));
+    }
+
+    #[test]
+    fn opens_a_window_when_activation_fails() {
+        let dir = TempDir::new().unwrap();
+        let log = dir.path().join("calls.log");
+        let binary = script(
+            &dir,
+            &format!(
+                "echo \"$@\" >> {log}\n\
+                 case \"$1 $2\" in\n\
+                 'worktree activate') echo '{{\"ok\":true,\"result\":{{\"activated\":false}}}}' ;;\n\
+                 'open --new-window') echo '{{\"ok\":true,\"result\":{{\"windowKey\":\"w1\"}}}}' ;;\n\
+                 esac",
+                log = log.display()
+            ),
+        );
+        let workspace = dir.path().join("feat-open");
+        fs::create_dir(&workspace).unwrap();
+        let activation = open_orca(binary.to_str().unwrap(), &workspace).unwrap();
+        assert_eq!(activation.method, "window");
+        let calls = fs::read_to_string(&log).unwrap();
+        assert!(calls.contains("open --new-window --worktree"));
     }
 
     #[test]

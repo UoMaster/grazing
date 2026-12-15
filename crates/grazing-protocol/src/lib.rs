@@ -14,6 +14,7 @@ pub const SUGGEST: &str = "/api/suggest";
 pub const JOBS: &str = "/api/jobs";
 pub const AGENT_TOOLS: &str = "/api/agent-tools";
 pub const AGENT_ATTACH: &str = "/api/agent-tools/attach";
+pub const AGENT_OPEN: &str = "/api/agent-tools/open";
 pub const EVENTS: &str = "/api/events";
 pub const WORKSPACE: &str = "/api/workspaces/{id}";
 pub const WORKSPACE_STATUS: &str = "/api/workspaces/{id}/status";
@@ -116,6 +117,12 @@ pub struct AgentAttachRequest {
     pub tool: String,
     pub path: String,
     pub name: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct AgentOpenRequest {
+    pub tool: String,
+    pub path: String,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

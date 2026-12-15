@@ -310,6 +310,13 @@ pub struct AgentAttachment {
     pub detail: Option<String>,
 }
 
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct AgentActivation {
+    pub tool: String,
+    pub path: String,
+    pub method: String,
+}
+
 impl ShipReport {
     pub fn failed(&self) -> bool {
         self.timed_out

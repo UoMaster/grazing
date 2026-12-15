@@ -4,8 +4,8 @@ use grazing_protocol::{
     SnapshotPayload, SuggestPayload,
 };
 use grazing_schema::{
-    AgentAttachment, AgentTool, DiffMode, JobRequest, JobSnapshot, Registration, StatusOutput,
-    Usage,
+    AgentActivation, AgentAttachment, AgentTool, DiffMode, JobRequest, JobSnapshot, Registration,
+    StatusOutput, Usage,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -155,6 +155,13 @@ impl Client {
         self.post_json(
             grazing_protocol::AGENT_ATTACH,
             &serde_json::json!({ "tool": tool, "path": path, "name": name }),
+        )
+    }
+
+    pub fn agent_open(&self, tool: &str, path: &str) -> Result<AgentActivation> {
+        self.post_json(
+            grazing_protocol::AGENT_OPEN,
+            &serde_json::json!({ "tool": tool, "path": path }),
         )
     }
 

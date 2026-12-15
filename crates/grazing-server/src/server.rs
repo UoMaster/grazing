@@ -14,10 +14,10 @@ use axum::routing::{get, post};
 use futures_util::StreamExt;
 use grazing_core::{Cli, CoreError, EventBus, JobManager};
 use grazing_protocol::{
-    self as protocol, AgentToolsPayload, BranchesPayload, ChecksPayload, DiffPayload, PatchPayload,
-    ScanPayload, SnapshotPayload, SuggestPayload,
+    self as protocol, BranchesPayload, ChecksPayload, DiffPayload, PatchPayload, ScanPayload,
+    SnapshotPayload, SuggestPayload,
 };
-use grazing_schema::{AgentAttachment, JobRequest, JobSnapshot, Registration};
+use grazing_schema::{JobRequest, JobSnapshot, Registration};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::convert::Infallible;
@@ -27,11 +27,11 @@ use tokio::net::TcpListener;
 use tokio::sync::Notify;
 
 #[derive(Clone)]
-struct AppState {
+pub(crate) struct AppState {
     token: Arc<str>,
     version: Arc<str>,
     started: Instant,
-    cli: Cli,
+    pub(crate) cli: Cli,
     events: EventBus,
     jobs: JobManager,
     shutdown: Arc<Notify>,
@@ -112,8 +112,9 @@ fn router(state: AppState) -> Router {
         .route(protocol::SCAN, post(scan))
         .route(protocol::BRANCHES, post(branches))
         .route(protocol::SUGGEST, post(suggest))
-        .route(protocol::AGENT_TOOLS, get(agent_tools))
-        .route(protocol::AGENT_ATTACH, post(agent_attach))
+        .route(protocol::AGENT_TOOLS, get(crate::agents::tools))
+        .route(protocol::AGENT_ATTACH, post(crate::agents::attach))
+        .route(protocol::AGENT_OPEN, post(crate::agents::open))
         .route(protocol::JOBS, get(list_jobs).post(create_job))
         .route(protocol::JOB, get(job))
         .route(protocol::JOB_LOG, get(job_log))
@@ -331,31 +332,6 @@ async fn suggest(
         args.extend(["--avoid".to_string(), name.clone()]);
     }
     let value = state.cli.json(args).await?;
-    Ok(Json(serde_json::from_value(value)?))
-}
-
-async fn agent_tools(State(state): State<AppState>) -> ApiResult<Json<AgentToolsPayload>> {
-    let value = state.cli.json(["api", "agent-tools"]).await?;
-    Ok(Json(serde_json::from_value(value)?))
-}
-
-async fn agent_attach(
-    State(state): State<AppState>,
-    Json(request): Json<grazing_protocol::AgentAttachRequest>,
-) -> ApiResult<Json<AgentAttachment>> {
-    let value = state
-        .cli
-        .json([
-            "api",
-            "agent-attach",
-            "--tool",
-            request.tool.as_str(),
-            "--path",
-            request.path.as_str(),
-            "--name",
-            request.name.as_str(),
-        ])
-        .await?;
     Ok(Json(serde_json::from_value(value)?))
 }
 

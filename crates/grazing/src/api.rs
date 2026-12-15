@@ -67,6 +67,12 @@ pub enum ApiCommand {
         #[arg(long)]
         name: String,
     },
+    AgentOpen {
+        #[arg(long)]
+        tool: String,
+        #[arg(long)]
+        path: PathBuf,
+    },
 }
 
 pub fn run(args: ApiArgs) -> Result<()> {
@@ -89,6 +95,7 @@ pub fn run(args: ApiArgs) -> Result<()> {
         } => suggest(&description, &project, &avoid),
         ApiCommand::AgentTools => agent_tools(),
         ApiCommand::AgentAttach { tool, path, name } => agent_attach(&tool, &path, &name),
+        ApiCommand::AgentOpen { tool, path } => agent_open(&tool, &path),
     }
 }
 
@@ -164,6 +171,11 @@ fn agent_tools() -> Result<()> {
 fn agent_attach(tool: &str, path: &Path, name: &str) -> Result<()> {
     let attachment = agents::attach(tool, path, name)?;
     print(&serde_json::to_value(attachment)?)
+}
+
+fn agent_open(tool: &str, path: &Path) -> Result<()> {
+    let activation = agents::open(tool, path)?;
+    print(&serde_json::to_value(activation)?)
 }
 
 fn resolve(target: &str) -> Result<registry::WorkspaceRecord> {
