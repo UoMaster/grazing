@@ -69,6 +69,7 @@ export type LogLine = {
 
 export type DemoCommand =
   | { kind: 'newWorkspace' }
+  | { kind: 'agentTools' }
   | { kind: 'addProject' }
   | { kind: 'syncWorkspace' }
   | { kind: 'syncProject'; project: string }
@@ -180,6 +181,16 @@ export type BuildState = {
   existing: string[];
 };
 
+export type AgentTool = {
+  id: string;
+  name: string;
+  description: string;
+  available: boolean;
+  reason?: string;
+};
+
+export type AgentsStep = 'tools' | 'name';
+
 export type Overlay =
   | { kind: 'help' }
   | { kind: 'palette'; value: string; selected: number }
@@ -188,6 +199,18 @@ export type Overlay =
   | { kind: 'input'; title: string; label: string; hint: string; value: string; project?: string; purpose?: 'run' | 'ship'; error?: string }
   | { kind: 'picker'; title: string; project: string; value: string; selected: number }
   | { kind: 'build'; build: BuildState }
+  | {
+      kind: 'agents';
+      workspace: string;
+      path: string;
+      tools: AgentTool[];
+      selected: number;
+      step: AgentsStep;
+      value: string;
+      loading: boolean;
+      attaching: boolean;
+      error?: string;
+    }
   | { kind: 'theme'; selected: number; original: TuiTheme; error?: string };
 
 export type Toast = {
@@ -290,6 +313,12 @@ export type Action =
   | { type: 'pickerChoose' }
   | { type: 'chooseBase'; project: string; base: string }
   | { type: 'buildCreate' }
+  | { type: 'agentTools' }
+  | { type: 'agentMove'; delta: number }
+  | { type: 'agentChoose' }
+  | { type: 'agentBack' }
+  | { type: 'agentValue'; value: string }
+  | { type: 'agentSubmit' }
   | { type: 'jobLine' }
   | { type: 'jobFinish' }
   | { type: 'jobCancel' }

@@ -2,7 +2,7 @@ use super::build::build_key;
 use crate::app::App;
 use crate::build::BuildStep;
 use crate::input;
-use crate::overlay::{Overlay, PaletteOverlay};
+use crate::overlay::{AgentStep, Overlay, PaletteOverlay};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 pub(super) fn overlay_key(app: &mut App, key: KeyEvent) {
@@ -13,6 +13,7 @@ pub(super) fn overlay_key(app: &mut App, key: KeyEvent) {
         Some(Overlay::Input(_)) => input_key(app, key),
         Some(Overlay::Picker(_)) => picker_key(app, key),
         Some(Overlay::Build(_)) => build_key(app, key),
+        Some(Overlay::AgentTools(_)) => app.agent_key(key),
         Some(Overlay::Context(_)) => context_key(app, key),
         Some(Overlay::Theme(_)) => theme_key(app, key),
         None => {}
@@ -285,6 +286,10 @@ pub(super) fn active_text(app: &mut App) -> Option<&mut input::TextInput> {
             BuildStep::Intent => Some(&mut state.intent),
             BuildStep::Name if state.name.manual_mode => Some(&mut state.name.manual),
             _ => None,
+        },
+        Some(Overlay::AgentTools(state)) => match state.step {
+            AgentStep::Name => Some(&mut state.input),
+            AgentStep::Tools => None,
         },
         Some(Overlay::Help(_) | Overlay::Confirm(_) | Overlay::Context(_) | Overlay::Theme(_)) => {
             None

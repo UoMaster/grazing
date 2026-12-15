@@ -1,7 +1,7 @@
 import { emptyBuild } from './data';
 import { abortConfirm, landConfirm, quitConfirm, removeProjectConfirm, removeWorkspaceConfirm, syncConfirm } from './confirms';
 import { checkJob } from './jobs';
-import { startJob } from './state';
+import { agentsOverlay, startJob } from './state';
 import { themeIndex } from './themes';
 import type { ContextItem, DemoCommand, PaletteItem, TuiState, Workspace } from './types';
 
@@ -17,6 +17,7 @@ export function paletteItems(state: TuiState): PaletteItem[] {
   const items: PaletteItem[] = [
     { label: 'new workspace', hint: 'n', command: { kind: 'newWorkspace' } },
     { label: 'add project', hint: 'a', command: { kind: 'addProject' } },
+    { label: 'attach to agent tool', hint: '', command: { kind: 'agentTools' } },
     { label: 'sync workspace', hint: 's', command: { kind: 'syncWorkspace' } },
     { label: 'continue sync', hint: '', command: { kind: 'syncContinue' } },
     { label: 'abort sync', hint: '', command: { kind: 'syncAbort' } },
@@ -109,6 +110,7 @@ export function contextItems(state: TuiState, project?: string): { title: string
       { label: 'land pull requests', hint: 'L', command: { kind: 'landWorkspace' } },
       { label: 'run command', hint: 'x', command: { kind: 'runAll' } },
       { label: 'add project', hint: 'a', command: { kind: 'addProject' } },
+      { label: 'attach to agent tool', hint: '', command: { kind: 'agentTools' } },
       { label: 'copy path', hint: 'y', command: { kind: 'copyWorkspacePath' } },
       { label: 'open path', hint: 'o', command: { kind: 'openWorkspacePath' } },
       { label: 'remove workspace', hint: 'X', command: { kind: 'removeWorkspace' } },
@@ -147,6 +149,10 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
         ...state,
         overlays: [{ kind: 'build', build: emptyBuild('create', dir) }]
       };
+    }
+    case 'agentTools': {
+      if (!workspace) return toast(state, 'select a workspace first', 'error');
+      return { ...state, overlays: [agentsOverlay(workspace)] };
     }
     case 'addProject': {
       if (!workspace) return toast(state, 'select a workspace first', 'error');

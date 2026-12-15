@@ -23,6 +23,7 @@ export function TuiPlayground() {
 
   const actions: { key: string; label: string; command: DemoCommand }[] = [
     { key: 'n', label: copy.try.newWorkspace, command: { kind: 'newWorkspace' } },
+    { key: '', label: copy.try.agentTools, command: { kind: 'agentTools' } },
     { key: 's', label: copy.try.sync, command: { kind: 'syncWorkspace' } },
     { key: 'x', label: copy.try.run, command: { kind: 'runAll' } },
     { key: '?', label: copy.try.help, command: { kind: 'help' } },
@@ -65,11 +66,11 @@ export function TuiPlayground() {
           <span className="tui-try-label">{copy.tryLabel}</span>
           {actions.map((action) => (
             <button
-              key={action.key}
+              key={action.label}
               type="button"
               onClick={() => engine.dispatch({ type: 'runCommand', command: action.command })}
             >
-              <kbd>{action.key}</kbd> {action.label}
+              {action.key ? <kbd>{action.key}</kbd> : null} {action.label}
             </button>
           ))}
           <button type="button" onClick={() => engine.dispatch({ type: 'openPalette' })}>

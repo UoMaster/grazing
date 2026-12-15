@@ -290,6 +290,26 @@ pub struct Usage {
     pub projects: usize,
 }
 
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct AgentTool {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub available: bool,
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct AgentAttachment {
+    pub tool: String,
+    pub path: String,
+    pub name: String,
+    pub id: Option<String>,
+    #[serde(default)]
+    pub detail: Option<String>,
+}
+
 impl ShipReport {
     pub fn failed(&self) -> bool {
         self.timed_out

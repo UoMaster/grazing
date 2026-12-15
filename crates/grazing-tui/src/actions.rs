@@ -1,3 +1,4 @@
+mod agents;
 mod build;
 mod confirm;
 mod core;
@@ -5,7 +6,7 @@ mod run;
 mod theme;
 
 use crate::app::{App, Command, Focus, ToastKind, View};
-use crate::build::BuildStep;
+use crate::build::{BuildMode, BuildStep};
 use crate::input::{self, TextInput};
 use crate::overlay::{
     ConfirmAction, ConfirmLine, ConfirmLineKind, ConfirmOverlay, ContextItem, ContextOverlay,
@@ -18,6 +19,7 @@ impl App {
         match command {
             Command::NewWorkspace => self.open_build_create(),
             Command::AddProject => self.open_build_add(),
+            Command::AgentTools => self.attach_selected_workspace(),
             Command::RemoveWorkspace => self.confirm_remove_workspace(),
             Command::RemoveProject(project) => self.confirm_remove_project(&project),
             Command::SyncWorkspace => self.confirm_sync(None),
@@ -85,6 +87,7 @@ impl App {
         let mut items = vec![
             item("new workspace", "n", Command::NewWorkspace),
             item("add project", "a", Command::AddProject),
+            item("attach to agent tool", "", Command::AgentTools),
             item("sync workspace", "s", Command::SyncWorkspace),
             item("continue sync", "", Command::SyncContinue),
             item("abort sync", "", Command::SyncAbort),
@@ -156,6 +159,7 @@ impl App {
             context("land pull requests", "L", Command::LandWorkspace),
             context("run command", "x", Command::Run),
             context("add project", "a", Command::AddProject),
+            context("attach to agent tool", "", Command::AgentTools),
             context("copy path", "y", Command::CopyWorkspacePath),
             context("open path", "o", Command::OpenWorkspacePath),
             context("remove workspace", "X", Command::RemoveWorkspace),

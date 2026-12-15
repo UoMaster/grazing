@@ -1,3 +1,4 @@
+use crate::agents;
 use crate::base;
 use crate::core_data::{self as data, limit_patch};
 use crate::deepseek;
@@ -57,6 +58,15 @@ pub enum ApiCommand {
         #[arg(long)]
         avoid: Vec<String>,
     },
+    AgentTools,
+    AgentAttach {
+        #[arg(long)]
+        tool: String,
+        #[arg(long)]
+        path: PathBuf,
+        #[arg(long)]
+        name: String,
+    },
 }
 
 pub fn run(args: ApiArgs) -> Result<()> {
@@ -77,6 +87,8 @@ pub fn run(args: ApiArgs) -> Result<()> {
             project,
             avoid,
         } => suggest(&description, &project, &avoid),
+        ApiCommand::AgentTools => agent_tools(),
+        ApiCommand::AgentAttach { tool, path, name } => agent_attach(&tool, &path, &name),
     }
 }
 
@@ -143,6 +155,15 @@ fn suggest(description: &str, projects: &[String], avoid: &[String]) -> Result<(
     let client = deepseek::Client::new(&provider);
     let names = client.suggest(description, projects, avoid)?;
     print(&json!({ "names": names }))
+}
+
+fn agent_tools() -> Result<()> {
+    print(&json!({ "tools": agents::tools() }))
+}
+
+fn agent_attach(tool: &str, path: &Path, name: &str) -> Result<()> {
+    let attachment = agents::attach(tool, path, name)?;
+    print(&serde_json::to_value(attachment)?)
 }
 
 fn resolve(target: &str) -> Result<registry::WorkspaceRecord> {

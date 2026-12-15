@@ -54,6 +54,15 @@ export function useTuiDemo() {
     return () => window.clearTimeout(timer);
   }, [build?.namesLoading, build?.intent]);
 
+  const top = state.overlays[state.overlays.length - 1];
+  const loadingTools = top?.kind === 'agents' && top.loading;
+
+  useEffect(() => {
+    if (!loadingTools) return;
+    const timer = window.setTimeout(() => dispatch({ type: 'agentTools' }), 520);
+    return () => window.clearTimeout(timer);
+  }, [loadingTools]);
+
   return { state, dispatch, refs: { activity: activityRef, patch: patchRef, help: helpRef } };
 }
 

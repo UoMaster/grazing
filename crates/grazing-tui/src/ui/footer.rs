@@ -1,7 +1,7 @@
 use crate::app::{App, Command, Focus, View};
 use crate::build::BuildStep;
 use crate::hit::{Hit, HitAction};
-use crate::overlay::Overlay;
+use crate::overlay::{AgentStep, Overlay};
 use crate::theme::Theme;
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
@@ -119,6 +119,18 @@ fn overlay_hints(overlay: &Overlay) -> Vec<Hint> {
             hint("↵", "apply", None),
             hint("esc", "cancel", None),
         ],
+        Overlay::AgentTools(state) => match state.step {
+            AgentStep::Tools => vec![
+                hint("↑↓", "choose", None),
+                hint("↵", "choose", None),
+                hint("esc", "skip", None),
+            ],
+            AgentStep::Name => vec![
+                hint("type", "name", None),
+                hint("↵", "attach", None),
+                hint("esc", "back", None),
+            ],
+        },
         Overlay::Build(state) => match state.step {
             BuildStep::Projects if state.dir_focus => vec![
                 hint("↵", "scan", None),

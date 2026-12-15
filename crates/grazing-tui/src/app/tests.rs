@@ -1,6 +1,9 @@
 use super::{App, SideRow, nav::workspace_matches};
 use crate::app::{Command, View};
 use crate::overlay::{ConfirmAction, Overlay};
+use crossterm::event::KeyCode;
+
+mod agents;
 use grazing_client::Client;
 use grazing_schema::Registration;
 use grazing_schema::WorkspaceDetails;
@@ -15,6 +18,10 @@ fn client() -> Client {
         token: "test".to_string(),
         started_at: 0,
     })
+}
+
+fn key(code: crossterm::event::KeyCode) -> crossterm::event::KeyEvent {
+    crossterm::event::KeyEvent::new(code, crossterm::event::KeyModifiers::NONE)
 }
 
 fn app_with(group: Option<&str>) -> App {

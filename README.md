@@ -119,6 +119,11 @@ autostash; exec asks for the command and runs it through `sh -c` in every projec
 commit message, stages every project, pushes the branches, and opens the pull request set. Check
 waits for the workspace checks, and land merges the ready pull requests after confirming.
 
+Creating a workspace ends with an agent tools dialog. `Nothing` is the default; pick `Orca` to have
+the core call the Orca CLI, register the workspace folder as a project, and name it after the intent
+you typed. The name is editable before attaching. The same dialog reopens from the workspace
+context menu (`m` or right-click) and the `Ctrl+P` palette for any existing workspace.
+
 | Key | Action |
 | --- | --- |
 | `j` / `k`, `↑` / `↓` | Move the selection |
@@ -223,6 +228,10 @@ grazing service stop
 The core listens on `127.0.0.1` only, requires its token for `/api`, and rejects cross-site
 requests. The HTTP API exposes the same data the dashboard renders: workspaces, status, diffs,
 pull request checks, usage, jobs, and a Server-Sent Events feed for job output.
+
+Agent tool handoff is a core capability rather than a client script: `GET /api/agent-tools` lists
+the available targets and `POST /api/agent-tools/attach` registers a workspace path with the
+chosen tool. Orca is the first target; point `GRAZING_ORCA` at a CLI outside `PATH`.
 
 ## Commands
 

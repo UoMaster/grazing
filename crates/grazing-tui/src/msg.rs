@@ -60,6 +60,20 @@ impl App {
                         self.pending_select_ref = Some(reference);
                     }
                 }
+                let handoff = self
+                    .pending_handoff
+                    .as_ref()
+                    .filter(|_| !self.activity.running())
+                    .and_then(|reference| {
+                        self.workspaces
+                            .iter()
+                            .find(|workspace| &workspace.reference == reference)
+                            .cloned()
+                    });
+                if let Some(details) = handoff {
+                    self.pending_handoff = None;
+                    self.open_agents(&details);
+                }
                 if self
                     .selected
                     .as_ref()
@@ -347,6 +361,7 @@ impl App {
                     }
                     self.toast(ToastKind::Success, format!("{title} · done"));
                 } else {
+                    self.pending_handoff = None;
                     self.toast(ToastKind::Error, format!("{title} · failed"));
                 }
                 self.request_list();
@@ -364,6 +379,7 @@ impl App {
             }
             Msg::JobRejected { id, error } => {
                 if self.activity.job.as_ref().is_some_and(|job| job.id == id) {
+                    self.pending_handoff = None;
                     let title = self
                         .activity
                         .job
@@ -374,6 +390,35 @@ impl App {
                         .finish(false, None, Duration::ZERO, Some(error.as_str()));
                     self.job_select.remove(&id);
                     self.toast(ToastKind::Error, format!("{title} · failed"));
+                }
+            }
+            Msg::AgentToolsLoaded { tools } => {
+                if let Some(Overlay::AgentTools(state)) = self.overlays.last_mut() {
+                    state.apply_tools(tools);
+                }
+            }
+            Msg::AgentToolsFailed { error } => {
+                if let Some(Overlay::AgentTools(state)) = self.overlays.last_mut() {
+                    state.fail_tools(error);
+                }
+            }
+            Msg::AgentAttached { attachment } => {
+                let label = match self.overlays.last() {
+                    Some(Overlay::AgentTools(state)) => state
+                        .current_tool()
+                        .map(|tool| tool.name.clone())
+                        .unwrap_or_else(|| attachment.tool.clone()),
+                    _ => attachment.tool.clone(),
+                };
+                if matches!(self.overlays.last(), Some(Overlay::AgentTools(_))) {
+                    self.overlays.pop();
+                }
+                self.toast(ToastKind::Success, format!("{label} · {}", attachment.name));
+            }
+            Msg::AgentAttachFailed { error } => {
+                if let Some(Overlay::AgentTools(state)) = self.overlays.last_mut() {
+                    state.attaching = false;
+                    state.error = Some(error);
                 }
             }
             Msg::CoreConnected => {

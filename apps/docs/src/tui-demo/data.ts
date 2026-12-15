@@ -1,4 +1,4 @@
-import type { BuildProject, BuildState, Project, Workspace } from './types';
+import type { AgentTool, BuildProject, BuildState, Project, Workspace } from './types';
 
 export { initialLines, initialWorkspaces } from './workspaces';
 export { diffFiles, patchFor } from './diff';
@@ -40,6 +40,17 @@ export function suggestNames(intent: string): string[] {
   const base = slug || 'feature-work';
   const unique = [base, `${base}-api`, `${base}-ui`].filter((value, index, all) => all.indexOf(value) === index);
   return unique.slice(0, 3);
+}
+
+export function agentTools(): AgentTool[] {
+  return [
+    {
+      id: 'orca',
+      name: 'Orca',
+      description: 'create an Orca project for this workspace',
+      available: true
+    }
+  ];
 }
 
 export function fuzzy(query: string, candidate: string): number | null {

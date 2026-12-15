@@ -4,6 +4,7 @@ use crate::data::DiffMode;
 pub enum Command {
     NewWorkspace,
     AddProject,
+    AgentTools,
     RemoveWorkspace,
     RemoveProject(String),
     SyncWorkspace,

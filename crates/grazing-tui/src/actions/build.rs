@@ -184,6 +184,9 @@ impl App {
         match state.job(id) {
             Ok(spec) => {
                 self.job_seq = id;
+                if state.mode == BuildMode::Create {
+                    self.pending_handoff = spec.select_ref.clone();
+                }
                 self.start_job(spec);
             }
             Err(error) => {

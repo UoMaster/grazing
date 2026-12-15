@@ -364,6 +364,9 @@ fn dispatch_hit(app: &mut App, action: HitAction) {
         HitAction::BuildNext => app.build_next(),
         HitAction::BuildBack => app.build_back(),
         HitAction::BuildCreate => app.build_create(),
+        HitAction::AgentTool(index) => app.agent_pick(index),
+        HitAction::AgentPrimary => app.agent_submit(),
+        HitAction::AgentCancel => app.agent_back(),
         HitAction::ConfirmPrimary => app.apply_confirm(),
         HitAction::ConfirmCancel => {
             app.overlays.pop();

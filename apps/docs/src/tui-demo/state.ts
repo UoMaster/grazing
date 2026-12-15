@@ -265,13 +265,30 @@ export function applyJobEffect(state: TuiState, spec: JobSpec): TuiState {
   return state;
 }
 
+export function agentsOverlay(workspace: Workspace): Overlay {
+  return {
+    kind: 'agents',
+    workspace: workspace.reference,
+    path: workspace.path,
+    tools: [],
+    selected: 0,
+    step: 'tools',
+    value: (workspace.intent ?? '').trim() || workspace.branch,
+    loading: true,
+    attaching: false
+  };
+}
+
 export function finishJob(state: TuiState): TuiState {
   if (!state.job) return state;
-  const next = applyJobEffect(state, state.job.spec);
-  return {
+  const spec = state.job.spec;
+  const next = applyJobEffect(state, spec);
+  const done: TuiState = {
     ...next,
     job: null,
-    toast: { id: state.seq + 1, text: state.job.spec.result.text, kind: state.job.spec.result.kind },
+    toast: { id: state.seq + 1, text: spec.result.text, kind: spec.result.kind },
     seq: state.seq + 1
   };
+  if (spec.effect.kind !== 'create') return done;
+  return { ...done, overlays: [agentsOverlay(spec.effect.workspace)] };
 }

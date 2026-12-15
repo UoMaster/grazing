@@ -77,6 +77,7 @@ export const zh: Dictionary = {
     tryLabel: '试试看',
     try: {
       newWorkspace: '新建工作区',
+      agentTools: 'agent 工具',
       sync: '同步',
       run: '执行命令',
       help: '快捷键',
@@ -105,6 +106,11 @@ export const zh: Dictionary = {
         tag: '04 · 安全',
         title: '锋利边缘都有护栏。',
         body: '有改动的工作树、删除分支、autostash，以及任务运行时退出，都会先询问。f / b / a 可以在确认前切换选项。'
+      },
+      {
+        tag: '05 · agent 工具',
+        title: '工作区建好，顺手交接。',
+        body: '新建工作区结束后会多问一句：还要出现在哪里。默认「什么都不做」；选 Orca 后由 core 调用 orca repo add，把工作区目录作为 folder 项目加入，并用你确认的名称命名——默认填入当时写的需求。之后在左侧右键任意工作区，可以再次打开同一个交接弹窗。'
       }
     ],
     noteBefore: '所有操作都只发生在内存里。',
@@ -360,6 +366,10 @@ export const zh: Dictionary = {
       {
         title: '默认只在本机。',
         body: 'Core 只监听 127.0.0.1，使用 ~/.grazing/service.json 中的私有 token，并拒绝跨站请求。'
+      },
+      {
+        title: '对接外部工具是 Core 的能力。',
+        body: 'Agent 工具交接不写在客户端里：GET /api/agent-tools 列出可用平台，POST /api/agent-tools/attach 执行交接。今天只有 Orca，后面会有更多；客户端只负责画弹窗。'
       }
     ],
     commands: [

@@ -1,9 +1,12 @@
 use anyhow::{Context, Result, bail};
 use grazing_protocol::{
-    BranchesPayload, ChecksPayload, DiffPayload, PatchPayload, ScanPayload, SnapshotPayload,
-    SuggestPayload,
+    AgentToolsPayload, BranchesPayload, ChecksPayload, DiffPayload, PatchPayload, ScanPayload,
+    SnapshotPayload, SuggestPayload,
 };
-use grazing_schema::{DiffMode, JobRequest, JobSnapshot, Registration, StatusOutput, Usage};
+use grazing_schema::{
+    AgentAttachment, AgentTool, DiffMode, JobRequest, JobSnapshot, Registration, StatusOutput,
+    Usage,
+};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -141,6 +144,18 @@ impl Client {
             }),
         )?;
         Ok(payload.names)
+    }
+
+    pub fn agent_tools(&self) -> Result<Vec<AgentTool>> {
+        let payload: AgentToolsPayload = self.get_json(grazing_protocol::AGENT_TOOLS, &[])?;
+        Ok(payload.tools)
+    }
+
+    pub fn agent_attach(&self, tool: &str, path: &str, name: &str) -> Result<AgentAttachment> {
+        self.post_json(
+            grazing_protocol::AGENT_ATTACH,
+            &serde_json::json!({ "tool": tool, "path": path, "name": name }),
+        )
     }
 
     pub fn start_job(&self, request: JobRequest) -> Result<JobSnapshot> {

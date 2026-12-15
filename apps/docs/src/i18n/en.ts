@@ -76,6 +76,7 @@ export const en = {
     tryLabel: 'Try it',
     try: {
       newWorkspace: 'new workspace',
+      agentTools: 'agent tools',
       sync: 'sync',
       run: 'run command',
       help: 'keys',
@@ -104,6 +105,11 @@ export const en = {
         tag: '04 · safety',
         title: 'The sharp edges are guarded.',
         body: 'Dirty worktrees, branch deletion, autostash, and quitting with a running job all ask first. f / b / a toggle the options before you confirm.'
+      },
+      {
+        tag: '05 · agent tools',
+        title: 'Create the workspace, then hand it off.',
+        body: 'A new workspace ends with one more question: where else should it live. Nothing is the default. Pick Orca and the core runs orca repo add on the workspace path as a folder project, named with what you confirm, prefilled from the intent you wrote. Right-click any workspace to open the same handoff later.'
       }
     ],
     noteBefore: 'Everything runs in memory. ',
@@ -363,6 +369,10 @@ export const en = {
       {
         title: 'Local by default.',
         body: 'The core binds 127.0.0.1, uses a private token from ~/.grazing/service.json, and rejects cross-site requests.'
+      },
+      {
+        title: 'Integrations belong to the core.',
+        body: 'Agent tool handoff is a core capability, not a client script: GET /api/agent-tools lists the platforms and POST /api/agent-tools/attach runs the handoff. Orca is the first; every client only draws the dialog.'
       }
     ],
     commands: [

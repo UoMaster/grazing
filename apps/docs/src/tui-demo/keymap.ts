@@ -176,6 +176,22 @@ export function handleTuiKey(
       event.preventDefault();
       return;
     }
+    if (top.kind === 'agents') {
+      if (top.step === 'tools') {
+        if (key === 'Enter') dispatch({ type: 'agentChoose' });
+        else if (key === 'Escape') dispatch({ type: 'closeOverlay' });
+        else if (key === 'ArrowDown' || key === 'j') dispatch({ type: 'agentMove', delta: 1 });
+        else if (key === 'ArrowUp' || key === 'k') dispatch({ type: 'agentMove', delta: -1 });
+        else return;
+        event.preventDefault();
+        return;
+      }
+      if (key === 'Escape') {
+        event.preventDefault();
+        dispatch({ type: 'agentBack' });
+      }
+      return;
+    }
     return;
   }
 

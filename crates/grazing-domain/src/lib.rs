@@ -1,3 +1,4 @@
+pub mod agents;
 pub mod core_data;
 pub mod details;
 pub mod diff;

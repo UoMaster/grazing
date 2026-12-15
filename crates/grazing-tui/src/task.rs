@@ -124,6 +124,18 @@ pub enum Msg {
         id: u64,
         error: String,
     },
+    AgentToolsLoaded {
+        tools: Vec<grazing_schema::AgentTool>,
+    },
+    AgentToolsFailed {
+        error: String,
+    },
+    AgentAttached {
+        attachment: grazing_schema::AgentAttachment,
+    },
+    AgentAttachFailed {
+        error: String,
+    },
     CoreConnected,
     CoreDisconnected(String),
     WorkspaceUpdated {
@@ -308,6 +320,30 @@ pub fn suggest_names(
             Ok(names) => Msg::SuggestLoaded { token, names },
             Err(error) => Msg::SuggestFailed {
                 token,
+                error: format!("{error:#}"),
+            },
+        };
+        let _ = tx.send(message);
+    });
+}
+
+pub fn load_agent_tools(tx: Sender<Msg>, client: Client) {
+    std::thread::spawn(move || {
+        let message = match client.agent_tools() {
+            Ok(tools) => Msg::AgentToolsLoaded { tools },
+            Err(error) => Msg::AgentToolsFailed {
+                error: format!("{error:#}"),
+            },
+        };
+        let _ = tx.send(message);
+    });
+}
+
+pub fn attach_agent(tx: Sender<Msg>, client: Client, tool: String, path: String, name: String) {
+    std::thread::spawn(move || {
+        let message = match client.agent_attach(&tool, &path, &name) {
+            Ok(attachment) => Msg::AgentAttached { attachment },
+            Err(error) => Msg::AgentAttachFailed {
                 error: format!("{error:#}"),
             },
         };

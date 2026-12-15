@@ -1,10 +1,23 @@
 import { applyCommand, contextItems, paletteItems, visiblePalette } from './commands';
 import { cancelJobConfirm } from './confirms';
+import { agentTools } from './data';
 import { landJob, removeProjectJob, removeWorkspaceJob, runJob, shipJob, syncJob } from './jobs';
 import { choosePicker, pickerBranches, reduceBuild } from './reduceBuild';
 import { selectedWorkspace, startJob, toastState, topOverlay } from './state';
 import { TUI_THEMES, themeAt, themeIndex } from './themes';
-import type { Action, DemoCommand, TuiState } from './types';
+import type { Action, DemoCommand, Overlay, TuiState } from './types';
+
+function updateAgents(
+  state: TuiState,
+  update: (overlay: Extract<Overlay, { kind: 'agents' }>) => Extract<Overlay, { kind: 'agents' }>
+): TuiState {
+  return {
+    ...state,
+    overlays: state.overlays.map((overlay, index) =>
+      index === state.overlays.length - 1 && overlay.kind === 'agents' ? update(overlay) : overlay
+    )
+  };
+}
 
 function runCommand(state: TuiState, command: DemoCommand): TuiState {
   return applyCommand({ ...state, overlays: [], filterActive: false }, command);
@@ -301,6 +314,45 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
             ? { ...overlay, value: next, error: undefined }
             : overlay
         )
+      };
+    }
+    case 'agentTools': {
+      if (!top || top.kind !== 'agents') return null;
+      return updateAgents(state, (overlay) => ({ ...overlay, loading: false, tools: agentTools() }));
+    }
+    case 'agentMove': {
+      if (!top || top.kind !== 'agents' || top.step !== 'tools') return null;
+      const rows = top.tools.length + 1;
+      const selected = Math.min(Math.max(top.selected + action.delta, 0), rows - 1);
+      return updateAgents(state, (overlay) => ({ ...overlay, selected }));
+    }
+    case 'agentChoose': {
+      if (!top || top.kind !== 'agents' || top.step !== 'tools') return null;
+      if (top.selected === 0) return { ...state, overlays: state.overlays.slice(0, -1) };
+      const tool = top.tools[top.selected - 1];
+      if (!tool) return null;
+      if (!tool.available) {
+        return updateAgents(state, (overlay) => ({ ...overlay, error: tool.reason ?? 'not available' }));
+      }
+      return updateAgents(state, (overlay) => ({ ...overlay, step: 'name', error: undefined }));
+    }
+    case 'agentBack':
+      if (!top || top.kind !== 'agents') return null;
+      return updateAgents(state, (overlay) => ({ ...overlay, step: 'tools', error: undefined }));
+    case 'agentValue':
+      if (!top || top.kind !== 'agents') return null;
+      return updateAgents(state, (overlay) => ({ ...overlay, value: action.value, error: undefined }));
+    case 'agentSubmit': {
+      if (!top || top.kind !== 'agents' || top.step !== 'name' || top.attaching) return null;
+      const tool = top.tools[top.selected - 1];
+      if (!tool) return null;
+      const name = top.value.trim();
+      if (!name) return updateAgents(state, (overlay) => ({ ...overlay, error: 'type a project name' }));
+      return {
+        ...state,
+        overlays: state.overlays.slice(0, -1),
+        toast: { id: state.seq + 1, text: `${tool.name} · ${name}`, kind: 'success' },
+        seq: state.seq + 1
       };
     }
     case 'closeOverlay':

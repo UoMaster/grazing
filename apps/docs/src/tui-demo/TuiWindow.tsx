@@ -7,6 +7,7 @@ import { Ship } from './Ship';
 import { Sidebar } from './Sidebar';
 import { TuiTabs } from './TuiTabs';
 import { BuildOverlay } from './overlays/Build';
+import { AgentsOverlay } from './overlays/Agents';
 import { ConfirmOverlay } from './overlays/Confirm';
 import { ContextOverlay } from './overlays/Context';
 import { HelpOverlay } from './overlays/Help';
@@ -161,6 +162,7 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
         {overlay.kind === 'picker' ? <PickerOverlay state={state} picker={overlay} dispatch={dispatch} /> : null}
         {overlay.kind === 'theme' ? <ThemeOverlay overlay={overlay} dispatch={dispatch} /> : null}
         {overlay.kind === 'build' ? <BuildOverlay state={state} build={overlay.build} dispatch={dispatch} /> : null}
+        {overlay.kind === 'agents' ? <AgentsOverlay agents={overlay} dispatch={dispatch} /> : null}
       </div>
     );
   };

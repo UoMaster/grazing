@@ -7,6 +7,7 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
+mod agents;
 mod dialog;
 mod theme;
 
@@ -20,6 +21,7 @@ pub fn render(app: &App, overlay: &Overlay, buf: &mut Buffer, hits: &mut Vec<Hit
         Overlay::Input(input) => dialog::render_input(input, buf, hits, &theme),
         Overlay::Picker(picker) => dialog::render_picker(picker, buf, hits, &theme),
         Overlay::Build(state) => build::render(app, state, buf, hits),
+        Overlay::AgentTools(state) => agents::render(app, state, buf, hits),
         Overlay::Theme(overlay) => theme::render(app, overlay, buf, hits),
     }
 }

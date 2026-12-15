@@ -2,6 +2,7 @@ use crate::app::Command;
 use crate::build::BuildState;
 use crate::input::TextInput;
 use crate::theme::Theme;
+use grazing_schema::AgentTool;
 
 #[allow(clippy::large_enum_variant)]
 pub enum Overlay {
@@ -11,6 +12,7 @@ pub enum Overlay {
     Input(InputOverlay),
     Picker(PickerOverlay),
     Build(BuildState),
+    AgentTools(AgentToolsOverlay),
     Context(ContextOverlay),
     Theme(ThemeOverlay),
 }
@@ -189,6 +191,76 @@ impl PickerOverlay {
         }
         let current = self.selected.min(len - 1) as isize;
         self.selected = (current + delta).clamp(0, len as isize - 1) as usize;
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AgentStep {
+    Tools,
+    Name,
+}
+
+pub struct AgentToolsOverlay {
+    pub workspace: String,
+    pub path: String,
+    pub tools: Vec<AgentTool>,
+    pub selected: usize,
+    pub step: AgentStep,
+    pub input: TextInput,
+    pub loading: bool,
+    pub attaching: bool,
+    pub error: Option<String>,
+}
+
+impl AgentToolsOverlay {
+    pub fn new(workspace: String, path: String, intent: Option<String>, branch: String) -> Self {
+        let name = intent
+            .map(|text| text.trim().to_string())
+            .filter(|text| !text.is_empty())
+            .unwrap_or(branch);
+        AgentToolsOverlay {
+            workspace,
+            path,
+            tools: Vec::new(),
+            selected: 0,
+            step: AgentStep::Tools,
+            input: TextInput::new(name),
+            loading: true,
+            attaching: false,
+            error: None,
+        }
+    }
+
+    pub fn rows(&self) -> usize {
+        self.tools.len() + 1
+    }
+
+    pub fn move_selection(&mut self, delta: isize) {
+        let len = self.rows();
+        if len == 0 {
+            return;
+        }
+        let current = self.selected.min(len - 1) as isize;
+        self.selected = (current + delta).clamp(0, len as isize - 1) as usize;
+    }
+
+    pub fn current_tool(&self) -> Option<&AgentTool> {
+        self.selected
+            .checked_sub(1)
+            .and_then(|index| self.tools.get(index))
+    }
+
+    pub fn apply_tools(&mut self, tools: Vec<AgentTool>) {
+        self.loading = false;
+        self.tools = tools;
+        if self.selected >= self.rows() {
+            self.selected = 0;
+        }
+    }
+
+    pub fn fail_tools(&mut self, error: String) {
+        self.loading = false;
+        self.error = Some(error);
     }
 }
 
