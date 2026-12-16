@@ -29,59 +29,72 @@ pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
         return Vec::new();
     }
     let mut hits = Vec::new();
-    logo::render(buf, Rect::new(area.x, area.y, area.width, 1), theme);
-    update::render_notice(
-        app,
-        Rect::new(area.x, area.y, area.width, 1),
-        buf,
-        &mut hits,
-    );
-    let body = Rect::new(
-        area.x,
-        area.y + 1,
-        area.width,
-        area.height.saturating_sub(1),
-    );
-    let sidebar_width = app.sidebar_width(area.width);
-    app.sidebar_visible = sidebar_width > 0;
-    if !app.sidebar_visible {
+    let fullscreen = app.view == View::Changes && app.changes.fullscreen;
+    let main;
+    if fullscreen {
+        app.sidebar_visible = false;
         app.focus = crate::app::Focus::Main;
-    }
-    let main = Rect::new(
-        sidebar_width,
-        body.y,
-        area.width.saturating_sub(sidebar_width),
-        body.height,
-    );
-    if sidebar_width > 0 {
-        sidebar::render(
+        let content = Rect::new(area.x, area.y, area.width, area.height.saturating_sub(1));
+        changes::render(app, content, buf, &mut hits);
+        let footer = Rect::new(area.x, area.height - 1, area.width, 1);
+        let hints = footer::hints(app);
+        footer::render(buf, footer, &hints, &mut hits, theme);
+        main = content;
+    } else {
+        logo::render(buf, Rect::new(area.x, area.y, area.width, 1), theme);
+        update::render_notice(
             app,
-            Rect::new(body.x, body.y, sidebar_width, body.height),
+            Rect::new(area.x, area.y, area.width, 1),
             buf,
             &mut hits,
         );
+        let body = Rect::new(
+            area.x,
+            area.y + 1,
+            area.width,
+            area.height.saturating_sub(1),
+        );
+        let sidebar_width = app.sidebar_width(area.width);
+        app.sidebar_visible = sidebar_width > 0;
+        if !app.sidebar_visible {
+            app.focus = crate::app::Focus::Main;
+        }
+        main = Rect::new(
+            sidebar_width,
+            body.y,
+            area.width.saturating_sub(sidebar_width),
+            body.height,
+        );
+        if sidebar_width > 0 {
+            sidebar::render(
+                app,
+                Rect::new(body.x, body.y, sidebar_width, body.height),
+                buf,
+                &mut hits,
+            );
+        }
+        render_tabs(
+            app,
+            Rect::new(main.x, main.y, main.width, 1),
+            buf,
+            &mut hits,
+        );
+        let content = Rect::new(
+            main.x,
+            main.y + 1,
+            main.width,
+            main.height.saturating_sub(2),
+        );
+        match app.view {
+            View::Overview => overview::render(app, content, buf, &mut hits),
+            View::Changes => changes::render(app, content, buf, &mut hits),
+            View::Activity => activity::render(app, content, buf, &mut hits),
+            View::Ship => ship::render(app, content, buf, &mut hits),
+        }
+        let footer = Rect::new(main.x, area.height - 1, main.width, 1);
+        let hints = footer::hints(app);
+        footer::render(buf, footer, &hints, &mut hits, theme);
     }
-    render_tabs(
-        app,
-        Rect::new(main.x, main.y, main.width, 1),
-        buf,
-        &mut hits,
-    );
-    let content = Rect::new(
-        main.x,
-        main.y + 1,
-        main.width,
-        main.height.saturating_sub(2),
-    );
-    match app.view {
-        View::Overview => overview::render(app, content, buf, &mut hits),
-        View::Changes => changes::render(app, content, buf, &mut hits),
-        View::Activity => activity::render(app, content, buf, &mut hits),
-        View::Ship => ship::render(app, content, buf, &mut hits),
-    }
-    let footer = Rect::new(main.x, area.height - 1, main.width, 1);
-    let hints = footer::hints(app);
-    footer::render(buf, footer, &hints, &mut hits, theme);
     if app.overlays.iter().any(|overlay| overlay.dims_background()) {
         widgets::dim(buf, area);
     }

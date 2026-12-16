@@ -95,7 +95,7 @@ export const en = {
       {
         tag: '02 · review',
         title: 'See the change, not a list.',
-        body: 'Working tree, staged, or everything since the recorded base. Files group by project, Enter expands the patch to the full width, h/l pans long lines, and w / S / b switches modes.'
+        body: 'Working tree, staged, or everything since the recorded base. Changes form a collapsible file tree per project with single-child folders compacted into one path, drag the divider to resize it, h/l or space folds directories, Enter focuses the patch while the tree stays visible. The patch shows old and new line numbers, wraps long lines by default like an editor with W to toggle, h/l pans when unwrapped, f goes fullscreen, and w / S / b switches modes.'
       },
       {
         tag: '03 · jobs',

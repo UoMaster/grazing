@@ -46,8 +46,7 @@ impl App {
         let project = details.projects.first().map(|project| project.name.clone());
         self.selected = Some(id.to_string());
         self.project = project;
-        self.changes.reset();
-        self.changes.project = None;
+        self.changes.reset_workspace();
         self.overview_scroll = 0;
         self.ship_scroll = 0;
         self.dirty = true;
@@ -233,7 +232,7 @@ impl App {
                 if self.changes.patch_focus {
                     self.scroll_patch(delta);
                 } else {
-                    self.changes.move_selection(delta);
+                    self.changes.move_cursor(delta);
                 }
             }
             View::Activity => self.activity.scroll(delta),
@@ -258,9 +257,7 @@ impl App {
             }
             View::Changes => {
                 if !self.changes.patch_focus {
-                    self.changes.selected = 0;
-                    self.changes.scroll = 0;
-                    self.changes.prepare_patch();
+                    self.changes.jump_cursor(false);
                 } else {
                     self.changes.patch_scroll = 0;
                 }
@@ -291,12 +288,7 @@ impl App {
             }
             View::Changes => {
                 if !self.changes.patch_focus {
-                    let len = self.changes.files().len();
-                    if len > 0 {
-                        self.changes.selected = len - 1;
-                        self.changes.scroll = 0;
-                        self.changes.prepare_patch();
-                    }
+                    self.changes.jump_cursor(true);
                 } else {
                     self.changes.patch_scroll = usize::MAX / 2;
                 }
@@ -333,6 +325,7 @@ impl App {
         self.view = view;
         self.focus = Focus::Main;
         self.changes.patch_focus = false;
+        self.changes.fullscreen = false;
         if view == View::Changes {
             self.load_changes_scope();
         }
@@ -346,9 +339,35 @@ impl App {
         if self.changes.snapshot.is_none() {
             self.request_diff(false);
         } else {
-            self.changes.clamp();
+            self.changes.rebuild();
             self.changes.prepare_patch();
         }
+    }
+
+    pub fn toggle_fullscreen(&mut self) {
+        if self.view != View::Changes {
+            return;
+        }
+        self.changes.fullscreen = !self.changes.fullscreen;
+        if self.changes.fullscreen {
+            self.focus = Focus::Main;
+        }
+        self.dirty = true;
+    }
+
+    pub fn toggle_wrap(&mut self) {
+        if self.view != View::Changes {
+            return;
+        }
+        self.changes.patch_x = 0;
+        self.changes.patch_anchor = self
+            .changes
+            .patch_rows
+            .get(self.changes.patch_scroll)
+            .map(|row| row.line);
+        self.changes.wrap = !self.changes.wrap;
+        self.changes.invalidate_patch_rows();
+        self.dirty = true;
     }
 }
 

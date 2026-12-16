@@ -174,7 +174,7 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
         view: 'overview',
         focus: 'main',
         overlays: [],
-        changes: { ...state.changes, project: undefined, selected: 0, patchFocus: false }
+        changes: { ...state.changes, project: undefined, selected: 0, collapsed: [], patchFocus: false, fullscreen: false }
       };
     }
     case 'selectProject': {

@@ -1,8 +1,37 @@
 import { applyCommand, quitRequest } from './commands';
+import { buildChangeTree, type ChangeTreeRow } from './changesTree';
 import { diffFiles } from './data';
 import { finishJob, initialState, selectedWorkspace, toastState, visibleWorkspaces } from './state';
 import { reduceOverlay } from './reduceOverlays';
 import type { Action, TuiState } from './types';
+
+function changeRows(state: TuiState): ChangeTreeRow[] {
+  const workspace = selectedWorkspace(state);
+  if (!workspace) return [];
+  return buildChangeTree(diffFiles(workspace, state.changes.mode, state.changes.project), state.changes.collapsed);
+}
+
+function toggleDirAt(state: TuiState, index: number): TuiState {
+  const workspace = selectedWorkspace(state);
+  if (!workspace) return state;
+  const files = diffFiles(workspace, state.changes.mode, state.changes.project);
+  const rows = buildChangeTree(files, state.changes.collapsed);
+  const row = rows[index];
+  if (!row || row.kind !== 'dir') return state;
+  const collapsed = state.changes.collapsed.includes(row.key)
+    ? state.changes.collapsed.filter((key) => key !== row.key)
+    : [...state.changes.collapsed, row.key];
+  const next = buildChangeTree(files, collapsed);
+  const cursor = next.findIndex((entry) => entry.kind === 'dir' && entry.key === row.key);
+  return {
+    ...state,
+    changes: {
+      ...state.changes,
+      collapsed,
+      selected: cursor < 0 ? Math.min(index, Math.max(0, next.length - 1)) : cursor
+    }
+  };
+}
 
 function selectFirstVisible(next: TuiState): TuiState {
   const visible = visibleWorkspaces(next);
@@ -23,7 +52,7 @@ function moveSidebar(state: TuiState, delta: number): TuiState {
     selected: workspace.id,
     project: workspace.projects[0]?.name ?? null,
     focus: 'sidebar',
-    changes: { ...state.changes, project: undefined, selected: 0, patchFocus: false }
+    changes: { ...state.changes, project: undefined, selected: 0, collapsed: [], patchFocus: false, fullscreen: false }
   };
 }
 
@@ -38,9 +67,9 @@ function moveMain(state: TuiState, delta: number): TuiState {
   }
   if (state.view === 'changes') {
     if (state.changes.patchFocus) return state;
-    const files = diffFiles(workspace, state.changes.mode, state.changes.project);
-    if (files.length === 0) return state;
-    const selected = Math.min(Math.max(state.changes.selected + delta, 0), files.length - 1);
+    const rows = changeRows(state);
+    if (rows.length === 0) return state;
+    const selected = Math.min(Math.max(state.changes.selected + delta, 0), rows.length - 1);
     return { ...state, focus: 'main', changes: { ...state.changes, selected } };
   }
   return state;
@@ -60,7 +89,7 @@ export function reducer(state: TuiState, action: Action): TuiState {
         ...state,
         selected: workspace.id,
         project: workspace.projects[0]?.name ?? null,
-        changes: { ...state.changes, project: undefined, selected: 0, patchFocus: false }
+        changes: { ...state.changes, project: undefined, selected: 0, collapsed: [], patchFocus: false, fullscreen: false }
       };
     }
     case 'toggleSidebar':
@@ -74,7 +103,7 @@ export function reducer(state: TuiState, action: Action): TuiState {
         project: workspace.projects[0]?.name ?? null,
         focus: 'main',
         overlays: [],
-        changes: { ...state.changes, project: undefined, selected: 0, patchFocus: false }
+        changes: { ...state.changes, project: undefined, selected: 0, collapsed: [], patchFocus: false, fullscreen: false }
       };
     }
     case 'selectProject': {
@@ -84,14 +113,16 @@ export function reducer(state: TuiState, action: Action): TuiState {
     }
     case 'setFocus':
       return { ...state, focus: action.focus };
-    case 'setView':
+    case 'setView': {
+      if (state.view === action.view) return state;
       return {
         ...state,
         view: action.view,
         focus: 'main',
         overlays: [],
-        changes: { ...state.changes, patchFocus: false }
+        changes: { ...state.changes, patchFocus: false, fullscreen: false }
       };
+    }
     case 'move': {
       const scope = action.scope === 'auto' || !action.scope ? state.focus : action.scope;
       return scope === 'sidebar' ? moveSidebar(state, action.delta) : moveMain(state, action.delta);
@@ -108,7 +139,7 @@ export function reducer(state: TuiState, action: Action): TuiState {
           selected: target.id,
           project: target.projects[0]?.name ?? null,
           focus: 'sidebar',
-          changes: { ...state.changes, project: undefined, selected: 0, patchFocus: false }
+          changes: { ...state.changes, project: undefined, selected: 0, collapsed: [], patchFocus: false, fullscreen: false }
         };
       }
       if (!workspace) return state;
@@ -117,12 +148,12 @@ export function reducer(state: TuiState, action: Action): TuiState {
         return { ...state, project: project.name, focus: 'main' };
       }
       if (state.view === 'changes' && !state.changes.patchFocus) {
-        const files = diffFiles(workspace, state.changes.mode, state.changes.project);
-        if (files.length === 0) return state;
+        const rows = changeRows(state);
+        if (rows.length === 0) return state;
         return {
           ...state,
           focus: 'main',
-          changes: { ...state.changes, selected: action.last ? files.length - 1 : 0 }
+          changes: { ...state.changes, selected: action.last ? rows.length - 1 : 0 }
         };
       }
       return state;
@@ -146,6 +177,9 @@ export function reducer(state: TuiState, action: Action): TuiState {
       });
     }
     case 'back': {
+      if (state.view === 'changes' && state.changes.fullscreen) {
+        return { ...state, changes: { ...state.changes, fullscreen: false } };
+      }
       if (state.view === 'changes' && state.changes.patchFocus) {
         return { ...state, changes: { ...state.changes, patchFocus: false } };
       }
@@ -156,10 +190,12 @@ export function reducer(state: TuiState, action: Action): TuiState {
       if (state.focus === 'sidebar') return { ...state, focus: 'main' };
       if (state.view === 'overview' || state.view === 'ship') return reduceOverlay(state, { type: 'openContext' }) ?? state;
       if (state.view === 'changes') {
-        const workspace = selectedWorkspace(state);
-        if (!workspace) return state;
-        const files = diffFiles(workspace, state.changes.mode, state.changes.project);
-        if (files.length === 0) return state;
+        if (state.changes.patchFocus) return state;
+        const rows = changeRows(state);
+        if (rows.length === 0) return state;
+        const index = Math.min(state.changes.selected, rows.length - 1);
+        const row = rows[index];
+        if (row.kind === 'dir') return toggleDirAt(state, index);
         return { ...state, changes: { ...state.changes, patchFocus: true } };
       }
       return state;
@@ -193,8 +229,55 @@ export function reducer(state: TuiState, action: Action): TuiState {
       const project = state.changes.project ? undefined : state.project ?? undefined;
       return { ...state, changes: { ...state.changes, project, selected: 0, patchFocus: false } };
     }
-    case 'selectFile':
-      return { ...state, changes: { ...state.changes, selected: action.index, patchFocus: false } };
+    case 'selectRow': {
+      const rows = changeRows(state);
+      const row = rows[action.index];
+      if (!row) return state;
+      if (row.kind === 'dir') {
+        const next = toggleDirAt(state, action.index);
+        return { ...next, focus: 'main', changes: { ...next.changes, patchFocus: false } };
+      }
+      return { ...state, focus: 'main', changes: { ...state.changes, selected: action.index, patchFocus: false } };
+    }
+    case 'toggleDir': {
+      const rows = changeRows(state);
+      if (rows.length === 0) return state;
+      return toggleDirAt(state, Math.min(state.changes.selected, rows.length - 1));
+    }
+    case 'foldLeft': {
+      const rows = changeRows(state);
+      const index = Math.min(state.changes.selected, Math.max(0, rows.length - 1));
+      const row = rows[index];
+      if (!row) return state;
+      if (row.kind === 'dir' && !row.collapsed) return toggleDirAt(state, index);
+      if (row.depth === 0) return state;
+      let parent = -1;
+      for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
+        const candidate = rows[cursor];
+        if (candidate.kind === 'dir' && candidate.depth + 1 === row.depth) {
+          parent = cursor;
+          break;
+        }
+      }
+      if (parent < 0) return state;
+      return { ...state, changes: { ...state.changes, selected: parent } };
+    }
+    case 'foldRight': {
+      const rows = changeRows(state);
+      const index = Math.min(state.changes.selected, Math.max(0, rows.length - 1));
+      const row = rows[index];
+      if (!row || row.kind !== 'dir') return state;
+      if (row.collapsed) return toggleDirAt(state, index);
+      const next = rows[index + 1];
+      if (!next || next.depth <= row.depth) return state;
+      return { ...state, changes: { ...state.changes, selected: index + 1 } };
+    }
+    case 'toggleFullscreen':
+      if (state.view !== 'changes') return state;
+      return { ...state, focus: 'main', changes: { ...state.changes, fullscreen: !state.changes.fullscreen } };
+    case 'toggleWrap':
+      if (state.view !== 'changes') return state;
+      return { ...state, changes: { ...state.changes, wrap: !state.changes.wrap } };
     case 'patchFocus':
       return { ...state, changes: { ...state.changes, patchFocus: action.value } };
     case 'jobLine': {

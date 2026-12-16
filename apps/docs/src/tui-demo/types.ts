@@ -226,7 +226,10 @@ export type ChangesState = {
   mode: DiffMode;
   project?: string;
   selected: number;
+  collapsed: string[];
   patchFocus: boolean;
+  fullscreen: boolean;
+  wrap: boolean;
 };
 
 export type UpdateState = {
@@ -338,6 +341,11 @@ export type Action =
   | { type: 'restart' }
   | { type: 'setDiffMode'; mode: DiffMode }
   | { type: 'changesScope' }
-  | { type: 'selectFile'; index: number }
+  | { type: 'selectRow'; index: number }
+  | { type: 'toggleDir' }
+  | { type: 'foldLeft' }
+  | { type: 'foldRight' }
+  | { type: 'toggleFullscreen' }
+  | { type: 'toggleWrap' }
   | { type: 'patchFocus'; value: boolean }
   | { type: 'runSubmit'; value: string };

@@ -3,7 +3,6 @@ use crate::build::BuildState;
 use crate::overlay::Overlay;
 use crate::task::{self, LineLevel, Msg};
 use std::time::{Duration, Instant};
-
 impl App {
     pub fn handle(&mut self, message: Msg) {
         self.dirty = true;
@@ -52,8 +51,7 @@ impl App {
                             .workspace_by_id(&found)
                             .and_then(|workspace| workspace.projects.first())
                             .map(|project| project.name.clone());
-                        self.changes.reset();
-                        self.changes.project = None;
+                        self.changes.reset_workspace();
                         self.view = View::Overview;
                         self.focus = Focus::Main;
                     } else if !self.workspaces.is_empty() {
@@ -126,7 +124,7 @@ impl App {
                     if self.changes.snapshot.is_none() {
                         self.request_diff(false);
                     } else {
-                        self.changes.clamp();
+                        self.changes.rebuild();
                         self.changes.prepare_patch();
                     }
                 }
@@ -220,7 +218,7 @@ impl App {
                 self.changes.loading = false;
                 self.changes.error = None;
                 self.changes.snapshot = Some(snapshot);
-                self.changes.clamp();
+                self.changes.rebuild();
                 self.changes.prepare_patch();
             }
             Msg::DiffFailed {
@@ -236,6 +234,7 @@ impl App {
                 self.changes.loading = false;
                 self.changes.snapshot = None;
                 self.changes.error = Some(error);
+                self.changes.rebuild();
             }
             Msg::PatchLoaded { request, key, text } => {
                 if request != self.changes.patch_request
@@ -251,6 +250,7 @@ impl App {
                 self.changes.patch_text = Some(text);
                 self.changes.patch_error = None;
                 self.changes.patch_loading = false;
+                self.changes.invalidate_patch_rows();
             }
             Msg::PatchFailed {
                 request,
@@ -266,6 +266,7 @@ impl App {
                 self.changes.patch_text = None;
                 self.changes.patch_width = 0;
                 self.changes.patch_error = Some(error);
+                self.changes.invalidate_patch_rows();
             }
             Msg::ScanLoaded {
                 token,

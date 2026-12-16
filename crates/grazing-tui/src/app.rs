@@ -1,4 +1,5 @@
-pub use crate::app::state::{Activity, Changes, LogKind, Toast, ToastKind};
+pub use crate::app::changes::Changes;
+pub use crate::app::state::{Activity, LogKind, Toast, ToastKind};
 use crate::data::{ShipSnapshot, Snapshot};
 use crate::input::TextInput;
 use crate::overlay::Overlay;
@@ -11,6 +12,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
+mod changes;
 mod command;
 mod display;
 mod nav;

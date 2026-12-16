@@ -15,6 +15,7 @@ pub(crate) mod task;
 mod text;
 mod theme;
 mod time;
+mod tree;
 mod ui;
 mod update;
 mod util;

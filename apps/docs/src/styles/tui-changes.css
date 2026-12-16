@@ -61,23 +61,61 @@
   color: var(--tui-accent);
 }
 
+.tui-full {
+  padding: 2px 6px;
+  border: 1px solid var(--tui-line);
+  background: var(--tui-surface);
+  color: var(--tui-dim);
+  cursor: pointer;
+  font: inherit;
+  font-size: 8px;
+}
+
+.tui-full:hover {
+  border-color: var(--tui-accent);
+  color: var(--tui-accent);
+}
+
 .tui-ch-body {
   display: flex;
   flex: 1;
   min-height: 0;
-  gap: 1px;
   padding-top: 4px;
 }
 
 .tui-files {
   display: flex;
-  width: 36%;
-  min-width: 200px;
+  flex: 0 0 auto;
+  width: var(--tui-files-width, 36%);
+  min-width: 140px;
+  max-width: calc(100% - 220px);
   flex-direction: column;
   padding-right: 6px;
-  border-right: 1px solid var(--tui-line);
   overflow-y: auto;
   scrollbar-width: thin;
+}
+
+.tui-splitter {
+  position: relative;
+  flex: 0 0 9px;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.tui-splitter::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 1px;
+  background: var(--tui-line);
+}
+
+.tui-splitter:hover::before,
+.tui-splitter.is-dragging::before {
+  background: var(--tui-accent);
 }
 
 .tui-files-head {
@@ -119,6 +157,19 @@
   text-align: left;
 }
 
+.tui-dir {
+  color: var(--tui-muted);
+  font-weight: 600;
+}
+
+.tui-tree-arrow {
+  flex: 0 0 10px;
+  width: 10px;
+  color: var(--tui-dim);
+  font-size: 8px;
+  overflow: visible;
+}
+
 .tui-file span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -157,10 +208,6 @@
   padding-left: 0;
 }
 
-.tui-ch-body:has(> .tui-patch.is-focused) .tui-files {
-  display: none;
-}
-
 .tui-patch-head {
   display: flex;
   align-items: center;
@@ -189,10 +236,9 @@
   white-space: nowrap;
 }
 
-.tui-patch pre {
+.tui-patch-code {
   flex: 1;
   min-height: 0;
-  margin: 0;
   padding: 3px 0;
   overflow: auto;
   color: var(--tui-muted);
@@ -200,7 +246,45 @@
   font-size: 9px;
   line-height: 1.5;
   scrollbar-width: thin;
+}
+
+.tui-patch-line {
+  display: flex;
+  align-items: flex-start;
+  width: max-content;
+  min-width: 100%;
+}
+
+.tui-patch-code.is-wrap .tui-patch-line {
+  width: auto;
+}
+
+.tui-patch-gutter {
+  display: inline-grid;
+  flex: 0 0 auto;
+  grid-template-columns: 2.5ch 2.5ch 1ch;
+  column-gap: 0.6ch;
+  padding-right: 0.8ch;
+  color: var(--tui-dim);
+  text-align: right;
+  user-select: none;
   white-space: pre;
+}
+
+.tui-patch-gutter span {
+  text-align: right;
+}
+
+.tui-patch-text {
+  flex: 0 0 auto;
+  white-space: pre;
+}
+
+.tui-patch-code.is-wrap .tui-patch-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .tui-patch-empty {
@@ -210,12 +294,5 @@
   justify-content: center;
   color: var(--tui-faint);
   font-size: 9px;
-}
-
-.tui-patch-hint {
-  padding: 2px 0;
-  color: var(--tui-accent);
-  font-size: 8px;
-  text-align: right;
 }
 

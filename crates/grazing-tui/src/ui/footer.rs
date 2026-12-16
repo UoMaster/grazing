@@ -48,17 +48,37 @@ pub fn hints(app: &App) -> Vec<Hint> {
                 hint("S", "ship", Some(Command::ShipWorkspace)),
                 hint("x", "run", Some(Command::Run)),
             ],
-            View::Changes if app.changes.patch_focus => vec![
-                hint("j/k", "scroll", None),
-                hint("h/l", "pan", None),
-                hint("esc", "files", None),
-            ],
-            View::Changes => vec![
-                hint("j/k", "file", None),
-                hint("↵", "patch", None),
-                hint("w/S/b", "mode", None),
-                hint("A", "scope", None),
-            ],
+            View::Changes if app.changes.patch_focus => {
+                let mut hints = vec![hint("j/k", "scroll", None)];
+                if app.changes.wrap {
+                    hints.push(hint("W", "nowrap", None));
+                } else {
+                    hints.push(hint("h/l", "pan", None));
+                    hints.push(hint("W", "wrap", None));
+                }
+                if app.changes.fullscreen {
+                    hints.push(hint("esc", "exit full", None));
+                } else {
+                    hints.push(hint("esc", "files", None));
+                    hints.push(hint("f", "full", None));
+                }
+                hints
+            }
+            View::Changes => {
+                let mut hints = vec![
+                    hint("j/k", "row", None),
+                    hint("h/l", "fold", None),
+                    hint("↵", "open", None),
+                    hint("w/S/b", "mode", None),
+                ];
+                hints.push(if app.changes.fullscreen {
+                    hint("f", "exit full", None)
+                } else {
+                    hint("f", "full", None)
+                });
+                hints.push(hint("A", "scope", None));
+                hints
+            }
             View::Activity => {
                 let mut hints = vec![hint("j/k", "scroll", None), hint("g/G", "ends", None)];
                 if app.activity.running() {

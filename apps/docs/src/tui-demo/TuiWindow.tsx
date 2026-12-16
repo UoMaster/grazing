@@ -170,7 +170,7 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
   return (
     <div
       data-tui-theme={state.theme === 'grazing' ? undefined : state.theme}
-      className={`tui-window ${full ? 'is-full' : ''} ${focused ? 'is-focused' : ''} ${state.sidebar ? '' : 'is-sidebar-hidden'}`}
+      className={`tui-window ${full ? 'is-full' : ''} ${focused ? 'is-focused' : ''} ${state.sidebar ? '' : 'is-sidebar-hidden'} ${state.view === 'changes' && state.changes.fullscreen ? 'is-changes-full' : ''}`}
       ref={rootRef}
       tabIndex={0}
       role="application"

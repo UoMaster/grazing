@@ -56,16 +56,34 @@ export function Footer({ state, dispatch, activityRef, patchRef }: Props) {
       { keys: 'r', label: 'refresh', run: () => command('refresh') }
     );
   } else if (state.view === 'changes') {
+    const pan = (delta: number) => patchRef.current?.scrollBy({ left: delta });
     if (state.changes.patchFocus) {
-      entries.push(
-        { keys: 'j/k', label: 'scroll', run: () => patchRef.current?.scrollBy({ top: 48 }) },
-        { keys: 'esc', label: 'files', run: () => dispatch({ type: 'patchFocus', value: false }) }
-      );
+      entries.push({ keys: 'j/k', label: 'scroll', run: () => patchRef.current?.scrollBy({ top: 48 }) });
+      if (state.changes.wrap) {
+        entries.push({ keys: 'W', label: 'nowrap', run: () => dispatch({ type: 'toggleWrap' }) });
+      } else {
+        entries.push({ keys: 'h/l', label: 'pan', run: () => pan(48) });
+        entries.push({ keys: 'W', label: 'wrap', run: () => dispatch({ type: 'toggleWrap' }) });
+      }
+      entries.push({
+        keys: 'esc',
+        label: state.changes.fullscreen ? 'exit full' : 'files',
+        run: () => dispatch({ type: 'back' })
+      });
+      if (!state.changes.fullscreen) {
+        entries.push({ keys: 'f', label: 'full', run: () => dispatch({ type: 'toggleFullscreen' }) });
+      }
     } else {
       entries.push(
-        { keys: 'j/k', label: 'file', run: () => dispatch({ type: 'move', delta: 1 }) },
-        { keys: '↵', label: 'patch', run: () => dispatch({ type: 'patchFocus', value: true }) },
+        { keys: 'j/k', label: 'row', run: () => dispatch({ type: 'move', delta: 1 }) },
+        { keys: 'h/l', label: 'fold', run: () => dispatch({ type: 'foldRight' }) },
+        { keys: '↵', label: 'open', run: () => dispatch({ type: 'enter' }) },
         { keys: 'w/S/b', label: 'mode', run: () => dispatch({ type: 'setDiffMode', mode: nextMode[state.changes.mode] }) },
+        {
+          keys: 'f',
+          label: state.changes.fullscreen ? 'exit full' : 'full',
+          run: () => dispatch({ type: 'toggleFullscreen' })
+        },
         { keys: 'A', label: 'scope', run: () => dispatch({ type: 'changesScope' }) }
       );
     }

@@ -263,7 +263,7 @@ impl App {
             return;
         }
         if self.changes.project != project {
-            self.changes.selected = 0;
+            self.changes.cursor = 0;
             self.changes.scroll = 0;
             self.changes.patch_scroll = 0;
             self.changes.patch_focus = false;
@@ -274,7 +274,7 @@ impl App {
         if self.changes.snapshot.is_none() {
             self.request_diff(false);
         } else {
-            self.changes.clamp();
+            self.changes.rebuild();
             self.changes.prepare_patch();
         }
         self.dirty = true;

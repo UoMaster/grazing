@@ -198,6 +198,13 @@
   display: none;
 }
 
+.tui-window.is-changes-full .tui-logo,
+.tui-window.is-changes-full .tui-side,
+.tui-window.is-changes-full .tui-tabs,
+.tui-window.is-changes-full .tui-mobile-bar {
+  display: none;
+}
+
 .tui-side-head {
   display: flex;
   align-items: center;

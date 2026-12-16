@@ -323,6 +323,12 @@ export function handleTuiKey(
       const workspace = selectedWorkspace(state);
       const groups = new Set(state.workspaces.map((entry) => entry.group).filter(Boolean));
       if (workspace?.group && groups.size > 1) dispatch({ type: 'toggleGroup', group: workspace.group });
+    } else if (state.view === 'changes') {
+      if (state.changes.patchFocus) {
+        refs.patch.current?.scrollBy({ left: -48 });
+      } else {
+        dispatch({ type: 'foldLeft' });
+      }
     } else {
       dispatch({ type: 'setFocus', focus: 'sidebar' });
     }
@@ -337,7 +343,23 @@ export function handleTuiKey(
       } else {
         dispatch({ type: 'setFocus', focus: 'main' });
       }
+    } else if (state.view === 'changes') {
+      if (state.changes.patchFocus) {
+        refs.patch.current?.scrollBy({ left: 48 });
+      } else {
+        dispatch({ type: 'foldRight' });
+      }
     }
+    return;
+  }
+  if (key === ' ' && state.focus === 'main' && state.view === 'changes' && !state.changes.patchFocus) {
+    event.preventDefault();
+    dispatch({ type: 'toggleDir' });
+    return;
+  }
+  if (key === 'f' && state.view === 'changes') {
+    event.preventDefault();
+    dispatch({ type: 'toggleFullscreen' });
     return;
   }
   if (key === 'Enter') {
@@ -403,6 +425,10 @@ export function handleTuiKey(
     }
     if (key === 'A') {
       dispatch({ type: 'changesScope' });
+      return;
+    }
+    if (key === 'W') {
+      dispatch({ type: 'toggleWrap' });
       return;
     }
   }

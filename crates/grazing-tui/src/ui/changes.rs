@@ -1,17 +1,15 @@
 use crate::app::{App, Command};
-use crate::data::{DiffMode, FileEntry};
+use crate::data::DiffMode;
 use crate::hit::{Hit, HitAction, ScrollArea};
-use crate::input::fit;
 use crate::theme::Theme;
+use crate::tree::TreeRow;
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
+use unicode_width::UnicodeWidthChar;
 
-enum Line {
-    Project(String, usize),
-    File(usize),
-}
+mod patch;
 
 pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let theme = app.theme;
@@ -26,12 +24,10 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         &theme,
     );
     let body = Rect::new(area.x, area.y + 2, area.width, area.height - 2);
-    if app.changes.patch_focus {
-        render_patch(app, body, buf, hits, &theme);
-        return;
-    }
     if body.width >= 84 && body.height >= 8 {
-        let list_width = (body.width * 38 / 100).clamp(28, 52);
+        let list_width = app.changes.list_width(body.width);
+        app.changes.body_x = body.x;
+        app.changes.body_width = body.width;
         let list = Rect::new(body.x, body.y, list_width, body.height);
         let patch = Rect::new(
             body.x + list_width + 1,
@@ -39,14 +35,31 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             body.width.saturating_sub(list_width + 1),
             body.height,
         );
+        let dragging = matches!(
+            app.mouse_state
+                .press
+                .as_ref()
+                .and_then(|press| press.action.as_ref()),
+            Some(HitAction::ResizeList)
+        );
+        let divider = if dragging {
+            theme.accent
+        } else {
+            theme.surface1
+        };
         for y in body.y..body.bottom() {
             buf[(list.right(), y)]
                 .set_symbol("│")
-                .set_style(Style::new().fg(theme.surface1).bg(theme.bg));
+                .set_style(Style::new().fg(divider).bg(theme.bg));
         }
+        hits.push(Hit::new(
+            Rect::new(list.right(), body.y, 1, body.height),
+            HitAction::ResizeList,
+        ));
         render_list(app, list, buf, hits, &theme);
-        render_patch(app, patch, buf, hits, &theme);
+        patch::render_patch(app, patch, buf, hits, &theme);
     } else {
+        app.changes.body_width = 0;
         let list_height = (body.height * 42 / 100)
             .max(3)
             .min(body.height.saturating_sub(2));
@@ -64,7 +77,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             Style::new().fg(theme.surface1).bg(theme.bg),
         );
         render_list(app, list, buf, hits, &theme);
-        render_patch(app, patch, buf, hits, &theme);
+        patch::render_patch(app, patch, buf, hits, &theme);
     }
 }
 
@@ -89,6 +102,33 @@ fn render_header(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
         ));
         x += width + 1;
     }
+    let full_label = if app.changes.fullscreen {
+        " f exit "
+    } else {
+        " f full "
+    };
+    let full_width = console::measure_text_width(full_label) as u16;
+    let full_rect = if x + full_width + 2 <= area.right() {
+        let rect = Rect::new(
+            area.right().saturating_sub(full_width + 2),
+            area.y,
+            full_width,
+            1,
+        );
+        widgets::button(
+            buf,
+            rect,
+            full_label,
+            Style::new().fg(theme.overlay1).bg(theme.surface0),
+        );
+        hits.push(Hit::new(rect, HitAction::ToggleFullscreen));
+        Some(rect)
+    } else {
+        None
+    };
+    let info_end = full_rect
+        .map(|rect| rect.x.saturating_sub(2))
+        .unwrap_or_else(|| area.right().saturating_sub(2));
     let (files, additions, deletions) = app.changes.totals();
     let scope = app
         .changes
@@ -99,22 +139,26 @@ fn render_header(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
     let compact = format!("{files}f +{additions} −{deletions}");
     let right_width = console::measure_text_width(&right) as u16;
     let compact_width = console::measure_text_width(&compact) as u16;
-    if x + right_width + 2 <= area.right() {
-        widgets::put_right(
-            buf,
-            Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
-            area.y,
-            &right,
-            Style::new().fg(theme.overlay1).bg(theme.bg),
-        );
-    } else if x + compact_width + 2 <= area.right() {
-        widgets::put_right(
-            buf,
-            Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
-            area.y,
-            &compact,
-            Style::new().fg(theme.overlay1).bg(theme.bg),
-        );
+    let info_width = info_end.saturating_sub(area.x);
+    if info_width > 0 {
+        let info = Rect::new(area.x, area.y, info_width, 1);
+        if x + right_width < info_end {
+            widgets::put_right(
+                buf,
+                info,
+                area.y,
+                &right,
+                Style::new().fg(theme.overlay1).bg(theme.bg),
+            );
+        } else if x + compact_width < info_end {
+            widgets::put_right(
+                buf,
+                info,
+                area.y,
+                &compact,
+                Style::new().fg(theme.overlay1).bg(theme.bg),
+            );
+        }
     }
     widgets::hline(
         buf,
@@ -124,33 +168,35 @@ fn render_header(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
     );
 }
 
-fn lines(files: &[FileEntry]) -> Vec<Line> {
-    let mut rows = Vec::with_capacity(files.len());
-    let mut current = None;
-    for (index, file) in files.iter().enumerate() {
-        if current.as_deref() != Some(file.project.as_str()) {
-            let count = files
-                .iter()
-                .filter(|entry| entry.project == file.project)
-                .count();
-            rows.push(Line::Project(file.project.clone(), count));
-            current = Some(file.project.clone());
-        }
-        rows.push(Line::File(index));
+fn fit_path(label: &str, width: usize) -> String {
+    if width == 0 {
+        return String::new();
     }
-    rows
+    if console::measure_text_width(label) <= width {
+        return label.to_string();
+    }
+    if width == 1 {
+        return "…".to_string();
+    }
+    let budget = width - 1;
+    let mut chars = Vec::new();
+    let mut used = 0usize;
+    for ch in label.chars().rev() {
+        let char_width = ch.width().unwrap_or(0);
+        if used + char_width > budget {
+            break;
+        }
+        chars.push(ch);
+        used += char_width;
+    }
+    let tail = chars.into_iter().rev().collect::<String>();
+    format!("…{tail}")
 }
 
 fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>, theme: &Theme) {
     if area.height == 0 {
         return;
     }
-    let files = app
-        .changes
-        .files()
-        .into_iter()
-        .cloned()
-        .collect::<Vec<FileEntry>>();
     if app.changes.snapshot.is_none() {
         let (text, color) = if app.changes.loading {
             (format!("{} reading diff…", app.spinner()), theme.overlay1)
@@ -169,81 +215,106 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
         );
         return;
     }
-    let rows = lines(&files);
     let body = area;
     hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Files)));
     let view = body.height as usize;
     if view == 0 {
         return;
     }
-    let selected_line = rows
-        .iter()
-        .position(|row| matches!(row, Line::File(index) if *index == app.changes.selected))
-        .unwrap_or(0);
-    let max_scroll = rows.len().saturating_sub(view);
-    app.changes.scroll = app.changes.scroll.min(max_scroll);
-    if selected_line < app.changes.scroll {
-        app.changes.scroll = selected_line;
-    } else if selected_line >= app.changes.scroll + view {
-        app.changes.scroll = selected_line + 1 - view;
+    app.changes.clamp_scroll(view);
+    let state = &app.changes;
+    let scroll = state.scroll;
+    let cursor = state.cursor;
+    let show_stats = area.width >= 40;
+    if state.rows.is_empty() {
+        widgets::put(
+            buf,
+            area.x + 2,
+            area.y + 1,
+            area.width.saturating_sub(2),
+            "no changes",
+            Style::new().fg(theme.overlay1).bg(theme.bg),
+        );
     }
-    app.changes.scroll = app.changes.scroll.min(max_scroll);
     let mut y = body.y;
-    for row in rows.iter().skip(app.changes.scroll) {
+    for (offset, row) in state.rows.iter().skip(scroll).take(view).enumerate() {
         if y >= body.bottom() {
             break;
         }
+        let index = scroll + offset;
+        let selected = index == cursor;
+        let bg = if selected {
+            theme.active_row_bg
+        } else {
+            theme.bg
+        };
+        let rect = Rect::new(area.x, y, area.width, 1);
+        widgets::fill(buf, rect, Style::new().bg(bg));
+        let depth = row.depth();
+        let base = 1usize
+            .saturating_add(depth.saturating_mul(2))
+            .min((area.width as usize).saturating_sub(5));
+        let base = base as u16;
         match row {
-            Line::Project(project, count) => {
+            TreeRow::Dir(dir) => {
+                let arrow = if dir.collapsed { "▸" } else { "▾" };
                 widgets::put(
                     buf,
-                    area.x + 1,
+                    area.x + base,
                     y,
-                    area.width.saturating_sub(1),
-                    project,
+                    1,
+                    arrow,
+                    Style::new().fg(theme.overlay1).bg(bg),
+                );
+                let stats = format!("+{} −{}", dir.additions, dir.deletions);
+                let stats_width = if show_stats {
+                    console::measure_text_width(&stats).min(18) as u16 + 2
+                } else {
+                    0
+                };
+                let label_x = area.x + base + 2;
+                let label_width = area.width.saturating_sub(base + 2 + stats_width).max(1);
+                let label_text = fit_path(&dir.label, label_width as usize);
+                widgets::put(
+                    buf,
+                    label_x,
+                    y,
+                    label_width,
+                    &label_text,
                     Style::new()
-                        .fg(theme.subtext0)
-                        .bg(theme.bg)
+                        .fg(if selected { theme.text } else { theme.subtext0 })
+                        .bg(bg)
                         .add_modifier(Modifier::BOLD),
                 );
-                widgets::put_right(
-                    buf,
-                    Rect::new(area.x, y, area.width.saturating_sub(1), 1),
-                    y,
-                    &format!("{count}"),
-                    Style::new().fg(theme.overlay0).bg(theme.bg),
-                );
+                if show_stats {
+                    widgets::put_right(
+                        buf,
+                        Rect::new(area.x, y, area.width.saturating_sub(2), 1),
+                        y,
+                        &stats,
+                        Style::new().fg(theme.overlay1).bg(bg),
+                    );
+                }
             }
-            Line::File(index) => {
-                let Some(file) = files.get(*index) else {
-                    continue;
-                };
-                let selected = *index == app.changes.selected;
-                let bg = if selected {
-                    theme.active_row_bg
-                } else {
-                    theme.bg
-                };
-                let rect = Rect::new(area.x, y, area.width, 1);
-                widgets::fill(buf, rect, Style::new().bg(bg));
+            TreeRow::File(file) => {
                 let stats = if file.binary {
                     "binary".to_string()
                 } else {
                     format!("+{} −{}", file.additions, file.deletions)
                 };
-                let show_stats = area.width >= 40;
                 let stats_width = if show_stats {
-                    console::measure_text_width(&stats).min(18) as u16 + 1
+                    console::measure_text_width(&stats).min(18) as u16 + 2
                 } else {
                     0
                 };
-                let path_width = area.width.saturating_sub(4 + stats_width).max(6);
+                let label_x = area.x + base + 2;
+                let path_width = area.width.saturating_sub(base + 2 + stats_width).max(1);
                 widgets::put(
                     buf,
-                    area.x + 2,
+                    label_x,
                     y,
                     path_width,
-                    &file.path,
+                    &file.label,
                     Style::new()
                         .fg(if selected { theme.text } else { theme.subtext0 })
                         .bg(bg),
@@ -257,9 +328,9 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                         Style::new().fg(theme.overlay1).bg(bg),
                     );
                 }
-                hits.push(Hit::new(rect, HitAction::SelectFile(*index)));
             }
         }
+        hits.push(Hit::new(rect, HitAction::SelectRow(index)));
         y += 1;
     }
     if let Some(snapshot) = &app.changes.snapshot {
@@ -279,214 +350,4 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
             y += 1;
         }
     }
-    if files.is_empty() {
-        widgets::put(
-            buf,
-            area.x + 2,
-            area.y + 1,
-            area.width.saturating_sub(2),
-            "no changes",
-            Style::new().fg(theme.overlay1).bg(theme.bg),
-        );
-    }
-}
-
-fn render_patch(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>, theme: &Theme) {
-    if area.height == 0 {
-        return;
-    }
-    let file = app.changes.current_file().cloned();
-    let title = match &file {
-        Some(file) => format!("{}/{}", file.project, file.path),
-        None => "patch".to_string(),
-    };
-    let stats = file.as_ref().map(|file| {
-        if file.binary {
-            "binary".to_string()
-        } else {
-            format!("+{} −{}", file.additions, file.deletions)
-        }
-    });
-    let overflow = app.changes.patch_width > area.width.saturating_sub(2) as usize;
-    let stats = stats.map(|stats| {
-        if app.changes.patch_x > 0 {
-            format!("{stats}  ↔{}", app.changes.patch_x)
-        } else if overflow {
-            format!("{stats}  ↔")
-        } else {
-            stats
-        }
-    });
-    let stats_width = stats
-        .as_ref()
-        .map(|stats| console::measure_text_width(stats) as u16)
-        .unwrap_or(0);
-    let active = app.changes.patch_focus;
-    widgets::put(
-        buf,
-        area.x + 1,
-        area.y,
-        area.width.saturating_sub(2 + stats_width + 2),
-        &title,
-        Style::new()
-            .fg(if active { theme.accent } else { theme.overlay1 })
-            .bg(theme.bg),
-    );
-    if let Some(stats) = &stats {
-        widgets::put_right(
-            buf,
-            Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
-            area.y,
-            stats,
-            Style::new().fg(theme.overlay1).bg(theme.bg),
-        );
-    }
-    widgets::hline(
-        buf,
-        Rect::new(area.x, area.y + 1, area.width.saturating_sub(1), 1),
-        area.y + 1,
-        Style::new().fg(theme.surface1).bg(theme.bg),
-    );
-    if area.height < 3 {
-        return;
-    }
-    let body = Rect::new(
-        area.x,
-        area.y + 2,
-        area.width,
-        area.height.saturating_sub(2),
-    );
-    hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Patch)));
-    hits.push(Hit::new(body, HitAction::PatchFocus));
-    if file.is_none() {
-        if let Some(error) = &app.changes.error {
-            widgets::put(
-                buf,
-                body.x + 2,
-                body.y + 1,
-                body.width.saturating_sub(2),
-                &format!("! {error}"),
-                Style::new().fg(theme.red).bg(theme.bg),
-            );
-            return;
-        }
-        let text = if app.changes.snapshot.is_some() {
-            "no changes · working tree clean"
-        } else {
-            "select a file"
-        };
-        centered_text(
-            buf,
-            body,
-            text,
-            Style::new().fg(theme.overlay1).bg(theme.bg),
-        );
-        return;
-    }
-    if app.changes.patch_loading {
-        let text = format!("{} loading patch…", app.spinner());
-        centered_text(
-            buf,
-            body,
-            &text,
-            Style::new().fg(theme.overlay1).bg(theme.bg),
-        );
-        return;
-    }
-    if let Some(error) = &app.changes.patch_error {
-        widgets::put(
-            buf,
-            body.x + 2,
-            body.y + 1,
-            body.width.saturating_sub(2),
-            &format!("! {error}"),
-            Style::new().fg(theme.red).bg(theme.bg),
-        );
-        return;
-    }
-    let Some(text) = &app.changes.patch_text else {
-        centered_text(
-            buf,
-            body,
-            "loading…",
-            Style::new().fg(theme.overlay1).bg(theme.bg),
-        );
-        return;
-    };
-    let lines = text.lines().collect::<Vec<_>>();
-    let view = body.height as usize;
-    let max_scroll = lines.len().saturating_sub(view);
-    app.changes.patch_scroll = app.changes.patch_scroll.min(max_scroll);
-    let inner_width = body.width.saturating_sub(2) as usize;
-    let max_x = app.changes.patch_width.saturating_sub(inner_width);
-    app.changes.patch_x = app.changes.patch_x.min(max_x);
-    let offset = app.changes.patch_x;
-    for (row, line) in lines
-        .iter()
-        .skip(app.changes.patch_scroll)
-        .take(view)
-        .enumerate()
-    {
-        let y = body.y + row as u16;
-        let style = patch_style(line, theme);
-        let expanded;
-        let text = if line.contains('\t') {
-            expanded = line.replace('\t', "    ");
-            expanded.as_str()
-        } else {
-            line
-        };
-        let cut = offset + inner_width < console::measure_text_width(text);
-        let text = widgets::slice(text, offset, inner_width);
-        widgets::put(buf, body.x + 1, y, inner_width as u16, &text, style);
-        if cut && body.width >= 3 {
-            buf[(body.right() - 2, y)]
-                .set_symbol("›")
-                .set_style(Style::new().fg(theme.overlay0).bg(theme.bg));
-        }
-    }
-    if max_scroll > 0 {
-        let offset = max_scroll.saturating_sub(app.changes.patch_scroll);
-        widgets::scrollbar(
-            buf,
-            Rect::new(body.right().saturating_sub(1), body.y, 1, body.height),
-            offset,
-            max_scroll,
-            theme,
-        );
-    }
-}
-
-fn patch_style(line: &str, theme: &Theme) -> Style {
-    let style = Style::new().bg(theme.bg);
-    if line.starts_with("diff --git") {
-        style.fg(theme.accent).add_modifier(Modifier::BOLD)
-    } else if line.starts_with("@@") {
-        style.fg(theme.mauve)
-    } else if line.starts_with("+++") || line.starts_with("---") || line.starts_with("index ") {
-        style.fg(theme.overlay1)
-    } else if line.starts_with('+') {
-        style.fg(theme.green)
-    } else if line.starts_with('-') {
-        style.fg(theme.red)
-    } else if line.starts_with("Binary") {
-        style.fg(theme.yellow)
-    } else {
-        style.fg(theme.subtext0)
-    }
-}
-
-fn centered_text(buf: &mut Buffer, area: Rect, text: &str, style: Style) {
-    if area.height == 0 {
-        return;
-    }
-    let width = console::measure_text_width(text).min(area.width as usize) as u16;
-    widgets::put(
-        buf,
-        area.x + area.width.saturating_sub(width) / 2,
-        area.y + area.height / 2,
-        width,
-        &fit(text, width as usize),
-        style,
-    );
 }

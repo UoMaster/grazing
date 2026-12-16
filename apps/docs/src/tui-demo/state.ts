@@ -16,7 +16,7 @@ export function initialState(): TuiState {
     filterActive: false,
     sidebar: true,
     overlays: [],
-    changes: { mode: 'working', selected: 0, patchFocus: false },
+    changes: { mode: 'working', selected: 0, collapsed: [], patchFocus: false, fullscreen: false, wrap: true },
     lines: initialLines(),
     job: null,
     toast: null,
@@ -140,7 +140,7 @@ export function startJob(state: TuiState, spec: JobSpec): TuiState {
     focus: 'main',
     job: { spec, index: 0, startedAt: Date.now() },
     lines,
-    changes: { ...state.changes, patchFocus: false },
+    changes: { ...state.changes, patchFocus: false, fullscreen: false },
     filterActive: false
   };
 }
@@ -213,7 +213,7 @@ export function applyJobEffect(state: TuiState, spec: JobSpec): TuiState {
       workspaces,
       selected,
       project: workspace?.projects[0]?.name ?? null,
-      changes: { ...state.changes, project: undefined, selected: 0, patchFocus: false },
+      changes: { ...state.changes, project: undefined, selected: 0, collapsed: [], patchFocus: false, fullscreen: false },
       view: 'overview'
     };
   }

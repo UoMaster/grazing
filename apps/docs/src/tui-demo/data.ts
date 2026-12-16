@@ -195,8 +195,10 @@ export const helpSections = [
     items: [
       ['w / S / b', 'working / staged / base'],
       ['A', 'toggle all projects or one'],
-      ['↵', 'focus the patch'],
-      ['h / l', 'pan the focused patch']
+      ['↵ / space', 'open directory or focus patch'],
+      ['h / l', 'fold tree / pan focused patch'],
+      ['W', 'wrap or unwrap long lines'],
+      ['f', 'fullscreen changes']
     ]
   },
   {

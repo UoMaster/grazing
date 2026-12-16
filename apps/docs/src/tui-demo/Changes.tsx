@@ -1,7 +1,17 @@
-import { useEffect, type Dispatch, type RefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type Dispatch,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject
+} from 'react';
+import { buildChangeTree } from './changesTree';
 import { diffFiles, patchFor } from './data';
+import { patchLineNumbers } from './patchNumbers';
 import { selectedWorkspace } from './state';
-import type { Action, FileEntry, TuiState } from './types';
+import type { Action, TuiState } from './types';
 
 type Props = {
   state: TuiState;
@@ -21,21 +31,30 @@ function patchClass(line: string) {
 export function Changes({ state, dispatch, patchRef }: Props) {
   const workspace = selectedWorkspace(state);
   const files = workspace ? diffFiles(workspace, state.changes.mode, state.changes.project) : [];
-  const selected = Math.min(state.changes.selected, Math.max(0, files.length - 1));
-  const current = files[selected];
-  const groups: { project: string; files: { file: FileEntry; index: number }[] }[] = [];
-  files.forEach((file, index) => {
-    const group = groups.find((entry) => entry.project === file.project);
-    if (group) group.files.push({ file, index });
-    else groups.push({ project: file.project, files: [{ file, index }] });
-  });
+  const rows = buildChangeTree(files, state.changes.collapsed);
+  const selected = Math.min(state.changes.selected, Math.max(0, rows.length - 1));
+  const row = rows[selected];
+  const current = row?.kind === 'file' ? files[row.index] : undefined;
+  const dir = row?.kind === 'dir' ? row : undefined;
+  const patchLines = current ? patchFor(current) : [];
+  const patchNumbers = current ? patchLineNumbers(patchLines) : [];
+  const filesRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
+  const [listWidth, setListWidth] = useState<number | null>(null);
+  const [dragging, setDragging] = useState(false);
   const additions = files.reduce((sum, file) => sum + file.additions, 0);
   const deletions = files.reduce((sum, file) => sum + file.deletions, 0);
   const scope = state.changes.project ?? 'all projects';
 
   useEffect(() => {
     if (patchRef.current) patchRef.current.scrollTop = 0;
-  }, [current?.path, current?.project, state.changes.mode, patchRef]);
+  }, [current?.path, current?.project, dir?.key, state.changes.mode, patchRef]);
+
+  useEffect(() => {
+    const element = filesRef.current?.querySelector<HTMLElement>('.tui-file.is-selected');
+    element?.scrollIntoView({ block: 'nearest' });
+  }, [selected, rows.length, state.changes.collapsed, state.changes.mode, state.changes.project]);
 
   if (!workspace) {
     return (
@@ -47,6 +66,35 @@ export function Changes({ state, dispatch, patchRef }: Props) {
       </div>
     );
   }
+
+  const splitterDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const currentWidth = filesRef.current?.getBoundingClientRect().width ?? 0;
+    dragRef.current = { startX: event.clientX, startWidth: currentWidth };
+    setDragging(true);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const splitterMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    const body = bodyRef.current;
+    if (!drag || !body) return;
+    const total = body.getBoundingClientRect().width;
+    const min = 140;
+    const max = Math.max(min, total - 220);
+    const width = Math.min(Math.max(drag.startWidth + event.clientX - drag.startX, min), max);
+    setListWidth(width);
+  };
+
+  const splitterUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    dragRef.current = null;
+    setDragging(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const bodyStyle = listWidth !== null ? ({ '--tui-files-width': `${listWidth}px` } as CSSProperties) : undefined;
 
   return (
     <div className="tui-view tui-changes">
@@ -71,58 +119,93 @@ export function Changes({ state, dispatch, patchRef }: Props) {
           <button type="button" tabIndex={-1} className="tui-scope" onClick={() => dispatch({ type: 'changesScope' })}>
             {scope}
           </button>
+          <button type="button" tabIndex={-1} className="tui-full" onClick={() => dispatch({ type: 'toggleFullscreen' })}>
+            f {state.changes.fullscreen ? 'exit' : 'full'}
+          </button>
         </div>
       </div>
       <div className="tui-rule" />
-      <div className="tui-ch-body">
-        <div className="tui-files">
-          {files.length === 0 ? <div className="tui-row-note">no changes · working tree clean</div> : null}
-          {groups.map((group) => (
-            <div key={group.project} className="tui-file-group">
-              <div className="tui-file-group-head">
-                <span>{group.project}</span>
-                <em>{group.files.length}</em>
-              </div>
-              {group.files.map(({ file, index }) => (
-                <button
-                  key={`${file.project}/${file.path}`}
-                  type="button"
-                  tabIndex={-1}
-                  className={`tui-file ${index === selected ? 'is-selected' : ''}`}
-                  onClick={() => dispatch({ type: 'selectFile', index })}
-                >
-                  <span>{file.path}</span>
-                  <em>{file.binary ? 'binary' : `+${file.additions} −${file.deletions}`}</em>
-                </button>
-              ))}
-            </div>
-          ))}
+      <div className="tui-ch-body" ref={bodyRef} style={bodyStyle}>
+        <div className="tui-files" ref={filesRef}>
+          {rows.length === 0 ? <div className="tui-row-note">no changes · working tree clean</div> : null}
+          {rows.map((entry, index) =>
+            entry.kind === 'dir' ? (
+              <button
+                key={`dir-${entry.key}`}
+                type="button"
+                tabIndex={-1}
+                className={`tui-file tui-dir ${index === selected ? 'is-selected' : ''}`}
+                style={{ paddingLeft: `${4 + entry.depth * 12}px` }}
+                onClick={() => dispatch({ type: 'selectRow', index })}
+              >
+                <span className="tui-tree-arrow">{entry.collapsed ? '▸' : '▾'}</span>
+                <span>{entry.label}</span>
+                <em>
+                  +{entry.additions} −{entry.deletions}
+                </em>
+              </button>
+            ) : (
+              <button
+                key={`file-${entry.index}`}
+                type="button"
+                tabIndex={-1}
+                className={`tui-file ${index === selected ? 'is-selected' : ''}`}
+                style={{ paddingLeft: `${4 + entry.depth * 12 + 9}px` }}
+                onClick={() => dispatch({ type: 'selectRow', index })}
+              >
+                <span>{entry.label}</span>
+                <em>{entry.binary ? 'binary' : `+${entry.additions} −${entry.deletions}`}</em>
+              </button>
+            )
+          )}
         </div>
         <div
+          className={`tui-splitter ${dragging ? 'is-dragging' : ''}`}
+          role="separator"
+          aria-orientation="vertical"
+          onPointerDown={splitterDown}
+          onPointerMove={splitterMove}
+          onPointerUp={splitterUp}
+          onPointerCancel={splitterUp}
+        />
+        <div
           className={`tui-patch ${state.changes.patchFocus ? 'is-focused' : ''}`}
-          ref={patchRef}
           onClick={() => dispatch({ type: 'patchFocus', value: true })}
         >
           <div className="tui-patch-head">
-            <b>{current ? `${current.project}/${current.path}` : 'patch'}</b>
-            {current ? <span>+{current.additions} −{current.deletions}</span> : null}
+            <b>{current ? `${current.project}/${current.path}` : dir ? dir.title : 'patch'}</b>
+            {current ? (
+              <span>+{current.additions} −{current.deletions}</span>
+            ) : dir ? (
+              <span>
+                {dir.files} files +{dir.additions} −{dir.deletions}
+              </span>
+            ) : null}
           </div>
           <div className="tui-rule" />
           {current ? (
-            <pre>
-              {patchFor(current).map((line, index) => (
-                <span key={`${index}-${line}`} className={patchClass(line)}>
-                  {line}
-                  {'\n'}
-                </span>
-              ))}
-            </pre>
+            <div className={`tui-patch-code ${state.changes.wrap ? 'is-wrap' : ''}`} ref={patchRef}>
+              {patchLines.map((line, index) => {
+                const numbers = patchNumbers[index];
+                return (
+                  <div className="tui-patch-line" key={`${index}-${line}`}>
+                    <span className="tui-patch-gutter">
+                      <span>{numbers.old ?? ''}</span>
+                      <span>{numbers.next ?? ''}</span>
+                      <span>│</span>
+                    </span>
+                    <span className={`tui-patch-text ${patchClass(line)}`}>{line}</span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : dir ? (
+            <div className="tui-patch-empty">select a file to view patch</div>
           ) : (
             <div className="tui-patch-empty">
               {state.changes.mode === 'staged' ? 'nothing staged' : 'no changes · working tree clean'}
             </div>
           )}
-          {state.changes.patchFocus ? <div className="tui-patch-hint">j/k scroll · esc files</div> : null}
         </div>
       </div>
     </div>
