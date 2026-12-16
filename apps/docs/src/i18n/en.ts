@@ -32,7 +32,7 @@ export const en = {
     core: 'Core',
     agents: 'Agents',
     quickstart: 'Quickstart',
-    version: 'v0.8.6'
+    version: 'v0.9.0'
   },
   hero: {
     eyebrow: 'Multi-project Git worktree workspaces',
@@ -328,9 +328,9 @@ export const en = {
       download: 'download grazing-aarch64-apple-darwin.tar.gz',
       verify: 'verify SHA256SUMS',
       replace: 'replace ~/.local/bin/grazing',
-      restart: 'restart grazing to use v0.9.0',
+      restart: 'restart grazing to use v0.10.0',
       installed: 'installed ~/.local/bin/grazing',
-      done: 'updated v0.8.6 → v0.9.0 · restart grazing'
+      done: 'updated v0.9.0 → v0.10.0 · restart grazing'
     }
   },
   features: {
@@ -408,8 +408,8 @@ export const en = {
       { command: 'grazing service stop', body: 'Stop the core and its jobs explicitly.' }
     ],
     layers: 'schema → protocol → domain · core → server · clients',
-    release: 'Read the v0.8.6 release notes',
-    releaseHref: 'https://github.com/UoMaster/grazing/releases/tag/v0.8.6'
+    release: 'Read the v0.9.0 release notes',
+    releaseHref: 'https://github.com/UoMaster/grazing/releases/tag/v0.9.0'
   },
   agents: {
     label: '06 — For agents',
