@@ -24,7 +24,7 @@ fn settings_cli_reads_and_writes_global_config() {
     assert_eq!(json["settings"]["language"], Value::Null);
     assert_eq!(json["effective_language"], "zh-CN");
     assert!(json["warnings"].as_array().unwrap().is_empty());
-    let config = fixture.home.join(".grazing/settings.json");
+    let config = fixture.home.join(".grazing").join("settings.json");
     assert_eq!(json["config"].as_str().unwrap(), config.to_string_lossy());
 
     let output = grazing(&fixture.home)
