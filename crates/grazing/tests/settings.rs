@@ -190,6 +190,7 @@ fn core_api_serves_settings_previews_and_removal_plans() {
         preview["projects"][0]["worktree"]
             .as_str()
             .unwrap()
+            .replace('\\', "/")
             .ends_with("parent/preview/A")
     );
     assert!(preview["conflicts"].as_array().unwrap().is_empty());

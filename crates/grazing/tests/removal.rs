@@ -286,7 +286,8 @@ fn ws_rm_blocks_unpushed_and_unmerged_commits() {
     assert!(stdout.contains("UNPUSHED"), "{stdout}");
     assert!(stdout.contains("UNMERGED"), "{stdout}");
     assert!(stdout.contains("entire workspace directory"), "{stdout}");
-    assert!(stdout.contains("protected/A"), "{stdout}");
+    let expected_path = format!("protected{}A", std::path::MAIN_SEPARATOR);
+    assert!(stdout.contains(&expected_path), "{stdout}");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("unpushed commit"), "{stderr}");
     assert!(stderr.contains("not merged into base main"), "{stderr}");

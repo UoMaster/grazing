@@ -46,7 +46,13 @@ fn create_preview_reports_plan_and_conflicts() {
     assert_eq!(value["workspace"], "parent/demo");
     assert_eq!(value["branch"], "demo");
     assert_eq!(value["intent"], "try it");
-    assert!(value["path"].as_str().unwrap().ends_with("parent/demo"));
+    assert!(
+        value["path"]
+            .as_str()
+            .unwrap()
+            .replace('\\', "/")
+            .ends_with("parent/demo")
+    );
     assert!(value["agents"].as_str().unwrap().ends_with("AGENTS.md"));
     assert!(value["conflicts"].as_array().unwrap().is_empty());
     assert_eq!(value["projects"][0]["name"], "A");
