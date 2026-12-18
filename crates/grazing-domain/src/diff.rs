@@ -171,7 +171,7 @@ fn append_untracked_patches(
     let mut added = 0usize;
     let mut truncated = false;
     for entry in entries {
-        match git::untracked_patch(worktree, &entry.path) {
+        match git::untracked_patch_known(worktree, &entry.path) {
             Ok(Some(patch)) => {
                 if added + patch.len() > UNTRACKED_PATCH_LIMIT {
                     truncated = true;
@@ -208,7 +208,7 @@ fn combined_stat(
     }
     for entry in entries {
         let line = if entry.binary {
-            format!(" {} | Bin {} bytes", entry.path, entry.bytes)
+            format!(" {} | Bin 0 -> {} bytes", entry.path, entry.bytes)
         } else {
             let total = entry.additions + entry.deletions;
             let mut graph = "+".repeat(entry.additions.min(50));

@@ -63,6 +63,10 @@ pub fn untracked_patch(dir: &Path, path: &str) -> Result<Option<String>> {
     if !files.iter().any(|candidate| candidate == path) {
         return Ok(None);
     }
+    untracked_patch_known(dir, path)
+}
+
+pub fn untracked_patch_known(dir: &Path, path: &str) -> Result<Option<String>> {
     let entry = match inspect_untracked(dir, path)? {
         Some(entry) => entry,
         None => return Ok(None),
