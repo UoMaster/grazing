@@ -78,10 +78,14 @@ fn inspect_project(project: &ProjectRecord, options: &Options) -> ProjectDiff {
     let extra = if options.staged {
         vec!["--cached".to_string()]
     } else if options.base {
-        match &project.base {
-            Some(base) => vec![base.clone()],
-            None => {
-                report.error = Some("no recorded base branch".to_string());
+        let Some(base) = project.base.as_deref() else {
+            report.error = Some("no recorded base branch".to_string());
+            return report;
+        };
+        match git::merge_base(&project.worktree, base) {
+            Ok(hash) => vec![hash],
+            Err(error) => {
+                report.error = Some(format!("{error:#}"));
                 return report;
             }
         }

@@ -152,7 +152,7 @@ pub(super) fn diff_project(
             vec![(project.name.clone(), "worktree is missing".to_string())],
         );
     }
-    let args = match mode_args(mode, project.base.as_deref()) {
+    let args = match mode_args(mode, project.base.as_deref(), &project.worktree) {
         Ok(args) => args,
         Err(error) => {
             return (
@@ -217,13 +217,14 @@ pub(super) fn diff_project(
     (entries, untracked, errors)
 }
 
-pub fn mode_args(mode: DiffMode, base: Option<&str>) -> Result<Vec<String>> {
+pub fn mode_args(mode: DiffMode, base: Option<&str>, worktree: &Path) -> Result<Vec<String>> {
     match mode {
         DiffMode::Working => Ok(Vec::new()),
         DiffMode::Staged => Ok(vec!["--cached".to_string()]),
-        DiffMode::Base => base
-            .map(|base| vec![base.to_string()])
-            .ok_or_else(|| anyhow!("no recorded base branch")),
+        DiffMode::Base => {
+            let base = base.ok_or_else(|| anyhow!("no recorded base branch"))?;
+            Ok(vec![git::merge_base(worktree, base)?])
+        }
     }
 }
 

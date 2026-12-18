@@ -59,6 +59,41 @@ pub fn has_commits(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
+pub fn merge_base(path: &Path, base: &str) -> Result<String> {
+    let dir = crate::util::simplify_path(path);
+    let output = run_read(&dir, &["merge-base", base, "HEAD"])?;
+    if output.status.success() {
+        let hash = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        if !hash.is_empty() {
+            return Ok(hash);
+        }
+    }
+    let verify = run_read(
+        &dir,
+        &[
+            "rev-parse",
+            "--verify",
+            "--quiet",
+            &format!("{base}^{{commit}}"),
+        ],
+    )?;
+    if !verify.status.success() || String::from_utf8_lossy(&verify.stdout).trim().is_empty() {
+        bail!("base branch {base} not found in {}", dir.display());
+    }
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let message = stderr.trim();
+    if message.is_empty() {
+        bail!(
+            "no common ancestor between {base} and HEAD in {}",
+            dir.display()
+        );
+    }
+    bail!(
+        "cannot find merge base between {base} and HEAD in {}: {message}",
+        dir.display()
+    );
+}
+
 pub fn current_branch(path: &Path) -> Option<String> {
     let output = run(path, &["symbolic-ref", "--quiet", "--short", "HEAD"]).ok()?;
     if !output.status.success() {

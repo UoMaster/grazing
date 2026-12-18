@@ -181,13 +181,13 @@ fn patch(workspace: &str, mode: &str, project: &str, path: &str) -> Result<()> {
         .find(|entry| entry.name == project)
         .with_context(|| format!("project {project} is not in the workspace"))?;
     let mode = parse_mode(mode)?;
+    let mut args = data::mode_args(mode, entry.base.as_deref(), &entry.worktree)?;
     if mode == DiffMode::Base
         && let Some(text) = git::untracked_patch(&entry.worktree, path)?
     {
         print(&json!({ "text": limit_patch(text) }))?;
         return Ok(());
     }
-    let mut args = data::mode_args(mode, entry.base.as_deref())?;
     args.push("--".to_string());
     args.push(path.to_string());
     let refs = args.iter().map(String::as_str).collect::<Vec<_>>();

@@ -24,7 +24,7 @@ export const loopEn = {
     diff: {
       tag: 'diff',
       title: 'Review every repo in one pass.',
-      body: 'Working tree, staged changes, or everything since the recorded base, grouped by project. Base mode includes untracked new files; working mode notes how many it leaves out.',
+      body: 'Working tree, staged changes, or everything since the merge base of the recorded base branch and HEAD, grouped by project. Base mode includes untracked new files; working mode notes how many it leaves out.',
       command: 'grazing diff --base -p api',
       points: [
         'Patch, diffstat, or file names.',

@@ -24,7 +24,7 @@ export const loopZh = {
     diff: {
       tag: 'diff',
       title: '一次审查所有仓库。',
-      body: '查看工作区改动、暂存区，或相对记录的基础分支的全部改动，按项目分组。base 模式会把未跟踪新文件作为新增文件纳入；working 模式会提示还有多少未跟踪文件未包含。',
+      body: '查看工作区改动、暂存区，或相对记录的基础分支与 HEAD 的 merge-base（分叉点）到工作树的全部改动，按项目分组。base 模式会把未跟踪新文件作为新增文件纳入；working 模式会提示还有多少未跟踪文件未包含。',
       command: 'grazing diff --base -p api',
       points: [
         'patch、diffstat 或文件名。',

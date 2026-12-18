@@ -27,7 +27,7 @@ pub struct DiffArgs {
     pub staged: bool,
     #[arg(
         long,
-        help = "Diff from each project's recorded base branch to the working tree"
+        help = "Diff from the merge base of each project's recorded base branch and HEAD to the working tree"
     )]
     pub base: bool,
     #[arg(

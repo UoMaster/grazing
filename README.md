@@ -595,7 +595,8 @@ and free bytes.
 ### diff
 
 Show changes across the projects in a workspace. By default it shows unstaged changes; use
-`--staged` for the index and `--base` for everything since the recorded base branch.
+`--staged` for the index and `--base` for everything since the merge base of the recorded base
+branch and HEAD (the branch's fork point).
 
 ```bash
 grazing diff
@@ -606,17 +607,18 @@ grazing diff apps/uo-work-tree --name-only --json
 ```
 
 Patches are grouped by project. `--stat` shows a diffstat, `--name-only` lists changed files,
-and `-p/--project` limits the output to selected projects. `--base` includes untracked new files
-as added files in the files list, patch, stat, name-only, JSON, and API; oversized or binary
-untracked files are handled with bounded reads. Working and staged modes follow `git diff` and
-exclude untracked files, and print a note with how many untracked files were left out (use
-`--base` to include them).
+and `-p/--project` limits the output to selected projects. `--base` compares the merge base to
+the working tree, so commits added to the base branch after the workspace branched off do not
+appear as reverse changes, and it includes untracked new files as added files in the files list,
+patch, stat, name-only, JSON, and API; oversized or binary untracked files are handled with
+bounded reads. Working and staged modes follow `git diff` and exclude untracked files, and print
+a note with how many untracked files were left out (use `--base` to include them).
 
 | Option | Description |
 | --- | --- |
 | `-p, --project <NAME>` | Only diff this project; repeatable. |
 | `--staged` | Diff the index instead of the working tree. |
-| `--base` | Diff from each project's recorded base branch to the working tree. |
+| `--base` | Diff from the merge base of the recorded base branch and HEAD (the branch's fork point) to the working tree. |
 | `--stat` | Show a diffstat instead of patches. |
 | `--name-only` | Show only changed file names. |
 | `--json` | Print the result as JSON. |
