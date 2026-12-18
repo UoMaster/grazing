@@ -61,6 +61,7 @@ fn create_preview_reports_plan_and_conflicts() {
         value["projects"][0]["worktree"]
             .as_str()
             .unwrap()
+            .replace('\\', "/")
             .ends_with("demo/A")
     );
 
@@ -153,6 +154,7 @@ fn add_preview_reports_workspace_path_and_conflicts() {
         value["projects"][0]["worktree"]
             .as_str()
             .unwrap()
+            .replace('\\', "/")
             .ends_with("base-ws/B")
     );
     assert!(value["conflicts"].as_array().unwrap().is_empty());
