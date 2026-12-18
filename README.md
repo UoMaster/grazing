@@ -100,19 +100,32 @@ dashboard. The main area has three views:
   and push are always visible; the conflict column and latest commit appear as space allows, and
   the latest commit grows with the screen.
 - `changes` — a file list for the workspace, grouped by project, with a patch preview. Switch
-  between working tree, staged, and base diff modes. `Enter` expands the patch to the full width,
-  `h` / `l` pan long lines, and `Esc` returns to the split view.
-- `activity` — a live log of `create`, `add`, `remove`, and `exec` runs, with streamed
-  output and the exit status of each job.
+  between working tree, staged, and base diff modes. Base mode includes untracked new files as
+  added files in the file list, patch, stat, name-only, JSON, and API (with bounded handling for
+  huge or binary files); working and staged modes show a note with how many untracked files they
+  leave out. The header shows when the diff was fetched and refreshes on re-entry, window focus,
+  and `r`. `Enter` expands the patch to the full width, `h` / `l` pan long lines, and `Esc`
+  returns to the split view.
+- `activity` — a live log of `create`, `add`, `remove`, and `exec` runs, with the job title, key
+  parameters, workspace, projects, streamed output, and the exit status of each job. The run
+  dialog lists the projects it will run in (or all projects).
 
 Every action maps to an existing command, but confirmation is required before anything destructive:
 create and add use the same project scan, base-branch selection, and AI/manual branch naming as
-the CLI; remove keeps branches by default and can force dirty worktrees; exec asks for the command
-and runs it through `sh -c` in every project.
+the CLI, then end with a final preview of the workspace path, branch, intent, AGENTS.md source,
+and every project's base and worktree; conflicts such as an existing workspace directory, target
+path, or branch are checked before running. Removal builds a live plan from the current state and
+lists every affected project, worktree path, branch action, uncommitted changes, unpushed commits,
+and unmerged commits against base, plus the workspace directory and the non-Git files it deletes.
+Unpushed or unmerged commits block branch deletion unless you keep branches (`b`) or explicitly
+turn on force branch deletion (`x`); dirty worktrees need `f`. If state changes while the dialog
+is open, confirming revalidates against the latest plan and shows the updated plan. exec asks for
+the command and runs it through `sh -c` in every project.
 
-Creating a workspace ends with an agent tools dialog. `Nothing` is the default; pick `Orca` to have
-the core call the Orca CLI, register the workspace folder as a project, and name it after the intent
-you typed. The name is editable before attaching, and a successful attach switches to Orca, falling
+Creating a workspace ends with an agent tools dialog. `Nothing` is the default; pick `Orca` to see
+the workspace path, the editable project name prefilled from the intent, and whether it will
+create or reuse an existing Orca project before confirming. The core calls the Orca CLI, registers
+the workspace folder as a project, and names it; a successful attach switches to Orca, falling
 back to a focused new window when the running Orca cannot activate the workspace. The same dialog
 reopens from the workspace context menu (`m` or right-click) and the `Ctrl+P` palette for any
 existing workspace.
@@ -138,15 +151,23 @@ existing workspace.
 | `h` / `l` / `0` | Changes view, focused patch: pan left or right, reset the pan |
 | `e` | Activity view: stop the running job |
 | `r` | Refresh the workspace list and status |
+| `F` | Fetch remotes for the selected workspace and refresh status |
 | `u` | Upgrade to the latest release, or check for updates |
 | `y` / `o` | Copy / open the selected path |
 | `/` | Filter workspaces (opens the switcher when the sidebar is hidden) |
 | `Ctrl+P` or `:` | Command palette and workspace/project switcher |
 | `t` | Theme picker with live preview |
+| `s` | Settings dialog (language) |
 | `?` | Keyboard help |
 | `q` or `Ctrl+C` | Quit |
 
 Inside the changes view, `S` selects the staged diff.
+
+Press `s` to open settings. The first global setting is language, selectable as `English` or
+`简体中文`. Choosing a language applies immediately to every view, dialog, hint, and toast and is
+saved by the core to `~/.grazing/settings.json`; the same file is read by `grazing settings`. When
+no language is stored, the TUI follows the system language (Chinese systems use `简体中文`,
+otherwise English). The dashboard is fully localized, including overlays and help.
 
 Press `t` to preview and save a theme. The picker starts on the active theme and applies each
 selection live; `Enter` writes it to `~/.grazing/config.toml` and `Esc` restores the previous one.
@@ -180,10 +201,14 @@ choose the palette for the terminal's reported appearance at startup (`COLORFGBG
 `GRAZING_APPEARANCE=light|dark`); `[theme.custom.light]` and `[theme.custom.dark]` layer
 mode-specific overrides on top of `[theme.custom]`.
 
-The git columns are explicit: `ahead` counts the commits on top of the base branch, `sync yes`
-means the base branch has commits to bring in, `pull` counts the commits you are
-behind the base branch, `push` counts commits that are not pushed to the remote yet, and `conflict`
-counts files with merge conflicts. The project detail line repeats them in words.
+The git columns are explicit: `ahead` counts the commits on top of the local base ref, `sync yes`
+means the local base ref has commits to bring in, `pull` counts the commits behind the local base
+ref, `push` counts commits that are not pushed to the remote yet, and `conflict` counts files with
+merge conflicts. ahead/behind use local refs and never fetch automatically; press `F` (or run
+`grazing status --fetch`) to update from remotes. The project detail line repeats them in words
+and breaks changes down into staged, unstaged, and untracked counts. Sidebar rows for unselected
+workspaces use the workspace list data (refreshed about every two minutes), show its refresh age,
+and never display a green clean dot without a fresh status snapshot.
 
 The dashboard is mouse-friendly: hover a row, tab, or button to see it respond, click workspaces and
 tabs, click project rows, right-click a workspace or project for its context menu, scroll lists and
@@ -224,11 +249,17 @@ requests. The HTTP API exposes the same data the dashboard renders: workspaces, 
 usage, jobs, and a Server-Sent Events feed for job output.
 
 Agent tool handoff is a core capability rather than a client script: `GET /api/agent-tools` lists
-the available targets, `POST /api/agent-tools/attach` registers a workspace path with the chosen
-tool, and `POST /api/agent-tools/open` switches to that tool on the workspace. Orca is the first
-target; the core resolves its CLI from `GRAZING_ORCA`, `PATH`, the macOS app bundle, and the
-standard Windows `LocalAppData` and `Program Files` locations, so launching the core from outside
-an Orca terminal still works.
+the available targets, `POST /api/agent-tools/preview` reports whether a path already maps to a
+project, `POST /api/agent-tools/attach` registers a workspace path with the chosen tool, and
+`POST /api/agent-tools/open` switches to that tool on the workspace. Orca is the first target; the
+core resolves its CLI from `GRAZING_ORCA`, `PATH`, the macOS app bundle, and the standard Windows
+`LocalAppData` and `Program Files` locations, so launching the core from outside an Orca terminal
+still works.
+
+Platform settings are owned and persisted by the core in `~/.grazing/settings.json`:
+`GET /api/settings` returns the stored settings and effective language, and `PUT /api/settings`
+updates them. `GET /api/workspaces/{id}/removal-plan` returns the same live removal plan the CLI
+uses, and `POST /api/build/preview` returns the create/add preview and conflict checks.
 
 ## Updates
 
@@ -308,6 +339,26 @@ API key; only use endpoints you trust.
 Branch generation always sends `thinking: {"type": "disabled"}` so naming stays fast. It sends
 the work description, project names, and existing branch names of the selected projects to the
 configured endpoint.
+
+### settings
+
+Read or change global platform settings. Settings live in `~/.grazing/settings.json`, separate
+from the workspace registry and service data, and are shared by the CLI, the core, and every
+client.
+
+```bash
+grazing settings
+grazing settings --json
+grazing settings --language en
+grazing settings --language zh-CN --json
+grazing settings --language system
+```
+
+`--language` accepts `en`, `zh-CN`, or `system`; `system` removes the stored choice so the
+effective language follows the system locale. The JSON output includes the stored settings, the
+effective language, warnings, and the config path. A missing or corrupt settings file safely
+falls back to defaults with a warning, and writes are locked and atomic while preserving unknown
+future fields.
 
 ### create
 
@@ -435,8 +486,11 @@ grazing remove --yes
 ```
 
 The last project cannot be removed this way; use `grazing ws rm` to remove the whole
-workspace. Untracked or modified files cause the command to stop unless `--force` is given.
-In a non-interactive session, `--yes` is required.
+workspace. The command builds a live plan and lists the worktree path, branch action, uncommitted
+changes, unpushed commits, and unmerged commits against base. Untracked or modified files cause
+the command to stop unless `--force` is given; deleting a branch with unpushed or unmerged commits
+is blocked unless `--keep-branches` or `--force-branch` is passed. In a non-interactive session,
+`--yes` is required.
 
 | Option | Description |
 | --- | --- |
@@ -444,6 +498,7 @@ In a non-interactive session, `--yes` is required.
 | `-p, --project <NAME>` | Project to remove. Inferred from the current worktree, otherwise prompted. |
 | `--keep-branches` | Keep the workspace branch in the source project. |
 | `-f, --force` | Remove a worktree that has uncommitted changes. |
+| `--force-branch` | Delete branches even when they have unpushed or unmerged commits. |
 | `--dry-run` | Show what would be removed without changing anything. |
 | `-y, --yes` | Skip the confirmation prompt. |
 | `--json` | Print the result as JSON. |
@@ -474,8 +529,9 @@ from disk.
 
 ### status
 
-Show one workspace with the state of every project: branch, recorded base, dirty files, commits
-ahead of and behind the base, unpushed commits, conflicts, and the latest commit.
+Show one workspace with the state of every project: branch, recorded base, dirty files broken
+down into staged, unstaged, and untracked, commits ahead of and behind the local base ref,
+unpushed commits, conflicts, and the latest commit.
 
 ```bash
 grazing status
@@ -491,17 +547,19 @@ intent     add passkey login
 source     ~/Code/apps
 path       ~/.grazing/workspace/apps/uo-work-tree
 
-PROJECT  BRANCH        BASE  DIRTY  AHEAD  BEHIND  UNPUSHED  CONFLICT  LAST
-api      uo-work-tree  main      2      3       1         2         -  1h ago  5f2c1ab  add /auth
-web      uo-work-tree  main  clean      1       0         1         -  3h ago  8d0b4c2  passkey button
+PROJECT  BRANCH        BASE  DIRTY  STAGED  UNSTAGED  UNTRACKED  AHEAD  BEHIND  UNPUSHED  CONFLICT  LAST
+api      uo-work-tree  main      2       1         1          0      3       1         2         -  1h ago  5f2c1ab  add /auth
+web      uo-work-tree  main  clean       0         0          0      1       0         1         -  3h ago  8d0b4c2  passkey button
 
 2 projects  ·  2 dirty  ·  0 conflicts  ·  4 ahead  ·  1 behind  ·  3 unpushed
+ahead/behind compare against the local base ref (no fetch); run `grazing status --fetch` to update from remotes
 ```
 
 The target can be an ID, `GROUP/NAME`, a bare name when it is unique, or a path. Inside a
 workspace, the target can be omitted. `--fetch` fetches each project's remote first; it is the
 only network access and failures are reported as warnings. `--json` includes staged, unstaged,
-and untracked counts per project, the latest commit, and a summary.
+and untracked counts per project, the latest commit, and a summary. ahead/behind always compare
+against local refs; without `--fetch` they may lag the remote.
 
 ### usage
 
@@ -548,8 +606,11 @@ grazing diff apps/uo-work-tree --name-only --json
 ```
 
 Patches are grouped by project. `--stat` shows a diffstat, `--name-only` lists changed files,
-and `-p/--project` limits the output to selected projects. Like `git diff`, untracked files are
-not part of the patch; `grazing status` counts them.
+and `-p/--project` limits the output to selected projects. `--base` includes untracked new files
+as added files in the files list, patch, stat, name-only, JSON, and API; oversized or binary
+untracked files are handled with bounded reads. Working and staged modes follow `git diff` and
+exclude untracked files, and print a note with how many untracked files were left out (use
+`--base` to include them).
 
 | Option | Description |
 | --- | --- |
@@ -689,14 +750,20 @@ grazing ws rm apps/uo-work-tree --dry-run
 ```
 
 Each project worktree and the workspace branch are deleted by default. `--keep-branches`
-leaves the branches in the source projects. Untracked or modified files cause the command to
-stop unless `--force` is given. The workspace is also removed from the registry; if its
+leaves the branches in the source projects. Before asking, the command builds a live plan and
+shows every project with its worktree path, branch action, uncommitted changes, unpushed commits,
+and unmerged commits against base, plus the workspace directory and the non-Git files it removes.
+Untracked or modified files cause the command to stop unless `--force` is given. Deleting a
+branch with unpushed or unmerged commits is blocked unless `--keep-branches` or
+`--force-branch` is passed; `--force` only covers dirty worktrees. `--dry-run` and `--json`
+include the full plan and blockers. The workspace is also removed from the registry; if its
 directory already disappeared, the registry entry and branches are cleaned up.
 
 | Option | Description |
 | --- | --- |
 | `--keep-branches` | Keep the workspace branch in every project. |
 | `-f, --force` | Remove worktrees that have uncommitted changes. |
+| `--force-branch` | Delete branches even when they have unpushed or unmerged commits. |
 | `--dry-run` | Show what would be removed without changing anything. |
 | `-y, --yes` | Skip the confirmation prompt. Required in a non-interactive session. |
 | `--json` | Print the result as JSON. |

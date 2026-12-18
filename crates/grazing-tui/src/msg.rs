@@ -1,5 +1,4 @@
 use crate::app::{App, Focus, LogKind, ToastKind, View};
-use crate::build::BuildState;
 use crate::overlay::Overlay;
 use crate::task::{self, LineLevel, Msg};
 use std::time::{Duration, Instant};
@@ -245,32 +244,32 @@ impl App {
                 dir,
                 projects,
             } => {
-                if let Some(state) = last_build(&mut self.overlays) {
+                if let Some(state) = crate::app::msg_extra::last_build(&mut self.overlays) {
                     state.apply_scan(token, dir, projects);
                 }
             }
             Msg::ScanFailed { token, error } => {
-                if let Some(state) = last_build(&mut self.overlays) {
+                if let Some(state) = crate::app::msg_extra::last_build(&mut self.overlays) {
                     state.apply_scan_error(token, error);
                 }
             }
             Msg::BranchesLoaded { token, branches } => {
-                if let Some(state) = last_build(&mut self.overlays) {
+                if let Some(state) = crate::app::msg_extra::last_build(&mut self.overlays) {
                     state.apply_branches(token, branches);
                 }
             }
             Msg::BranchesFailed { token, error } => {
-                if let Some(state) = last_build(&mut self.overlays) {
+                if let Some(state) = crate::app::msg_extra::last_build(&mut self.overlays) {
                     state.apply_branch_error(token, error);
                 }
             }
             Msg::SuggestLoaded { token, names } => {
-                if let Some(state) = last_build(&mut self.overlays) {
+                if let Some(state) = crate::app::msg_extra::last_build(&mut self.overlays) {
                     state.apply_suggestions(token, names);
                 }
             }
             Msg::SuggestFailed { token, error } => {
-                if let Some(state) = last_build(&mut self.overlays) {
+                if let Some(state) = crate::app::msg_extra::last_build(&mut self.overlays) {
                     state.apply_suggestion_error(token, error);
                 }
             }
@@ -326,16 +325,19 @@ impl App {
                     .as_ref()
                     .map(|job| job.title.clone())
                     .unwrap_or_default();
-                self.activity.finish(ok, code, duration, error.as_deref());
+                self.activity
+                    .finish(self.lang, ok, code, duration, error.as_deref());
                 let select_ref = self.job_select.remove(&id).flatten();
                 if ok {
                     if let Some(reference) = select_ref {
                         self.pending_select_ref = Some(reference);
                     }
-                    self.toast(ToastKind::Success, format!("{title} · done"));
+                    let text = self.tr("{title} · done", &[("title", &title)]);
+                    self.toast(ToastKind::Success, text);
                 } else {
                     self.pending_handoff = None;
-                    self.toast(ToastKind::Error, format!("{title} · failed"));
+                    let text = self.tr("{title} · failed", &[("title", &title)]);
+                    self.toast(ToastKind::Error, text);
                 }
                 self.upgrade_finished(ok);
                 self.request_list();
@@ -358,10 +360,16 @@ impl App {
                         .as_ref()
                         .map(|job| job.title.clone())
                         .unwrap_or_default();
-                    self.activity
-                        .finish(false, None, Duration::ZERO, Some(error.as_str()));
+                    self.activity.finish(
+                        self.lang,
+                        false,
+                        None,
+                        Duration::ZERO,
+                        Some(error.as_str()),
+                    );
                     self.job_select.remove(&id);
-                    self.toast(ToastKind::Error, format!("{title} · failed"));
+                    let text = self.tr("{title} · failed", &[("title", &title)]);
+                    self.toast(ToastKind::Error, text);
                 }
             }
             Msg::AgentToolsLoaded { tools } => {
@@ -385,7 +393,11 @@ impl App {
                 if matches!(self.overlays.last(), Some(Overlay::AgentTools(_))) {
                     self.overlays.pop();
                 }
-                self.toast(ToastKind::Success, format!("{label} · {}", attachment.name));
+                let text = self.tr(
+                    "{label} · {name} · attached",
+                    &[("label", &label), ("name", &attachment.name)],
+                );
+                self.toast(ToastKind::Success, text);
                 task::open_agent(
                     self.tx.clone(),
                     self.client.clone(),
@@ -401,24 +413,57 @@ impl App {
                 method,
                 error,
             } => match error {
-                Some(error) => self.toast(
-                    ToastKind::Error,
-                    format!("{label} · {name} · open failed: {error}"),
-                ),
+                Some(error) => {
+                    let text = self.tr(
+                        "{label} · {name} · open failed: {error}",
+                        &[("label", &label), ("name", &name), ("error", &error)],
+                    );
+                    self.toast(ToastKind::Error, text);
+                }
                 None => {
                     let detail = if method == "window" {
-                        "opened in a new window"
+                        self.t("opened in a new window")
                     } else {
-                        "switched to it"
+                        self.t("switched to it")
                     };
-                    self.toast(ToastKind::Success, format!("{label} · {name} · {detail}"));
+                    let text = self.tr(
+                        "{label} · {name} · {detail}",
+                        &[("label", &label), ("name", &name), ("detail", detail)],
+                    );
+                    self.toast(ToastKind::Success, text);
                 }
             },
             Msg::AgentAttachFailed { error } => {
                 if let Some(Overlay::AgentTools(state)) = self.overlays.last_mut() {
                     state.attaching = false;
-                    state.error = Some(error);
+                    state.error = Some(error.clone());
                 }
+                let text = self.tr("attach failed: {error}", &[("error", &error)]);
+                self.toast(ToastKind::Error, text);
+            }
+            Msg::SettingsSaved { request, payload } => {
+                self.on_settings_saved(request, payload);
+            }
+            Msg::SettingsSaveFailed { request, error } => {
+                self.on_settings_failed(request, &error);
+            }
+            Msg::RemovalPlanLoaded { token, plan } => {
+                self.on_removal_plan_loaded(token, plan);
+            }
+            Msg::RemovalPlanFailed { token, error } => {
+                self.on_removal_plan_failed(token, &error);
+            }
+            Msg::BuildPreviewLoaded { token, preview } => {
+                self.on_build_preview_loaded(token, preview);
+            }
+            Msg::BuildPreviewFailed { token, error } => {
+                self.on_build_preview_failed(token, &error);
+            }
+            Msg::AgentPreviewLoaded { token, preview } => {
+                self.on_agent_preview_loaded(token, preview);
+            }
+            Msg::AgentPreviewFailed { token, error } => {
+                self.on_agent_preview_failed(token, &error);
             }
             Msg::Update(message) => self.apply_update(message),
             Msg::CoreConnected => {
@@ -440,24 +485,10 @@ impl App {
                 if self.core_connected {
                     self.core_connected = false;
                     self.core_error = Some(error.clone());
-                    self.toast(ToastKind::Error, "core disconnected");
+                    self.toast(ToastKind::Error, self.t("core disconnected"));
                 }
             }
-            Msg::WorkspaceUpdated { id } => {
-                if self.selected.as_deref() == Some(id.as_str()) {
-                    self.request_snapshot(true);
-                }
-                if self.view == View::Changes {
-                    self.request_diff(true);
-                }
-            }
+            Msg::WorkspaceUpdated { id } => self.on_workspace_updated(&id),
         }
     }
-}
-
-fn last_build(overlays: &mut [Overlay]) -> Option<&mut BuildState> {
-    overlays.iter_mut().rev().find_map(|overlay| match overlay {
-        Overlay::Build(state) => Some(state),
-        _ => None,
-    })
 }

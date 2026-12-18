@@ -1,4 +1,5 @@
 use super::{BuildMode, BuildState, BuildStep};
+use crate::i18n::Language;
 use grazing_schema::Project;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -32,7 +33,7 @@ fn builds_a_create_job() {
     state.chosen_name = Some("demo".to_string());
     state.bases.insert("api".to_string(), "main".to_string());
     state.bases.insert("web".to_string(), "dev".to_string());
-    let job = state.job(7).unwrap();
+    let job = state.job(7, Language::English).unwrap();
     assert_eq!(job.id, 7);
     assert_eq!(job.select_ref.as_deref(), Some("projects/demo"));
     assert_eq!(job.args[0], "create");
@@ -40,7 +41,13 @@ fn builds_a_create_job() {
     assert!(job.args.contains(&"api=main".to_string()));
     assert!(job.args.contains(&"web=dev".to_string()));
     state.intent.set("add passkey login");
-    assert!(state.job(8).unwrap().args.contains(&"--intent".to_string()));
+    assert!(
+        state
+            .job(8, Language::English)
+            .unwrap()
+            .args
+            .contains(&"--intent".to_string())
+    );
 }
 
 #[test]
@@ -60,7 +67,7 @@ fn builds_an_add_job() {
     state.mode = BuildMode::Add;
     state.step = BuildStep::Bases;
     state.bases.insert("db".to_string(), "main".to_string());
-    let job = state.job(3).unwrap();
+    let job = state.job(3, Language::English).unwrap();
     assert_eq!(job.args[0], "add");
     assert!(job.args.contains(&"apps/demo".to_string()));
     assert!(job.args.contains(&"--dir".to_string()));
@@ -77,7 +84,7 @@ fn rejects_an_existing_branch() {
         "api".to_string(),
         vec!["main".to_string(), "demo".to_string()],
     );
-    assert!(state.confirm_name().is_err());
+    assert!(state.confirm_name(Language::English).is_err());
 }
 
 #[test]

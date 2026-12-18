@@ -1,3 +1,5 @@
+use crate::i18n;
+use grazing_schema::Language;
 use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy)]
@@ -72,7 +74,7 @@ impl Activity {
         }
     }
 
-    pub fn start(&mut self, id: u64, title: &str) {
+    pub fn start(&mut self, id: u64, title: &str, detail: Option<&str>) {
         self.job = Some(Job {
             id,
             remote_id: None,
@@ -82,9 +84,21 @@ impl Activity {
         });
         self.follow = true;
         self.push(LogKind::Command, &format!("▸ {title}"));
+        if let Some(detail) = detail
+            && !detail.is_empty()
+        {
+            self.push(LogKind::Dim, &format!("  {detail}"));
+        }
     }
 
-    pub fn finish(&mut self, ok: bool, code: Option<i32>, duration: Duration, error: Option<&str>) {
+    pub fn finish(
+        &mut self,
+        lang: Language,
+        ok: bool,
+        code: Option<i32>,
+        duration: Duration,
+        error: Option<&str>,
+    ) {
         let Some(job) = self.job.take() else {
             return;
         };
@@ -94,14 +108,29 @@ impl Activity {
             format!("{}ms", duration.as_millis())
         };
         if ok {
-            self.push(LogKind::Success, &format!("✓ {} · {elapsed}", job.title));
+            self.push(
+                LogKind::Success,
+                &i18n::tr(
+                    lang,
+                    "✓ {title} · {elapsed}",
+                    &[("title", &job.title), ("elapsed", &elapsed)],
+                ),
+            );
         } else {
             let code = code
                 .map(|code| format!("exit {code}"))
-                .unwrap_or_else(|| "stopped".to_string());
+                .unwrap_or_else(|| i18n::t(lang, "stopped").to_string());
             self.push(
                 LogKind::Error,
-                &format!("✕ {} · {code} · {elapsed}", job.title),
+                &i18n::tr(
+                    lang,
+                    "✕ {title} · {code} · {elapsed}",
+                    &[
+                        ("title", &job.title),
+                        ("code", &code),
+                        ("elapsed", &elapsed),
+                    ],
+                ),
             );
             if let Some(error) = error {
                 self.push(LogKind::Error, error);

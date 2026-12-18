@@ -1,4 +1,5 @@
-use grazing_schema::{AgentTool, JobSnapshot, Project, WorkspaceDetails};
+use grazing_schema::{AgentTool, JobSnapshot, Language, Project, WorkspaceDetails};
+pub use grazing_schema::{BuildPreviewProjectRequest, BuildPreviewRequest};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -17,11 +18,15 @@ pub const UPDATE_CHECK: &str = "/api/update/check";
 pub const AGENT_TOOLS: &str = "/api/agent-tools";
 pub const AGENT_ATTACH: &str = "/api/agent-tools/attach";
 pub const AGENT_OPEN: &str = "/api/agent-tools/open";
+pub const AGENT_PREVIEW: &str = "/api/agent-tools/preview";
+pub const BUILD_PREVIEW: &str = "/api/build/preview";
+pub const SETTINGS: &str = "/api/settings";
 pub const EVENTS: &str = "/api/events";
 pub const WORKSPACE: &str = "/api/workspaces/{id}";
 pub const WORKSPACE_STATUS: &str = "/api/workspaces/{id}/status";
 pub const WORKSPACE_DIFF: &str = "/api/workspaces/{id}/diff";
 pub const WORKSPACE_PATCH: &str = "/api/workspaces/{id}/diff/patch";
+pub const WORKSPACE_REMOVAL_PLAN: &str = "/api/workspaces/{id}/removal-plan";
 pub const JOB: &str = "/api/jobs/{id}";
 pub const JOB_LOG: &str = "/api/jobs/{id}/log";
 pub const JOB_CANCEL: &str = "/api/jobs/{id}/cancel";
@@ -40,6 +45,10 @@ pub fn workspace_diff(id: &str) -> String {
 
 pub fn workspace_patch(id: &str) -> String {
     format!("/api/workspaces/{id}/diff/patch")
+}
+
+pub fn workspace_removal_plan(id: &str) -> String {
+    format!("/api/workspaces/{id}/removal-plan")
 }
 
 pub fn job(id: &str) -> String {
@@ -81,6 +90,8 @@ pub struct DiffPayload {
     pub files: Vec<grazing_schema::FileEntry>,
     #[serde(default)]
     pub errors: Vec<(String, String)>,
+    #[serde(default)]
+    pub untracked: usize,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -133,4 +144,17 @@ pub struct JobOutputEvent {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct WorkspaceEvent {
     pub id: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct SettingsUpdate {
+    #[serde(default)]
+    pub language: Option<Language>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct AgentPreviewRequest {
+    pub tool: String,
+    pub path: String,
+    pub name: String,
 }

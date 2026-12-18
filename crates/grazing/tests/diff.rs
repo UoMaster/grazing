@@ -141,3 +141,165 @@ fn diff_filters_and_reports_unknown_projects() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("is not in workspace"), "{stderr}");
 }
+
+#[test]
+fn diff_base_includes_untracked_files() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    assert_success(&run_create(&fixture, "untracked", &["--project", "A"]));
+    let workspace = fixture.workspace("parent/untracked");
+    let worktree = workspace.join("A");
+    fs::write(worktree.join("new.txt"), "line one\nline two\n").unwrap();
+    fs::write(worktree.join("bin.dat"), [0u8, 1, 2, 3]).unwrap();
+    fs::write(worktree.join("empty.txt"), "").unwrap();
+    fs::write(worktree.join("large.txt"), vec![b'a'; 1_048_577]).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let script = worktree.join("run.sh");
+        fs::write(&script, "#!/bin/sh\necho hi\n").unwrap();
+        let mut permissions = fs::metadata(&script).unwrap().permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&script, permissions).unwrap();
+    }
+
+    let output = grazing(&fixture.home)
+        .args(["diff", "parent/untracked", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["projects"][0]["files"].as_array().unwrap().len(), 0);
+    #[cfg(unix)]
+    let expected_untracked = 5;
+    #[cfg(not(unix))]
+    let expected_untracked = 4;
+    assert_eq!(json["projects"][0]["untracked"], expected_untracked);
+    assert_eq!(json["totals"]["untracked"], expected_untracked);
+
+    let output = grazing(&fixture.home)
+        .args(["diff", "parent/untracked"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("No changes."), "{stdout}");
+    assert!(
+        stdout.contains(&format!(
+            "note: {expected_untracked} untracked files not included"
+        )),
+        "{stdout}"
+    );
+
+    let output = grazing(&fixture.home)
+        .args(["diff", "parent/untracked", "--base", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["mode"], "base");
+    let files = json["projects"][0]["files"].as_array().unwrap();
+    let find = |path: &str| {
+        files
+            .iter()
+            .find(|file| file["path"] == path)
+            .unwrap_or_else(|| panic!("missing {path} in {files:?}"))
+    };
+    assert_eq!(find("new.txt")["additions"], 2);
+    assert_eq!(find("new.txt")["deletions"], 0);
+    assert_eq!(find("new.txt")["binary"], false);
+    assert_eq!(find("empty.txt")["additions"], 0);
+    assert_eq!(find("bin.dat")["binary"], true);
+    assert_eq!(find("large.txt")["binary"], true);
+    assert_eq!(find("large.txt")["additions"], 0);
+    #[cfg(unix)]
+    assert_eq!(find("run.sh")["additions"], 2);
+    let patch = json["projects"][0]["patch"].as_str().unwrap();
+    assert!(patch.contains("diff --git a/new.txt b/new.txt"), "{patch}");
+    assert!(patch.contains("new file mode 100644"), "{patch}");
+    assert!(patch.contains("+line one"), "{patch}");
+    assert!(
+        patch.contains("Binary files /dev/null and b/bin.dat differ"),
+        "{patch}"
+    );
+    #[cfg(unix)]
+    assert!(patch.contains("new file mode 100755"), "{patch}");
+
+    let output = grazing(&fixture.home)
+        .args(["diff", "parent/untracked", "--base", "--name-only"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    for path in ["new.txt", "bin.dat", "empty.txt", "large.txt"] {
+        assert!(stdout.contains(path), "{stdout}");
+    }
+
+    let output = grazing(&fixture.home)
+        .args(["diff", "parent/untracked", "--base", "--stat"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("new.txt"), "{stdout}");
+    assert!(stdout.contains("bin.dat"), "{stdout}");
+    assert!(stdout.contains("files changed"), "{stdout}");
+
+    let output = grazing(&fixture.home)
+        .args(["api", "diff", "parent/untracked", "--mode", "base"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["untracked"], 0);
+    assert!(
+        json["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|file| file["path"] == "new.txt")
+    );
+
+    let output = grazing(&fixture.home)
+        .args([
+            "api",
+            "patch",
+            "parent/untracked",
+            "--mode",
+            "base",
+            "--project",
+            "A",
+            "--path",
+            "new.txt",
+        ])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let text = json["text"].as_str().unwrap();
+    assert!(text.contains("new file mode 100644"), "{text}");
+    assert!(text.contains("+line two"), "{text}");
+
+    let output = grazing(&fixture.home)
+        .args([
+            "api",
+            "patch",
+            "parent/untracked",
+            "--mode",
+            "base",
+            "--project",
+            "A",
+            "--path",
+            "bin.dat",
+        ])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(
+        json["text"]
+            .as_str()
+            .unwrap()
+            .contains("Binary files /dev/null and b/bin.dat differ")
+    );
+}

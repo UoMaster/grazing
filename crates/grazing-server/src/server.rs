@@ -2,6 +2,9 @@ use crate::auth::{bearer, origin_allowed, public_path};
 use crate::config::Config;
 use crate::error::{ApiError, ApiResult};
 use crate::service::{self, Lock};
+
+mod handlers;
+use self::handlers::{build_preview, removal_plan, settings, update_settings};
 use anyhow::{Context, Result};
 use axum::Json;
 use axum::Router;
@@ -121,6 +124,10 @@ fn router(state: AppState) -> Router {
         .route(protocol::AGENT_TOOLS, get(crate::agents::tools))
         .route(protocol::AGENT_ATTACH, post(crate::agents::attach))
         .route(protocol::AGENT_OPEN, post(crate::agents::open))
+        .route(protocol::AGENT_PREVIEW, post(crate::agents::preview))
+        .route(protocol::BUILD_PREVIEW, post(build_preview))
+        .route(protocol::SETTINGS, get(settings).put(update_settings))
+        .route(protocol::WORKSPACE_REMOVAL_PLAN, get(removal_plan))
         .route(protocol::JOBS, get(list_jobs).post(create_job))
         .route(protocol::UPDATE, get(crate::update::status))
         .route(protocol::UPDATE_CHECK, post(crate::update::check))

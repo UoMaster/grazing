@@ -1,11 +1,12 @@
 use anyhow::{Context, Result, bail};
 use grazing_protocol::{
-    AgentToolsPayload, BranchesPayload, DiffPayload, JobsPayload, PatchPayload, ScanPayload,
-    SnapshotPayload, SuggestPayload,
+    AgentPreviewRequest, AgentToolsPayload, BranchesPayload, BuildPreviewRequest, DiffPayload,
+    JobsPayload, PatchPayload, ScanPayload, SettingsUpdate, SnapshotPayload, SuggestPayload,
 };
 use grazing_schema::{
-    AgentActivation, AgentAttachment, AgentTool, DiffMode, JobRequest, JobSnapshot, Registration,
-    StatusOutput, UpdateStatus, Usage,
+    AgentActivation, AgentAttachment, AgentPreview, AgentTool, BuildPreview, DiffMode, JobRequest,
+    JobSnapshot, Language, Registration, RemovalPlan, SettingsPayload, StatusOutput, UpdateStatus,
+    Usage,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -100,6 +101,35 @@ impl Client {
             &[("mode", mode.label()), ("project", project), ("path", path)],
         )?;
         Ok(payload.text)
+    }
+
+    pub fn settings(&self) -> Result<SettingsPayload> {
+        self.get_json(grazing_protocol::SETTINGS, &[])
+    }
+
+    pub fn update_settings(&self, language: Option<Language>) -> Result<SettingsPayload> {
+        self.put_json(grazing_protocol::SETTINGS, &SettingsUpdate { language })
+    }
+
+    pub fn removal_plan(&self, workspace: &str, project: Option<&str>) -> Result<RemovalPlan> {
+        let query = project.map(|project| ("project", project));
+        let query = query.into_iter().collect::<Vec<_>>();
+        self.get_json(&grazing_protocol::workspace_removal_plan(workspace), &query)
+    }
+
+    pub fn build_preview(&self, request: &BuildPreviewRequest) -> Result<BuildPreview> {
+        self.post_json(grazing_protocol::BUILD_PREVIEW, request)
+    }
+
+    pub fn agent_preview(&self, tool: &str, path: &str, name: &str) -> Result<AgentPreview> {
+        self.post_json(
+            grazing_protocol::AGENT_PREVIEW,
+            &AgentPreviewRequest {
+                tool: tool.to_string(),
+                path: path.to_string(),
+                name: name.to_string(),
+            },
+        )
     }
 
     pub fn usage(&self, disk: bool) -> Result<Usage> {
@@ -221,6 +251,19 @@ impl Client {
         let response = self
             .api
             .post(format!("{}{path}", self.base))
+            .header("Authorization", &self.auth())
+            .send_json(body)?;
+        decode(response)
+    }
+
+    fn put_json<T, B>(&self, path: &str, body: &B) -> Result<T>
+    where
+        T: DeserializeOwned,
+        B: Serialize + ?Sized,
+    {
+        let response = self
+            .api
+            .put(format!("{}{path}", self.base))
             .header("Authorization", &self.auth())
             .send_json(body)?;
         decode(response)

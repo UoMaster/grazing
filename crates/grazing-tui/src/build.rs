@@ -1,8 +1,9 @@
 use crate::branch;
+use crate::i18n::{self, Language};
 use crate::input::TextInput;
 use crate::task::JobSpec;
 use crate::util;
-use grazing_schema::Project;
+use grazing_schema::{BuildPreview, BuildPreviewProjectRequest, BuildPreviewRequest, Project};
 mod flow;
 
 #[cfg(test)]
@@ -14,18 +15,19 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT_BUILD: AtomicU64 = AtomicU64::new(1_000_000);
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BuildMode {
     Create,
     Add,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BuildStep {
     Projects,
     Intent,
     Name,
     Bases,
+    Preview,
 }
 
 pub struct NameState {
@@ -79,6 +81,11 @@ pub struct BuildState {
     pub existing: HashSet<String>,
     pub workspace: Option<String>,
     pub error: Option<String>,
+    pub preview: Option<BuildPreview>,
+    pub preview_loading: bool,
+    pub preview_error: Option<String>,
+    pub preview_token: u64,
+    pub preview_scroll: usize,
 }
 
 impl BuildState {
@@ -132,6 +139,11 @@ impl BuildState {
             existing,
             workspace,
             error: None,
+            preview: None,
+            preview_loading: false,
+            preview_error: None,
+            preview_token: 0,
+            preview_scroll: 0,
         }
     }
 
@@ -144,8 +156,8 @@ impl BuildState {
 
     pub fn steps(&self) -> &'static [&'static str] {
         match self.mode {
-            BuildMode::Create => &["source", "intent", "name", "base"],
-            BuildMode::Add => &["projects", "base"],
+            BuildMode::Create => &["source", "intent", "name", "base", "preview"],
+            BuildMode::Add => &["projects", "base", "preview"],
         }
     }
 
@@ -159,6 +171,13 @@ impl BuildState {
                     3
                 } else {
                     1
+                }
+            }
+            BuildStep::Preview => {
+                if self.mode == BuildMode::Create {
+                    4
+                } else {
+                    2
                 }
             }
         }
@@ -182,6 +201,11 @@ impl BuildState {
         self.name = NameState::default();
         self.chosen_name = None;
         self.error = None;
+        self.preview = None;
+        self.preview_loading = false;
+        self.preview_error = None;
+        self.preview_token += 1;
+        self.preview_scroll = 0;
         (
             self.scan_token,
             PathBuf::from(self.dir.value.trim().to_string()),
@@ -301,14 +325,14 @@ impl BuildState {
         current == util::display_path(dir) || std::path::Path::new(current) == dir
     }
 
-    pub fn advance_projects(&mut self) -> bool {
+    pub fn advance_projects(&mut self, lang: Language) -> bool {
         if !self.dir_matches_scan() {
-            self.error = Some("scan the directory first".to_string());
+            self.error = Some(i18n::t(lang, "scan the directory first").to_string());
             self.dir_focus = true;
             return false;
         }
         if self.selected.is_empty() {
-            self.error = Some("select at least one project".to_string());
+            self.error = Some(i18n::t(lang, "select at least one project").to_string());
             return false;
         }
         self.error = None;
@@ -322,6 +346,93 @@ impl BuildState {
                 true
             }
         }
+    }
+
+    pub fn begin_preview(&mut self, lang: Language) -> Result<(u64, BuildPreviewRequest), String> {
+        if self.branches_loading {
+            return Err(i18n::t(lang, "branches are still loading").to_string());
+        }
+        let projects = self.selected_projects();
+        if projects.is_empty() {
+            return Err(i18n::t(lang, "select at least one project").to_string());
+        }
+        let mut entries = Vec::with_capacity(projects.len());
+        for project in &projects {
+            let base = self.bases.get(&project.name).cloned().ok_or_else(|| {
+                i18n::tr(
+                    lang,
+                    "choose a base branch for {project}",
+                    &[("project", &project.name)],
+                )
+            })?;
+            entries.push(BuildPreviewProjectRequest {
+                name: project.name.clone(),
+                base,
+            });
+        }
+        let request =
+            match self.mode {
+                BuildMode::Create => {
+                    let name = self
+                        .chosen_name
+                        .clone()
+                        .ok_or_else(|| i18n::t(lang, "branch name is missing").to_string())?;
+                    let dir = self.scanned_dir.clone().ok_or_else(|| {
+                        i18n::t(lang, "scan the source directory first").to_string()
+                    })?;
+                    let intent = self.intent.value.trim().to_string();
+                    BuildPreviewRequest {
+                        mode: "create".to_string(),
+                        directory: dir.display().to_string(),
+                        workspace: None,
+                        name: Some(name),
+                        intent: (!intent.is_empty()).then_some(intent),
+                        projects: entries,
+                    }
+                }
+                BuildMode::Add => {
+                    let workspace = self
+                        .workspace
+                        .clone()
+                        .ok_or_else(|| i18n::t(lang, "workspace is missing").to_string())?;
+                    let dir = self.scanned_dir.clone().ok_or_else(|| {
+                        i18n::t(lang, "scan the source directory first").to_string()
+                    })?;
+                    BuildPreviewRequest {
+                        mode: "add".to_string(),
+                        directory: dir.display().to_string(),
+                        workspace: Some(workspace),
+                        name: None,
+                        intent: None,
+                        projects: entries,
+                    }
+                }
+            };
+        self.preview_token += 1;
+        self.preview_loading = true;
+        self.preview = None;
+        self.preview_error = None;
+        self.preview_scroll = 0;
+        self.error = None;
+        self.step = BuildStep::Preview;
+        Ok((self.preview_token, request))
+    }
+
+    pub fn apply_preview(&mut self, token: u64, preview: BuildPreview) {
+        if token != self.preview_token {
+            return;
+        }
+        self.preview_loading = false;
+        self.preview = Some(preview);
+        self.preview_error = None;
+    }
+
+    pub fn apply_preview_error(&mut self, token: u64, error: String) {
+        if token != self.preview_token {
+            return;
+        }
+        self.preview_loading = false;
+        self.preview_error = Some(error);
     }
 }
 

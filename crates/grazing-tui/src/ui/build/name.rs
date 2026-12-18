@@ -17,7 +17,11 @@ pub(super) fn render_name(
             body.x,
             body.y + 1,
             body.width,
-            &format!("{} asking the model for three branch names…", app.spinner()),
+            &format!(
+                "{} {}",
+                app.spinner(),
+                app.t("asking the model for three branch names…")
+            ),
             Style::new()
                 .fg(theme.accent)
                 .bg(theme.panel_bg)
@@ -36,7 +40,7 @@ pub(super) fn render_name(
             body.x,
             body.y + 4,
             body.width,
-            "tab type a name · esc back",
+            app.t("tab type a name · esc back"),
             Style::new().fg(theme.overlay0).bg(theme.panel_bg),
         );
         return;
@@ -47,7 +51,7 @@ pub(super) fn render_name(
             body.x,
             body.y + 1,
             body.width,
-            "branch name",
+            app.t("branch name"),
             Style::new()
                 .fg(theme.text)
                 .bg(theme.panel_bg)
@@ -60,7 +64,9 @@ pub(super) fn render_name(
             body.x,
             body.y + 4,
             body.width,
-            "lowercase letters, digits, and single hyphens · this is also the directory name",
+            app.t(
+                "lowercase letters, digits, and single hyphens · this is also the directory name",
+            ),
             Style::new().fg(theme.overlay1).bg(theme.panel_bg),
         );
         if let Some(error) = &state.name.error {
@@ -80,7 +86,7 @@ pub(super) fn render_name(
         body.x,
         body.y + 1,
         body.width,
-        "branch name",
+        app.t("branch name"),
         Style::new()
             .fg(theme.text)
             .bg(theme.panel_bg)
@@ -128,12 +134,13 @@ pub(super) fn render_name(
         body.x,
         body.bottom().saturating_sub(1),
         body.width,
-        "enter use · r regenerate · tab type a name · esc back",
+        app.t("enter use · r regenerate · tab type a name · esc back"),
         Style::new().fg(theme.overlay0).bg(theme.panel_bg),
     );
 }
 
 pub(super) fn render_bases(
+    app: &App,
     state: &BuildState,
     body: Rect,
     buf: &mut Buffer,
@@ -148,7 +155,7 @@ pub(super) fn render_bases(
         body.x,
         body.y + 1,
         body.width,
-        "base branches",
+        app.t("base branches"),
         Style::new()
             .fg(theme.text)
             .bg(theme.panel_bg)
@@ -159,9 +166,9 @@ pub(super) fn render_bases(
         Rect::new(body.x, body.y + 1, body.width.saturating_sub(1), 1),
         body.y + 1,
         if state.branches_loading {
-            "loading branches…"
+            app.t("loading branches…")
         } else {
-            "enter change · c create"
+            app.t("enter change · c preview")
         },
         Style::new().fg(theme.overlay0).bg(theme.panel_bg),
     );

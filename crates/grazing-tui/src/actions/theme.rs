@@ -81,7 +81,8 @@ impl App {
         self.theme_config.auto_switch = false;
         self.refresh_theme();
         self.overlays.pop();
-        self.toast(ToastKind::Success, format!("theme · {name}"));
+        let text = self.tr("theme · {name}", &[("name", &name)]);
+        self.toast(ToastKind::Success, text);
     }
 
     pub fn theme_cancel(&mut self) {

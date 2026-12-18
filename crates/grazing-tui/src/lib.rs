@@ -6,6 +6,7 @@ mod clipboard;
 pub(crate) mod data;
 mod format;
 mod hit;
+mod i18n;
 mod input;
 mod keys;
 mod msg;
@@ -92,6 +93,14 @@ pub fn run() -> Result<()> {
     let snapshot = client.snapshot()?;
     let (tx, rx) = mpsc::channel();
     let mut app = app::App::new(snapshot.workspaces, tx.clone(), client.clone());
+    match client.settings() {
+        Ok(payload) => app.apply_settings(payload),
+        Err(error) => {
+            app.set_language(grazing_schema::Language::system_default());
+            app.activity
+                .push(app::LogKind::Error, &format!("settings: {error:#}"));
+        }
+    }
     let (theme_config, theme_diagnostics) = theme::load();
     app.apply_theme_config(theme_config, theme_diagnostics);
     task::spawn_events(tx, client);
@@ -130,9 +139,7 @@ pub fn run() -> Result<()> {
                     app.dirty = true;
                 }
                 Event::FocusGained => {
-                    app.request_snapshot(true);
-                    app.request_list();
-                    app.dirty = true;
+                    app.focus_refresh();
                 }
                 Event::FocusLost => {
                     app.mouse = (u16::MAX, u16::MAX);

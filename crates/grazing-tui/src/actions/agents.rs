@@ -8,7 +8,10 @@ use grazing_schema::WorkspaceDetails;
 impl App {
     pub fn attach_selected_workspace(&mut self) {
         let Some(details) = self.selected_details().cloned() else {
-            self.toast(crate::app::ToastKind::Error, "select a workspace first");
+            self.toast(
+                crate::app::ToastKind::Error,
+                self.t("select a workspace first"),
+            );
             return;
         };
         self.open_agents(&details);
@@ -79,20 +82,41 @@ impl App {
             let reason = tool
                 .reason
                 .clone()
-                .unwrap_or_else(|| "not available".to_string());
+                .unwrap_or_else(|| self.t("not available").to_string());
             self.agent_error(reason);
             return;
         }
-        if let Some(Overlay::AgentTools(state)) = self.overlays.last_mut() {
+        let tool_id = tool.id.clone();
+        let path = state.path.clone();
+        let name = state.input.value.trim().to_string();
+        let token = {
+            let Some(Overlay::AgentTools(state)) = self.overlays.last_mut() else {
+                return;
+            };
             state.step = AgentStep::Name;
             state.error = None;
-        }
+            state.preview = None;
+            state.preview_loading = true;
+            state.preview_error = None;
+            state.preview_token += 1;
+            state.preview_token
+        };
+        task::load_agent_preview(
+            self.tx.clone(),
+            self.client.clone(),
+            token,
+            tool_id,
+            path,
+            name,
+        );
+        self.dirty = true;
     }
 
     pub fn agent_back(&mut self) {
         if let Some(Overlay::AgentTools(state)) = self.overlays.last_mut() {
             state.step = AgentStep::Tools;
             state.error = None;
+            state.preview_loading = false;
         }
     }
 
@@ -110,7 +134,7 @@ impl App {
         let path = state.path.clone();
         let name = state.input.value.trim().to_string();
         if name.is_empty() {
-            self.agent_error("type a project name".to_string());
+            self.agent_error(self.t("type a project name").to_string());
             return;
         }
         if let Some(Overlay::AgentTools(state)) = self.overlays.last_mut() {

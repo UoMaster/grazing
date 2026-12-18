@@ -48,7 +48,7 @@ fn rows(app: &App) -> Vec<Row> {
         return snapshot
             .projects
             .iter()
-            .map(|project| row_from_status(project, &details.branch))
+            .map(|project| row_from_status(app, project, &details.branch))
             .collect();
     }
     details
@@ -70,23 +70,25 @@ fn rows(app: &App) -> Vec<Row> {
         .collect()
 }
 
-fn row_from_status(project: &ProjectStatus, workspace_branch: &str) -> Row {
+fn row_from_status(app: &App, project: &ProjectStatus, workspace_branch: &str) -> Row {
     let last = project
         .last_commit
         .as_ref()
         .map(|commit| {
-            format!(
-                "{} {} · {}",
-                &commit.hash[..commit.hash.len().min(7)],
-                commit.subject,
-                relative_time(commit.timestamp)
+            app.tr(
+                "{hash} {subject} · {when}",
+                &[
+                    ("hash", &commit.hash[..commit.hash.len().min(7)]),
+                    ("subject", &commit.subject),
+                    ("when", &relative_time(app.lang, commit.timestamp)),
+                ],
             )
         })
         .unwrap_or_else(|| "-".to_string());
     let error = project.error.clone().or_else(|| project.base_error.clone());
     let branch = project.branch.clone().unwrap_or_else(|| {
         if project.present {
-            "detached".to_string()
+            app.t("detached").to_string()
         } else {
             "-".to_string()
         }
@@ -152,7 +154,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             area.x + 2,
             area.y + 1,
             area.width.saturating_sub(4),
-            "no projects in this workspace · press a to add one",
+            app.t("no projects in this workspace · press a to add one"),
             Style::new().fg(theme.overlay1).bg(theme.bg),
         );
         hits.push(Hit::new(area, HitAction::Scroll(ScrollArea::Overview)));
@@ -168,12 +170,12 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
     let plan = plan(width, max_name);
     let mut x = inner_x + 2;
     for (label, value_width) in [
-        ("project", plan.name),
-        ("changes", CHANGES_WIDTH),
-        ("ahead", AHEAD_WIDTH),
-        ("sync", SYNC_WIDTH),
-        ("pull", PULL_WIDTH),
-        ("push", PUSH_WIDTH),
+        (app.t("project"), plan.name),
+        (app.t("changes"), CHANGES_WIDTH),
+        (app.t("ahead"), AHEAD_WIDTH),
+        (app.t("sync"), SYNC_WIDTH),
+        (app.t("pull"), PULL_WIDTH),
+        (app.t("push"), PUSH_WIDTH),
     ] {
         widgets::put(
             buf,
@@ -191,7 +193,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             x,
             area.y,
             plan.conflict,
-            "conflict",
+            app.t("conflict"),
             Style::new().fg(theme.overlay0).bg(theme.bg),
         );
         x += plan.conflict + 1;
@@ -202,7 +204,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             x,
             area.y,
             plan.last,
-            "last",
+            app.t("last"),
             Style::new().fg(theme.overlay0).bg(theme.bg),
         );
     }
@@ -281,11 +283,11 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
         );
         x += plan.name + 1;
         let (changes, changes_color) = if !row.present {
-            ("missing".to_string(), theme.red)
+            (app.t("missing").to_string(), theme.red)
         } else if row.error.is_some() {
-            ("error".to_string(), theme.red)
+            (app.t("error").to_string(), theme.red)
         } else if row.changes == 0 {
-            ("clean".to_string(), theme.overlay1)
+            (app.t("clean").to_string(), theme.overlay1)
         } else {
             (row.changes.to_string(), theme.yellow)
         };
@@ -314,11 +316,8 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
                 .bg(bg),
         );
         x += AHEAD_WIDTH + 1;
-        let sync = if row.behind.unwrap_or(0) > 0 {
-            "yes"
-        } else {
-            "-"
-        };
+        let has_sync = row.behind.unwrap_or(0) > 0;
+        let sync = if has_sync { app.t("yes") } else { "-" };
         widgets::put(
             buf,
             x,
@@ -326,7 +325,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             SYNC_WIDTH,
             sync,
             Style::new()
-                .fg(if sync == "yes" {
+                .fg(if has_sync {
                     theme.yellow
                 } else {
                     theme.overlay0

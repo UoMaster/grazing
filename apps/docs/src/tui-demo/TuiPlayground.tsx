@@ -27,7 +27,8 @@ export function TuiPlayground() {
     { key: 'x', label: copy.try.run, command: { kind: 'runAll' } },
     { key: 'u', label: copy.try.upgrade, command: { kind: 'upgrade' } },
     { key: '?', label: copy.try.help, command: { kind: 'help' } },
-    { key: 't', label: copy.try.theme, command: { kind: 'theme' } }
+    { key: 't', label: copy.try.theme, command: { kind: 'theme' } },
+    { key: 's', label: copy.try.settings, command: { kind: 'settings' } }
   ];
 
   return (

@@ -5,7 +5,11 @@ use crossterm::event::KeyCode;
 
 mod agents;
 mod changes;
+mod info_helpers;
 mod patch;
+mod preview;
+mod removal;
+mod settings;
 mod update;
 use grazing_client::Client;
 use grazing_schema::Registration;

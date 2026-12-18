@@ -70,6 +70,8 @@ struct ProjectOutput {
     #[serde(skip)]
     stat: Option<String>,
     error: Option<String>,
+    untracked: usize,
+    warnings: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -86,6 +88,7 @@ struct Totals {
     files: usize,
     additions: usize,
     deletions: usize,
+    untracked: usize,
 }
 
 pub fn run(args: DiffArgs, registry: &mut Registry) -> Result<()> {
@@ -123,6 +126,9 @@ pub fn run(args: DiffArgs, registry: &mut Registry) -> Result<()> {
     for report in &reports {
         if let Some(error) = &report.error {
             report::warning(&format!("{}: {error}", report.name));
+        }
+        for warning in &report.warnings {
+            report::warning(&format!("{}: {warning}", report.name));
         }
     }
     let output = build_output(&record, &args, reports);
@@ -188,6 +194,7 @@ fn build_output(record: &WorkspaceRecord, args: &DiffArgs, reports: Vec<ProjectD
                 totals.projects += 1;
             }
             totals.files += report.files.len();
+            totals.untracked += report.untracked;
             for file in &report.files {
                 totals.additions += file.additions;
                 totals.deletions += file.deletions;
@@ -211,6 +218,8 @@ fn build_output(record: &WorkspaceRecord, args: &DiffArgs, reports: Vec<ProjectD
                 patch: report.patch,
                 stat: report.stat,
                 error: report.error,
+                untracked: report.untracked,
+                warnings: report.warnings,
             }
         })
         .collect();
@@ -280,9 +289,21 @@ fn print_human(output: &Output) {
     }
     if !any {
         println!("No changes.");
-        return;
+    } else {
+        println!("{}", totals_line(&output.totals));
     }
-    println!("{}", totals_line(&output.totals));
+    if output.mode != "base" && output.totals.untracked > 0 {
+        println!(
+            "note: {} untracked file{} not included in the {} diff; use --base to include new files",
+            output.totals.untracked,
+            if output.totals.untracked == 1 {
+                ""
+            } else {
+                "s"
+            },
+            output.mode
+        );
+    }
 }
 
 fn totals_line(totals: &Totals) -> String {
@@ -323,6 +344,7 @@ mod tests {
             files: 3,
             additions: 12,
             deletions: 4,
+            untracked: 0,
         };
         assert_eq!(totals_line(&totals), "2 projects, 3 files, +12 -4");
     }
@@ -334,6 +356,7 @@ mod tests {
             files: 1,
             additions: 1,
             deletions: 0,
+            untracked: 0,
         };
         assert_eq!(totals_line(&totals), "1 project, 1 file, +1 -0");
     }

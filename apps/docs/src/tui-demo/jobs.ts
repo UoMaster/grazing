@@ -7,7 +7,13 @@ function scope(workspace: Workspace, project?: string) {
 export function runJob(workspace: Workspace, project: string | undefined, command: string): JobSpec {
   const items = scope(workspace, project);
   const fail = project ? project === 'web' : items.some((item) => item.name === 'web');
-  const lines: LogLine[] = [];
+  const lines: LogLine[] = [
+    {
+      text: `workspace ${workspace.reference} · ${project ? `project ${project}` : `all projects (${items.map((item) => item.name).join(', ')})`}`,
+      kind: 'dim',
+      pause: 160
+    }
+  ];
   for (const item of items) {
     lines.push({ text: `${item.name}  $ ${command}`, kind: 'command', pause: 180 });
     if (fail && item.name === 'web') {
@@ -33,42 +39,53 @@ export function runJob(workspace: Workspace, project: string | undefined, comman
   };
 }
 
-export function removeProjectJob(workspace: Workspace, project: string, force: boolean, keep: boolean): JobSpec {
+export function removeProjectJob(workspace: Workspace, project: string, force: boolean, keep: boolean, forceBranch = false): JobSpec {
   const item = workspace.projects.find((entry) => entry.name === project);
   const dirty = item && item.dirty > 0;
   const lines: LogLine[] = [
+    { text: `workspace ${workspace.reference} · project ${project}`, kind: 'dim', pause: 200 },
+    { text: `path ${workspace.path}/${project}`, kind: 'dim', pause: 200 },
     { text: 'preflight', kind: 'dim', pause: 240 },
     {
       text: dirty && !force ? `! ${project} has uncommitted changes` : `${project} · worktree ${dirty ? 'dirty · force' : 'clean'}`,
       kind: dirty && !force ? 'error' : 'output',
       pause: 300
     },
+    { text: `changes ${item?.dirty ?? 0} · unpushed ${item?.unpushed ?? 0} · unmerged ${item?.ahead ?? 0}`, kind: 'dim', pause: 220 },
     { text: `remove worktree ${workspace.path}/${project}`, kind: 'output', pause: 260 },
-    { text: `branch ${workspace.branch} ${keep ? 'kept' : 'deleted'}`, kind: 'dim', pause: 220 },
+    { text: `branch ${workspace.branch} ${keep ? 'kept' : forceBranch ? 'deleted · forced' : 'deleted'}`, kind: 'dim', pause: 220 },
     { text: `✓ ${project} removed from ${workspace.reference} · registry updated`, kind: 'success', pause: 260 }
   ];
+  const flags = `${keep ? ' --keep-branches' : ''}${force ? ' --force' : ''}${!keep && forceBranch ? ' --force-branch' : ''}`;
   return {
-    title: `remove ${project}`,
-    command: `grazing remove --workspace ${workspace.name} --project ${project}${force ? ' --force' : ''}${keep ? '' : ' --delete-branch'} --yes`,
+    title: `remove ${project} from ${workspace.reference}`,
+    command: `grazing remove --workspace ${workspace.reference} --project ${project}${flags} --yes`,
     lines,
     effect: { kind: 'removeProject', workspaceId: workspace.id, project },
     result: { kind: 'success', text: `${project} removed · branch ${keep ? 'kept' : 'deleted'}` }
   };
 }
 
-export function removeWorkspaceJob(workspace: Workspace, force: boolean, keep: boolean): JobSpec {
-  const lines: LogLine[] = [{ text: 'preflight', kind: 'dim', pause: 240 }];
+export function removeWorkspaceJob(workspace: Workspace, force: boolean, keep: boolean, forceBranch = false): JobSpec {
+  const lines: LogLine[] = [
+    { text: `workspace ${workspace.reference} · path ${workspace.path}`, kind: 'dim', pause: 200 },
+    { text: 'preflight', kind: 'dim', pause: 240 }
+  ];
   for (const item of workspace.projects) {
-    lines.push({ text: `remove ${item.name} · ${item.dirty > 0 ? 'dirty' : 'clean'}`, kind: item.dirty > 0 && !force ? 'error' : 'output', pause: 220 });
+    lines.push(
+      { text: `${item.name} · branch ${workspace.branch} · ${keep ? 'keep' : 'delete'}`, kind: 'output', pause: 180 },
+      { text: `  changes ${item.dirty} · unpushed ${item.unpushed ?? 0} · unmerged ${item.ahead ?? 0} (base ${item.base})`, kind: 'dim', pause: 160 }
+    );
   }
   lines.push(
-    { text: `branches ${keep ? 'kept' : 'deleted'} · ${workspace.projects.length}`, kind: 'dim', pause: 220 },
-    { text: `remove ${workspace.path}`, kind: 'output', pause: 240 },
+    { text: `branches ${keep ? 'kept' : forceBranch ? 'deleted · forced' : 'deleted'} · ${workspace.projects.length}`, kind: 'dim', pause: 220 },
+    { text: `remove ${workspace.path} including non-Git files`, kind: 'output', pause: 240 },
     { text: `✓ workspace removed · ${workspace.projects.length} worktrees · registry updated`, kind: 'success', pause: 280 }
   );
+  const flags = `${keep ? ' --keep-branches' : ''}${force ? ' --force' : ''}${!keep && forceBranch ? ' --force-branch' : ''}`;
   return {
-    title: `remove ${workspace.name}`,
-    command: `grazing ws rm ${workspace.reference}${force ? ' --force' : ''}${keep ? '' : ' --delete-branches'} --yes`,
+    title: `remove ${workspace.reference}`,
+    command: `grazing ws rm ${workspace.reference}${flags} --yes`,
     lines,
     effect: { kind: 'removeWorkspace', workspaceId: workspace.id },
     result: { kind: 'success', text: `${workspace.reference} removed · ${workspace.projects.length} worktrees` }
@@ -77,6 +94,7 @@ export function removeWorkspaceJob(workspace: Workspace, force: boolean, keep: b
 
 export function createJob(workspace: Workspace, dir: string, bases: Record<string, string>, intent: string): JobSpec {
   const lines: LogLine[] = [
+    { text: `workspace ${workspace.reference} · path ${workspace.path} · branch ${workspace.branch}`, kind: 'dim', pause: 220 },
     { text: `scanning ${dir}`, kind: 'dim', pause: 260 },
     ...workspace.projects.map<LogLine>((item) => ({
       text: `${item.name.padEnd(6)} ${bases[item.name] ?? item.base} -> ${workspace.branch}  worktree created`,

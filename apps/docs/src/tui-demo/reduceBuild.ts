@@ -73,6 +73,9 @@ function startBuild(state: TuiState, build: BuildState): TuiState {
   if (state.workspaces.some((workspace) => workspace.group === group && workspace.name === name)) {
     return withError(state, `workspace ${group}/${name} already exists`);
   }
+  if (selectedProjects(build).some((item) => branchesFor(item.name).includes(name))) {
+    return withError(state, `branch ${name} already exists`);
+  }
   const selected = selectedProjects(build);
   if (selected.length === 0) return withError(state, 'select at least one project');
   const workspace = {
@@ -242,12 +245,21 @@ export function reduceBuild(state: TuiState, action: Action): TuiState | null {
         }));
       }
       if (build.step === 'name') return useName(state, build);
+      if (build.step === 'bases') {
+        return updateBuild(state, (current) => ({
+          ...current,
+          step: 'preview',
+          bases: initialBases(current),
+          error: undefined
+        }));
+      }
       return startBuild(state, build);
     }
     case 'buildBack': {
       if (build.step === 'projects') return { ...state, overlays: state.overlays.slice(0, -1) };
       if (build.step === 'intent') return updateBuild(state, (current) => ({ ...current, step: 'projects', error: undefined }));
       if (build.step === 'name') return updateBuild(state, (current) => ({ ...current, step: 'intent', namesLoading: false, error: undefined }));
+      if (build.step === 'preview') return updateBuild(state, (current) => ({ ...current, step: 'bases', error: undefined }));
       return updateBuild(state, (current) => ({
         ...current,
         step: current.mode === 'create' ? 'name' : 'projects',

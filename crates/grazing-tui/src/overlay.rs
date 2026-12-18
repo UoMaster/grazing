@@ -2,7 +2,7 @@ use crate::app::Command;
 use crate::build::BuildState;
 use crate::input::TextInput;
 use crate::theme::Theme;
-use grazing_schema::AgentTool;
+use grazing_schema::{AgentPreview, AgentTool, RemovalPlan};
 
 #[allow(clippy::large_enum_variant)]
 pub enum Overlay {
@@ -15,6 +15,7 @@ pub enum Overlay {
     AgentTools(AgentToolsOverlay),
     Context(ContextOverlay),
     Theme(ThemeOverlay),
+    Settings(SettingsOverlay),
 }
 
 impl Overlay {
@@ -76,11 +77,29 @@ impl PaletteOverlay {
 }
 
 pub enum ConfirmAction {
-    RemoveWorkspace { reference: String },
-    RemoveProject { reference: String, project: String },
-    Upgrade { version: String },
+    RemoveWorkspace {
+        reference: String,
+        id: String,
+    },
+    RemoveProject {
+        reference: String,
+        id: String,
+        project: String,
+    },
+    Upgrade {
+        version: String,
+    },
     CancelJob,
     Quit,
+}
+
+impl ConfirmAction {
+    pub fn removal(&self) -> bool {
+        matches!(
+            self,
+            ConfirmAction::RemoveWorkspace { .. } | ConfirmAction::RemoveProject { .. }
+        )
+    }
 }
 
 pub struct ConfirmOverlay {
@@ -89,8 +108,15 @@ pub struct ConfirmOverlay {
     pub action: ConfirmAction,
     pub danger: bool,
     pub force: bool,
+    pub force_branch: bool,
     pub keep_branches: bool,
     pub toggles: bool,
+    pub scroll: usize,
+    pub plan: Option<RemovalPlan>,
+    pub plan_loading: bool,
+    pub plan_error: Option<String>,
+    pub plan_token: u64,
+    pub confirm_pending: bool,
 }
 
 pub struct ConfirmLine {
@@ -103,12 +129,14 @@ pub enum ConfirmLineKind {
     Text,
     Muted,
     Warning,
+    Error,
 }
 
 pub struct InputOverlay {
     pub title: String,
     pub label: String,
     pub hint: String,
+    pub detail: Vec<String>,
     pub input: TextInput,
     pub action: InputAction,
     pub error: Option<String>,
@@ -192,6 +220,10 @@ pub struct AgentToolsOverlay {
     pub loading: bool,
     pub attaching: bool,
     pub error: Option<String>,
+    pub preview: Option<AgentPreview>,
+    pub preview_loading: bool,
+    pub preview_error: Option<String>,
+    pub preview_token: u64,
 }
 
 impl AgentToolsOverlay {
@@ -210,6 +242,10 @@ impl AgentToolsOverlay {
             loading: true,
             attaching: false,
             error: None,
+            preview: None,
+            preview_loading: false,
+            preview_error: None,
+            preview_token: 0,
         }
     }
 
@@ -251,6 +287,25 @@ pub struct ThemeOverlay {
     pub original: Theme,
     pub original_name: String,
     pub error: Option<String>,
+}
+
+pub struct SettingsOverlay {
+    pub selected: usize,
+    pub error: Option<String>,
+}
+
+impl SettingsOverlay {
+    pub fn rows() -> usize {
+        1
+    }
+
+    pub fn move_selection(&mut self, delta: isize) {
+        let len = Self::rows();
+        if len == 0 {
+            return;
+        }
+        self.selected = (self.selected as isize + delta).rem_euclid(len as isize) as usize;
+    }
 }
 
 pub struct ContextOverlay {

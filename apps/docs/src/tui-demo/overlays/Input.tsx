@@ -38,6 +38,9 @@ export function InputOverlay({ input, dispatch }: Props) {
             onKeyDown={onKeyDown}
           />
         </label>
+        {input.detail?.map((line) => (
+          <small key={line}>{line}</small>
+        ))}
         <small>{input.hint}</small>
         {input.error ? <div className="tui-error">! {input.error}</div> : null}
       </div>

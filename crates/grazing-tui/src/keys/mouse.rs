@@ -41,8 +41,9 @@ pub fn mouse(app: &mut App, event: MouseEvent) {
             if let Some(selection) = selection.filter(|selection| selection.dragged()) {
                 let text = selection.text(&screen);
                 if !text.is_empty() {
-                    let chars = text.chars().count();
-                    app.copy_text(text, &format!("{chars} chars"));
+                    let chars = text.chars().count().to_string();
+                    let label = app.tr("{count} chars", &[("count", &chars)]);
+                    app.copy_text(text, &label);
                 }
                 app.dirty = true;
             } else if let Some(press) = press {
@@ -142,7 +143,7 @@ fn dispatch_hit(app: &mut App, action: HitAction) {
         HitAction::BuildToggleAll => app.build_toggle_all(),
         HitAction::BuildNext => app.build_next(),
         HitAction::BuildBack => app.build_back(),
-        HitAction::BuildCreate => app.build_create(),
+        HitAction::BuildPreview => app.build_open_preview(),
         HitAction::AgentTool(index) => app.agent_pick(index),
         HitAction::AgentPrimary => app.agent_submit(),
         HitAction::AgentCancel => app.agent_back(),
@@ -159,6 +160,17 @@ fn dispatch_hit(app: &mut App, action: HitAction) {
             if let Some(Overlay::Confirm(confirm)) = app.overlays.last_mut() {
                 confirm.keep_branches = !confirm.keep_branches;
             }
+        }
+        HitAction::ConfirmToggleForceBranch => {
+            if let Some(Overlay::Confirm(confirm)) = app.overlays.last_mut() {
+                confirm.force_branch = !confirm.force_branch;
+            }
+        }
+        HitAction::SettingsRow(index) => {
+            if let Some(Overlay::Settings(overlay)) = app.overlays.last_mut() {
+                overlay.selected = index;
+            }
+            app.settings_change();
         }
         HitAction::ThemeSelect(index) => app.theme_select(index),
         HitAction::ThemeApply => app.theme_apply(),
@@ -241,6 +253,8 @@ fn scroll(app: &mut App, x: u16, y: u16, delta: isize) {
                     state.move_cursor(delta.signum());
                 } else if state.step == BuildStep::Bases {
                     state.move_base(delta.signum());
+                } else if state.step == BuildStep::Preview {
+                    app.scroll_build_preview(delta.signum());
                 }
             }
         }
@@ -249,6 +263,8 @@ fn scroll(app: &mut App, x: u16, y: u16, delta: isize) {
                 context.move_selection(delta.signum());
             }
         }
+        ScrollArea::Confirm => app.scroll_confirm(delta),
+        ScrollArea::Settings => {}
     }
     app.dirty = true;
 }

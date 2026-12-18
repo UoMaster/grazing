@@ -3,7 +3,7 @@ mod build;
 mod changes;
 mod footer;
 mod logo;
-mod overlay;
+pub(crate) mod overlay;
 mod overview;
 mod sidebar;
 mod update;
@@ -24,7 +24,7 @@ pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
     let buf = frame.buffer_mut();
     widgets::fill(buf, area, theme.base());
     if area.width < 40 || area.height < 8 {
-        render_small(area, buf, theme);
+        render_small(app, area, buf, theme);
         return Vec::new();
     }
     let mut hits = Vec::new();
@@ -37,7 +37,7 @@ pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
         changes::render(app, content, buf, &mut hits);
         let footer = Rect::new(area.x, area.height - 1, area.width, 1);
         let hints = footer::hints(app);
-        footer::render(buf, footer, &hints, &mut hits, theme);
+        footer::render(buf, footer, &hints, &mut hits, theme, app);
         main = content;
     } else {
         logo::render(buf, Rect::new(area.x, area.y, area.width, 1), theme);
@@ -91,7 +91,7 @@ pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
         }
         let footer = Rect::new(main.x, area.height - 1, main.width, 1);
         let hints = footer::hints(app);
-        footer::render(buf, footer, &hints, &mut hits, theme);
+        footer::render(buf, footer, &hints, &mut hits, theme, app);
     }
     if app.overlays.iter().any(|overlay| overlay.dims_background()) {
         widgets::dim(buf, area);
@@ -121,7 +121,7 @@ pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
     hits
 }
 
-fn render_small(area: Rect, buf: &mut Buffer, theme: Theme) {
+fn render_small(app: &App, area: Rect, buf: &mut Buffer, theme: Theme) {
     let style = Style::new().fg(theme.red).add_modifier(Modifier::BOLD);
     if area.height > 2 {
         widgets::put(
@@ -129,7 +129,7 @@ fn render_small(area: Rect, buf: &mut Buffer, theme: Theme) {
             area.x,
             area.y + area.height / 2 - 1,
             area.width,
-            "terminal too small",
+            app.t("terminal too small"),
             style,
         );
         widgets::put(
@@ -137,7 +137,13 @@ fn render_small(area: Rect, buf: &mut Buffer, theme: Theme) {
             area.x,
             area.y + area.height / 2,
             area.width,
-            &format!("{}x{} · resize to at least 40x8", area.width, area.height),
+            &app.tr(
+                "{width}x{height} · resize to at least 40x8",
+                &[
+                    ("width", &area.width.to_string()),
+                    ("height", &area.height.to_string()),
+                ],
+            ),
             Style::new().fg(theme.overlay1),
         );
     }
@@ -151,7 +157,7 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     } else {
         Some(match app.selected_details() {
             Some(details) => format!(" ▥ {} ", details.reference),
-            None => " ▥ workspaces ".to_string(),
+            None => format!(" ▥ {} ", app.t("workspaces")),
         })
     };
     let chip_width = chip
@@ -162,12 +168,12 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
         Some(_) => {
             let text = app.status_summary();
             if text.is_empty() {
-                "clean".to_string()
+                app.t("clean").to_string()
             } else {
                 text
             }
         }
-        None => "inspecting".to_string(),
+        None => app.t("inspecting").to_string(),
     };
     if area.width >= 100 {
         summary.push_str(&format!("  ·  {}", app.updated_ago()));
@@ -178,9 +184,14 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     for view in [View::Overview, View::Changes, View::Activity] {
         let spinner = view == View::Activity && app.activity.running();
         let label = if spinner {
-            format!(" {} {} {} ", view.index() + 1, app.spinner(), view.label())
+            format!(
+                " {} {} {} ",
+                view.index() + 1,
+                app.spinner(),
+                app.t(view.label())
+            )
         } else {
-            format!(" {} {} ", view.index() + 1, view.label())
+            format!(" {} {} ", view.index() + 1, app.t(view.label()))
         };
         tabs_width += console::measure_text_width(&label) as u16 + 1;
         tabs.push((view, label));

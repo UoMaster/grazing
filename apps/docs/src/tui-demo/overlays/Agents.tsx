@@ -84,6 +84,10 @@ export function AgentsOverlay({ agents, dispatch }: Props) {
               aria-label="project name"
             />
           </div>
+          <div className="tui-build-note">
+            will create a new Orca project named “{agents.value.trim() || 'demo'}”
+          </div>
+          <div className="tui-build-note">confirming attaches the workspace folder and opens or switches to Orca</div>
           {agents.error ? <div className="tui-error">! {agents.error}</div> : null}
           {agents.attaching ? (
             <div className="tui-loading">

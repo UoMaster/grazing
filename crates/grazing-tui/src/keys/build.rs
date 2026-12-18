@@ -19,7 +19,7 @@ pub(super) fn build_key(app: &mut App, key: KeyEvent) {
         BuildStep::Projects => state.dir_focus || state.filtering,
         BuildStep::Intent => true,
         BuildStep::Name => state.name.manual_mode,
-        BuildStep::Bases => false,
+        BuildStep::Bases | BuildStep::Preview => false,
     };
     if text_focus
         && !key.modifiers.contains(crossterm::event::KeyModifiers::ALT)
@@ -72,6 +72,7 @@ pub(super) fn build_key(app: &mut App, key: KeyEvent) {
                     state.move_base(1);
                 }
             }
+            BuildStep::Preview => scroll_preview(app, 1),
             BuildStep::Intent => {}
         },
         KeyCode::Up => match step {
@@ -82,8 +83,11 @@ pub(super) fn build_key(app: &mut App, key: KeyEvent) {
                     state.move_base(-1);
                 }
             }
+            BuildStep::Preview => scroll_preview(app, -1),
             BuildStep::Intent => {}
         },
+        KeyCode::PageDown if step == BuildStep::Preview => scroll_preview(app, 10),
+        KeyCode::PageUp if step == BuildStep::Preview => scroll_preview(app, -10),
         KeyCode::Char('j') if !matches!(step, BuildStep::Intent | BuildStep::Name) => {
             if let Some(Overlay::Build(state)) = app.overlays.last()
                 && (state.dir_focus || state.filtering)
@@ -154,7 +158,8 @@ pub(super) fn build_key(app: &mut App, key: KeyEvent) {
             }
             _ => {}
         },
-        KeyCode::Char('c') if step == BuildStep::Bases => app.build_create(),
+        KeyCode::Char('c') if step == BuildStep::Bases => app.build_open_preview(),
+        KeyCode::Char('c') if step == BuildStep::Preview => app.build_create(),
         KeyCode::Char('1' | '2' | '3') if step == BuildStep::Name => {
             let index = match key.code {
                 KeyCode::Char('1') => 0,
@@ -198,8 +203,12 @@ pub(super) fn build_text(app: &mut App, key: KeyEvent, step: BuildStep) {
                 input::edit(&mut state.name.manual, key.code, key.modifiers);
             }
         }
-        BuildStep::Bases => {}
+        BuildStep::Bases | BuildStep::Preview => {}
     }
+}
+
+pub(super) fn scroll_preview(app: &mut App, delta: isize) {
+    app.scroll_build_preview(delta);
 }
 
 pub(super) fn move_build(app: &mut App, delta: isize) {

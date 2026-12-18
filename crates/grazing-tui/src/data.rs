@@ -1,3 +1,4 @@
+use crate::i18n::{self, Language};
 use grazing_schema::WorkspaceDetails;
 use grazing_schema::{ProjectStatus, StatusSummary as Summary};
 use ratatui::style::Color;
@@ -23,6 +24,7 @@ pub use grazing_schema::{DiffMode, FileEntry};
 pub struct DiffSnapshot {
     pub files: Vec<FileEntry>,
     pub errors: Vec<(String, String)>,
+    pub untracked: usize,
     pub loaded_at: Instant,
 }
 
@@ -58,7 +60,7 @@ pub fn workspace_color(
         if details.projects.iter().any(|project| project.changes > 0) {
             return c.yellow;
         }
-        return c.green;
+        return c.dim;
     };
     if snapshot.summary.projects == 0 {
         return c.dim;
@@ -91,36 +93,67 @@ pub struct ColorSet {
     pub dim: Color,
 }
 
-pub fn workspace_badge(details: &WorkspaceDetails, snapshot: Option<&Snapshot>) -> String {
+pub enum BadgeKind {
+    Red,
+    Yellow,
+    Blue,
+}
+
+pub fn workspace_badge(
+    lang: Language,
+    details: &WorkspaceDetails,
+    snapshot: Option<&Snapshot>,
+) -> Option<(String, BadgeKind)> {
     let Some(snapshot) = snapshot else {
         if details.projects.iter().any(|project| !project.present) {
-            return "missing".to_string();
+            return Some((i18n::t(lang, "missing").to_string(), BadgeKind::Red));
         }
         let changes = details
             .projects
             .iter()
             .map(|project| project.changes)
             .sum::<usize>();
-        return if changes > 0 {
-            format!("{changes} changes")
-        } else {
-            String::new()
-        };
+        if changes > 0 {
+            let count = changes.to_string();
+            let text = if changes == 1 {
+                i18n::tr(lang, "1 change", &[("count", &count)])
+            } else {
+                i18n::tr(lang, "{count} changes", &[("count", &count)])
+            };
+            return Some((text, BadgeKind::Yellow));
+        }
+        return None;
     };
     if snapshot.summary.conflicts > 0 {
-        return format!("{} conflict", snapshot.summary.conflicts);
+        let count = snapshot.summary.conflicts.to_string();
+        let text = if snapshot.summary.conflicts == 1 {
+            i18n::tr(lang, "1 conflict", &[("count", &count)])
+        } else {
+            i18n::tr(lang, "{count} conflicts", &[("count", &count)])
+        };
+        return Some((text, BadgeKind::Red));
     }
     if snapshot.summary.dirty > 0 {
-        return format!("{} changes", snapshot.summary.dirty);
+        let count = snapshot.summary.dirty.to_string();
+        let text = if snapshot.summary.dirty == 1 {
+            i18n::tr(lang, "1 change", &[("count", &count)])
+        } else {
+            i18n::tr(lang, "{count} changes", &[("count", &count)])
+        };
+        return Some((text, BadgeKind::Yellow));
     }
     if snapshot.summary.missing > 0 {
-        return "missing".to_string();
+        return Some((i18n::t(lang, "missing").to_string(), BadgeKind::Red));
     }
     if snapshot.summary.unpushed > 0 {
-        return format!("push {}", snapshot.summary.unpushed);
+        let count = snapshot.summary.unpushed.to_string();
+        return Some((
+            i18n::tr(lang, "push {count}", &[("count", &count)]),
+            BadgeKind::Blue,
+        ));
     }
     if snapshot.summary.behind > 0 {
-        return "sync".to_string();
+        return Some((i18n::t(lang, "sync").to_string(), BadgeKind::Yellow));
     }
-    String::new()
+    None
 }

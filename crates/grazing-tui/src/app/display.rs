@@ -3,18 +3,43 @@ use super::*;
 impl App {
     pub fn updated_ago(&self) -> String {
         match self.selected_snapshot() {
-            Some(snapshot) => {
-                let seconds = snapshot.loaded_at.elapsed().as_secs();
-                if seconds < 2 {
-                    "just now".to_string()
-                } else if seconds < 60 {
-                    format!("{seconds}s ago")
-                } else {
-                    format!("{}m ago", seconds / 60)
-                }
-            }
-            None => "loading".to_string(),
+            Some(snapshot) => self.age_label(snapshot.loaded_at.elapsed().as_secs()),
+            None => self.t("loading").to_string(),
         }
+    }
+
+    pub fn age_label(&self, seconds: u64) -> String {
+        if seconds < 2 {
+            self.t("just now").to_string()
+        } else if seconds < 60 {
+            let value = seconds.to_string();
+            self.tr("{seconds}s ago", &[("seconds", &value)])
+        } else {
+            let minutes = (seconds / 60).to_string();
+            self.tr("{minutes}m ago", &[("minutes", &minutes)])
+        }
+    }
+
+    pub fn diff_updated_ago(&self) -> String {
+        if self.changes.loading {
+            return match &self.changes.snapshot {
+                Some(snapshot) => format!(
+                    "{} · {} {}",
+                    self.age_label(snapshot.loaded_at.elapsed().as_secs()),
+                    self.spinner(),
+                    self.t("refreshing")
+                ),
+                None => format!("{} {}", self.spinner(), self.t("refreshing")),
+            };
+        }
+        match &self.changes.snapshot {
+            Some(snapshot) => self.age_label(snapshot.loaded_at.elapsed().as_secs()),
+            None => self.t("loading").to_string(),
+        }
+    }
+
+    pub fn list_updated_ago(&self) -> String {
+        self.age_label(self.last_list.elapsed().as_secs())
     }
 
     pub fn sidebar_width(&self, total: u16) -> u16 {
@@ -44,7 +69,10 @@ impl App {
 
     pub fn toggle_sidebar(&mut self) {
         if self.screen.0 < 64 {
-            self.toast(ToastKind::Error, "terminal too narrow for the sidebar");
+            self.toast(
+                ToastKind::Error,
+                self.t("terminal too narrow for the sidebar"),
+            );
             return;
         }
         let show = !self.sidebar_active();

@@ -7,7 +7,7 @@ use crate::task::{self, Msg};
 use crate::theme::{Appearance, SPINNER, Theme, ThemeConfig};
 use grazing_client::Client;
 use grazing_schema::Usage;
-use grazing_schema::{ProjectDetails, WorkspaceDetails};
+use grazing_schema::{Language, ProjectDetails, Settings, SettingsPayload, WorkspaceDetails};
 use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 mod changes;
 mod command;
 mod display;
+pub(crate) mod msg_extra;
 mod nav;
 mod state;
 mod stats;
@@ -137,6 +138,12 @@ pub struct App {
     pub theme_config: ThemeConfig,
     pub appearance: Appearance,
     pub update: crate::update::UpdateState,
+    pub lang: Language,
+    pub effective_language: Language,
+    pub settings: Settings,
+    pub settings_request: u64,
+    pub settings_saving: bool,
+    pub plan_seq: u64,
 }
 
 impl App {
@@ -230,7 +237,35 @@ impl App {
             theme_config: ThemeConfig::default(),
             appearance: Appearance::Dark,
             update: crate::update::UpdateState::new(),
+            lang: Language::English,
+            effective_language: Language::English,
+            settings: Settings::default(),
+            settings_request: 0,
+            settings_saving: false,
+            plan_seq: 0,
         }
+    }
+
+    pub fn t(&self, en: &'static str) -> &'static str {
+        crate::i18n::t(self.lang, en)
+    }
+
+    pub fn tr(&self, en: &'static str, args: &[(&str, &str)]) -> String {
+        crate::i18n::tr(self.lang, en, args)
+    }
+
+    pub fn apply_settings(&mut self, payload: SettingsPayload) {
+        self.settings = payload.settings;
+        self.effective_language = payload.effective_language;
+        self.lang = payload.effective_language;
+        self.relocalize_overlays();
+        self.dirty = true;
+    }
+
+    pub fn set_language(&mut self, language: Language) {
+        self.lang = language;
+        self.relocalize_overlays();
+        self.dirty = true;
     }
 
     pub fn start(&mut self) {
@@ -325,7 +360,7 @@ impl App {
 
     pub fn request_diff(&mut self, reset: bool) {
         let Some(details) = self.selected_details().cloned() else {
-            self.toast(ToastKind::Error, "no workspace selected");
+            self.toast(ToastKind::Error, self.t("select a workspace first"));
             return;
         };
         if !reset && self.changes.loading {
@@ -356,6 +391,35 @@ impl App {
         );
     }
 
+    pub fn refresh_diff(&mut self) {
+        let Some(details) = self.selected_details().cloned() else {
+            return;
+        };
+        if self.changes.loading {
+            return;
+        }
+        self.changes.request += 1;
+        self.changes.loading = true;
+        self.changes.error = None;
+        self.dirty = true;
+        task::load_diff(
+            self.tx.clone(),
+            self.client.clone(),
+            self.changes.request,
+            details,
+            self.changes.mode,
+        );
+    }
+
+    pub fn focus_refresh(&mut self) {
+        self.request_snapshot(true);
+        self.request_list();
+        if self.view == View::Changes {
+            self.refresh_diff();
+        }
+        self.dirty = true;
+    }
+
     pub fn refresh(&mut self) {
         self.request_list();
         self.request_snapshot(true);
@@ -364,7 +428,7 @@ impl App {
         if self.view == View::Changes {
             self.request_diff(true);
         }
-        self.toast(ToastKind::Info, "refreshing");
+        self.toast(ToastKind::Info, self.t("refreshing"));
     }
 
     pub fn tick(&mut self) {

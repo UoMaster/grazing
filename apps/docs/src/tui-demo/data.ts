@@ -111,7 +111,11 @@ export function workspaceSubtitle(workspace: Workspace): string {
 
 export function projectStatusText(project: Project): string {
   const parts: string[] = [];
-  parts.push(project.dirty > 0 ? `${project.dirty} changes` : 'clean');
+  parts.push(
+    project.dirty > 0
+      ? `${project.dirty} changes (staged ${project.staged} · unstaged ${project.unstaged} · untracked ${project.untracked})`
+      : 'clean'
+  );
   if (project.conflicts) parts.push(`${project.conflicts} conflict`);
   if (project.ahead) parts.push(`ahead ${project.ahead}`);
   if (project.behind) parts.push(`pull ${project.behind}`);
@@ -175,6 +179,7 @@ export const helpSections = [
       ['d / D', 'changes · all / project'],
       ['y / o', 'copy / open path'],
       ['r', 'refresh'],
+      ['F', 'fetch remotes and refresh status'],
       ['u', 'upgrade or check for updates']
     ]
   },
@@ -185,7 +190,8 @@ export const helpSections = [
       ['sync', 'yes when the base branch has commits to bring in'],
       ['pull', 'commits you are behind the base branch'],
       ['push', 'commits not pushed to the remote'],
-      ['conflict', 'files with merge conflicts']
+      ['conflict', 'files with merge conflicts'],
+      ['local refs', 'ahead/behind use local refs and do not fetch; press F to fetch']
     ]
   },
   {
@@ -205,6 +211,7 @@ export const helpSections = [
       ['/', 'filter workspaces'],
       ['^p  :', 'command palette'],
       ['t', 'theme'],
+      ['s', 'settings'],
       ['?', 'this help'],
       ['q  ^c', 'quit']
     ]

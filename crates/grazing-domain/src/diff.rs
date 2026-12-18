@@ -2,6 +2,8 @@ use crate::git;
 use crate::registry::ProjectRecord;
 use std::path::PathBuf;
 
+const UNTRACKED_PATCH_LIMIT: usize = 512 * 1024;
+
 pub struct Options {
     pub staged: bool,
     pub base: bool,
@@ -21,6 +23,8 @@ pub struct ProjectDiff {
     pub patch: Option<String>,
     pub stat: Option<String>,
     pub error: Option<String>,
+    pub untracked: usize,
+    pub warnings: Vec<String>,
 }
 
 pub fn collect(projects: &[&ProjectRecord], options: &Options) -> Vec<ProjectDiff> {
@@ -63,6 +67,8 @@ fn inspect_project(project: &ProjectRecord, options: &Options) -> ProjectDiff {
         patch: None,
         stat: None,
         error: None,
+        untracked: 0,
+        warnings: Vec::new(),
     };
     if !present {
         report.error = Some("worktree is missing".to_string());
@@ -90,22 +96,157 @@ fn inspect_project(project: &ProjectRecord, options: &Options) -> ProjectDiff {
             return report;
         }
     }
+    let scan = match git::untracked_scan(&project.worktree) {
+        Ok(scan) => scan,
+        Err(error) => {
+            report
+                .warnings
+                .push(format!("cannot list untracked files: {error:#}"));
+            git::UntrackedScan {
+                entries: Vec::new(),
+                warnings: Vec::new(),
+            }
+        }
+    };
+    report.untracked = scan.entries.len();
+    report.warnings.extend(scan.warnings);
+    if options.base {
+        for entry in &scan.entries {
+            report.files.push(git::DiffFile {
+                path: entry.path.clone(),
+                additions: entry.additions,
+                deletions: entry.deletions,
+                binary: entry.binary,
+            });
+        }
+        report
+            .files
+            .sort_by(|left, right| left.path.cmp(&right.path));
+    }
     if options.stat {
         if !options.json {
             match git::diff_stat(&project.worktree, &extra_refs, options.color) {
-                Ok(text) if !text.is_empty() => report.stat = Some(text),
-                Ok(_) => {}
+                Ok(text) => {
+                    if options.base && !scan.entries.is_empty() {
+                        report.stat = Some(combined_stat(
+                            &text,
+                            &report.files,
+                            &scan.entries,
+                            options.color,
+                        ));
+                    } else if !text.is_empty() {
+                        report.stat = Some(text);
+                    }
+                }
                 Err(error) => report.error = Some(format!("{error:#}")),
             }
         }
     } else if !options.name_only {
         match git::diff_text(&project.worktree, &extra_refs, options.color) {
-            Ok(text) if !text.is_empty() => report.patch = Some(text),
-            Ok(_) => {}
+            Ok(mut text) => {
+                if options.base && !scan.entries.is_empty() {
+                    append_untracked_patches(
+                        &mut text,
+                        &project.worktree,
+                        &scan.entries,
+                        &mut report.warnings,
+                    );
+                }
+                if !text.is_empty() {
+                    report.patch = Some(text);
+                }
+            }
             Err(error) => report.error = Some(format!("{error:#}")),
         }
     }
     report
+}
+
+fn append_untracked_patches(
+    text: &mut String,
+    worktree: &std::path::Path,
+    entries: &[git::UntrackedEntry],
+    warnings: &mut Vec<String>,
+) {
+    let mut added = 0usize;
+    let mut truncated = false;
+    for entry in entries {
+        match git::untracked_patch(worktree, &entry.path) {
+            Ok(Some(patch)) => {
+                if added + patch.len() > UNTRACKED_PATCH_LIMIT {
+                    truncated = true;
+                    break;
+                }
+                if !text.is_empty() && !text.ends_with('\n') {
+                    text.push('\n');
+                }
+                text.push_str(&patch);
+                added += patch.len();
+            }
+            Ok(None) => {}
+            Err(error) => warnings.push(format!("{}: {error:#}", entry.path)),
+        }
+    }
+    if truncated {
+        text.push_str("\n… untracked patches truncated\n");
+        warnings.push("untracked patches truncated after 512 KB".to_string());
+    }
+}
+
+fn combined_stat(
+    tracked: &str,
+    files: &[git::DiffFile],
+    entries: &[git::UntrackedEntry],
+    color: bool,
+) -> String {
+    let mut lines = tracked.lines().map(str::to_string).collect::<Vec<_>>();
+    if lines
+        .last()
+        .is_some_and(|line| line.contains("file changed") || line.contains("files changed"))
+    {
+        lines.pop();
+    }
+    for entry in entries {
+        let line = if entry.binary {
+            format!(" {} | Bin {} bytes", entry.path, entry.bytes)
+        } else {
+            let total = entry.additions + entry.deletions;
+            let mut graph = "+".repeat(entry.additions.min(50));
+            graph.push_str(&"-".repeat(entry.deletions.min(50)));
+            if total > 0 && graph.is_empty() {
+                graph.push('+');
+            }
+            format!(" {} | {} {}", entry.path, total, graph)
+        };
+        lines.push(line);
+    }
+    let additions = files.iter().map(|file| file.additions).sum::<usize>();
+    let deletions = files.iter().map(|file| file.deletions).sum::<usize>();
+    let count = files.len();
+    let mut summary = format!(
+        " {} file{} changed",
+        count,
+        if count == 1 { "" } else { "s" }
+    );
+    if additions > 0 {
+        summary.push_str(&format!(
+            ", {} insertion{}(+)",
+            additions,
+            if additions == 1 { "" } else { "s" }
+        ));
+    }
+    if deletions > 0 {
+        summary.push_str(&format!(
+            ", {} deletion{}(-)",
+            deletions,
+            if deletions == 1 { "" } else { "s" }
+        ));
+    }
+    if color {
+        summary = format!("\x1b[32m{summary}\x1b[0m");
+    }
+    lines.push(summary);
+    lines.join("\n")
 }
 
 fn workers(len: usize) -> usize {

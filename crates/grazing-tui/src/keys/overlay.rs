@@ -16,6 +16,7 @@ pub(super) fn overlay_key(app: &mut App, key: KeyEvent) {
         Some(Overlay::AgentTools(_)) => app.agent_key(key),
         Some(Overlay::Context(_)) => context_key(app, key),
         Some(Overlay::Theme(_)) => theme_key(app, key),
+        Some(Overlay::Settings(_)) => settings_key(app, key),
         None => {}
     }
 }
@@ -130,6 +131,35 @@ pub(super) fn confirm_key(app: &mut App, key: KeyEvent) {
                 confirm.keep_branches = !confirm.keep_branches;
             }
         }
+        KeyCode::Char('x') => {
+            if let Some(Overlay::Confirm(confirm)) = app.overlays.last_mut()
+                && confirm.toggles
+            {
+                confirm.force_branch = !confirm.force_branch;
+            }
+        }
+        KeyCode::Char('j') | KeyCode::Down => confirm_scroll(app, 1),
+        KeyCode::Char('k') | KeyCode::Up => confirm_scroll(app, -1),
+        KeyCode::PageDown => confirm_scroll(app, 10),
+        KeyCode::PageUp => confirm_scroll(app, -10),
+        _ => {}
+    }
+    app.dirty = true;
+}
+
+fn confirm_scroll(app: &mut App, delta: isize) {
+    app.scroll_confirm(delta);
+}
+
+pub(super) fn settings_key(app: &mut App, key: KeyEvent) {
+    match key.code {
+        KeyCode::Esc => app.settings_close(),
+        KeyCode::Char('j') | KeyCode::Down => app.settings_move(1),
+        KeyCode::Char('k') | KeyCode::Up => app.settings_move(-1),
+        KeyCode::Enter | KeyCode::Char(' ') | KeyCode::Char('l') | KeyCode::Right => {
+            app.settings_change()
+        }
+        KeyCode::Char('h') | KeyCode::Left => app.settings_change(),
         _ => {}
     }
     app.dirty = true;
@@ -284,9 +314,13 @@ pub(super) fn active_text(app: &mut App) -> Option<&mut input::TextInput> {
             AgentStep::Name => Some(&mut state.input),
             AgentStep::Tools => None,
         },
-        Some(Overlay::Help(_) | Overlay::Confirm(_) | Overlay::Context(_) | Overlay::Theme(_)) => {
-            None
-        }
+        Some(
+            Overlay::Help(_)
+            | Overlay::Confirm(_)
+            | Overlay::Context(_)
+            | Overlay::Theme(_)
+            | Overlay::Settings(_),
+        ) => None,
         None => None,
     }
 }

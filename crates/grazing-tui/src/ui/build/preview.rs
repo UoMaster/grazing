@@ -1,0 +1,213 @@
+use super::*;
+use grazing_schema::{BuildConflict, BuildPreview};
+
+struct Line {
+    text: String,
+    style: LineStyle,
+}
+
+enum LineStyle {
+    Title,
+    Muted,
+    Text,
+    Error,
+}
+
+pub(super) fn render(
+    app: &App,
+    state: &BuildState,
+    body: Rect,
+    buf: &mut Buffer,
+    hits: &mut Vec<Hit>,
+    theme: &Theme,
+) {
+    if body.height < 2 {
+        return;
+    }
+    hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Build)));
+    if state.preview_loading && state.preview.is_none() {
+        widgets::put(
+            buf,
+            body.x,
+            body.y,
+            body.width,
+            &format!("{} {}", app.spinner(), app.t("loading preview…")),
+            Style::new().fg(theme.accent).bg(theme.panel_bg),
+        );
+        return;
+    }
+    if let Some(error) = &state.preview_error {
+        widgets::put(
+            buf,
+            body.x,
+            body.y,
+            body.width,
+            &format!("! {error}"),
+            Style::new().fg(theme.red).bg(theme.panel_bg),
+        );
+        return;
+    }
+    let Some(preview) = &state.preview else {
+        widgets::put(
+            buf,
+            body.x,
+            body.y,
+            body.width,
+            app.t("preview is not ready"),
+            Style::new().fg(theme.overlay1).bg(theme.panel_bg),
+        );
+        return;
+    };
+    let lines = preview_lines(app, preview);
+    let view = body.height as usize;
+    let max_scroll = lines.len().saturating_sub(view);
+    let scroll = state.preview_scroll.min(max_scroll);
+    for (row, line) in lines.iter().skip(scroll).take(view).enumerate() {
+        let y = body.y + row as u16;
+        let style = match line.style {
+            LineStyle::Title => Style::new()
+                .fg(theme.text)
+                .bg(theme.panel_bg)
+                .add_modifier(Modifier::BOLD),
+            LineStyle::Muted => Style::new().fg(theme.overlay1).bg(theme.panel_bg),
+            LineStyle::Text => Style::new().fg(theme.text).bg(theme.panel_bg),
+            LineStyle::Error => Style::new().fg(theme.red).bg(theme.panel_bg),
+        };
+        widgets::put(buf, body.x, y, body.width, &line.text, style);
+    }
+    if max_scroll > 0 {
+        widgets::scrollbar(
+            buf,
+            Rect::new(body.right().saturating_sub(1), body.y, 1, body.height),
+            max_scroll.saturating_sub(scroll),
+            max_scroll,
+            theme,
+        );
+    }
+}
+
+fn preview_lines(app: &App, preview: &BuildPreview) -> Vec<Line> {
+    let mut lines = Vec::new();
+    let mut push = |text: String, style: LineStyle| lines.push(Line { text, style });
+    push(
+        app.tr(
+            "workspace {workspace}",
+            &[("workspace", &preview.workspace)],
+        ),
+        LineStyle::Title,
+    );
+    push(
+        app.tr(
+            "path: {path}",
+            &[(
+                "path",
+                &crate::util::display_path(std::path::Path::new(&preview.path)),
+            )],
+        ),
+        LineStyle::Muted,
+    );
+    let mut branch_line = app.tr("branch {branch}", &[("branch", &preview.branch)]);
+    if let Some(intent) = &preview.intent {
+        branch_line.push_str(" · ");
+        branch_line.push_str(&app.tr("intent {intent}", &[("intent", intent)]));
+    }
+    push(branch_line, LineStyle::Text);
+    let agents = match &preview.agents {
+        Some(path) => app.tr(
+            "AGENTS.md copied from {path}",
+            &[(
+                "path",
+                &crate::util::display_path(std::path::Path::new(path)),
+            )],
+        ),
+        None => app.t("no AGENTS.md copied").to_string(),
+    };
+    push(agents, LineStyle::Text);
+    push(String::new(), LineStyle::Muted);
+    push(
+        format!(
+            "{:<16}  {:<16}  {}",
+            app.t("PROJECT"),
+            app.t("BASE"),
+            app.t("WORKTREE")
+        ),
+        LineStyle::Muted,
+    );
+    for project in &preview.projects {
+        push(
+            format!(
+                "{:<16}  {:<16}  {}",
+                project.name,
+                project.base,
+                crate::util::display_path(std::path::Path::new(&project.worktree))
+            ),
+            LineStyle::Text,
+        );
+    }
+    if !preview.conflicts.is_empty() {
+        push(String::new(), LineStyle::Muted);
+        let count = preview.conflicts.len().to_string();
+        push(
+            app.tr(
+                "{count} conflict(s) must be resolved before continuing",
+                &[("count", &count)],
+            ),
+            LineStyle::Error,
+        );
+        for conflict in &preview.conflicts {
+            push(
+                format!("! {}", conflict_text(app, conflict)),
+                LineStyle::Error,
+            );
+        }
+    }
+    lines
+}
+
+fn conflict_text(app: &App, conflict: &BuildConflict) -> String {
+    let project = conflict.project.as_deref().unwrap_or("");
+    let branch = conflict.branch.as_deref().unwrap_or("");
+    let path = conflict
+        .path
+        .as_deref()
+        .map(|path| crate::util::display_path(std::path::Path::new(path)))
+        .unwrap_or_default();
+    match conflict.code.as_str() {
+        "workspace_exists" => app.tr(
+            "workspace directory already exists: {path}",
+            &[("path", &path)],
+        ),
+        "dest_exists" => app.tr(
+            "{project}: target directory already exists: {path}",
+            &[("project", project), ("path", &path)],
+        ),
+        "branch_exists" => app.tr(
+            "{project}: branch {branch} already exists",
+            &[("project", project), ("branch", branch)],
+        ),
+        "base_missing" => app.tr(
+            "{project}: base branch {branch} not found",
+            &[("project", project), ("branch", branch)],
+        ),
+        "workspace_id_exists" => app
+            .t("workspace id already exists; choose another workspace name")
+            .to_string(),
+        "group_is_workspace" => app.tr(
+            "cannot use {path} as the workspace group because it is an existing workspace",
+            &[("path", &path)],
+        ),
+        "project_in_workspace" => app.tr(
+            "{project} is already in the workspace",
+            &[("project", project)],
+        ),
+        "project_missing" => app.tr(
+            "{project} is not a Git project in this directory",
+            &[("project", project)],
+        ),
+        "no_commits" => app.tr(
+            "{project} has no commits; make an initial commit first",
+            &[("project", project)],
+        ),
+        _ => conflict.message.clone(),
+    }
+}

@@ -122,7 +122,7 @@ impl BuildState {
         self.name.error = None;
     }
 
-    pub fn confirm_name(&mut self) -> Result<(), String> {
+    pub fn confirm_name(&mut self, lang: Language) -> Result<(), String> {
         let name = if self.name.manual_mode {
             self.name.manual.value.trim().to_string()
         } else {
@@ -133,14 +133,18 @@ impl BuildState {
                 .unwrap_or_default()
         };
         if name.is_empty() {
-            return Err("type a branch name".to_string());
+            return Err(i18n::t(lang, "type a branch name").to_string());
         }
-        branch::validate(&name).map_err(|error| error.to_string())?;
+        branch::validate(&name, lang).map_err(|error| error.to_string())?;
         for project in self.selected_projects() {
             if let Some(branches) = self.branches.get(&project.name)
                 && branches.iter().any(|branch| branch == &name)
             {
-                return Err(format!("branch {name} already exists in {}", project.name));
+                return Err(i18n::tr(
+                    lang,
+                    "branch {branch} already exists in {project}",
+                    &[("branch", &name), ("project", &project.name)],
+                ));
             }
         }
         self.chosen_name = Some(name);
@@ -152,13 +156,13 @@ impl BuildState {
         Ok(())
     }
 
-    pub fn begin_branches(&mut self) -> Option<(u64, Vec<Project>)> {
+    pub fn begin_branches(&mut self, lang: Language) -> Option<(u64, Vec<Project>)> {
         if self.branches_loading {
             return None;
         }
         let projects = self.selected_projects();
         if projects.is_empty() {
-            self.error = Some("select at least one project".to_string());
+            self.error = Some(i18n::t(lang, "select at least one project").to_string());
             return None;
         }
         self.branch_token += 1;
@@ -267,52 +271,85 @@ impl BuildState {
                     self.step = BuildStep::Projects;
                 }
             }
+            BuildStep::Preview => self.step = BuildStep::Bases,
         }
         true
     }
 
-    pub fn job(&self, id: u64) -> Result<JobSpec, String> {
+    pub fn job(&self, id: u64, lang: Language) -> Result<JobSpec, String> {
         if !self.dir_matches_scan() {
-            return Err("scan the directory first".to_string());
+            return Err(i18n::t(lang, "scan the directory first").to_string());
         }
         let projects = self.selected_projects();
         if projects.is_empty() {
-            return Err("select at least one project".to_string());
+            return Err(i18n::t(lang, "select at least one project").to_string());
         }
         if self.branches_loading {
-            return Err("branches are still loading".to_string());
+            return Err(i18n::t(lang, "branches are still loading").to_string());
         }
         let mut args = Vec::new();
-        let (title, select_ref) = match self.mode {
+        let project_names = projects
+            .iter()
+            .map(|project| project.name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let (title, detail, select_ref) = match self.mode {
             BuildMode::Create => {
                 let name = self
                     .chosen_name
                     .clone()
-                    .ok_or_else(|| "branch name is missing".to_string())?;
+                    .ok_or_else(|| i18n::t(lang, "branch name is missing").to_string())?;
                 let dir = self
                     .scanned_dir
                     .clone()
-                    .ok_or_else(|| "scan the source directory first".to_string())?;
+                    .ok_or_else(|| i18n::t(lang, "scan the source directory first").to_string())?;
                 let group = dir
                     .file_name()
                     .map(|name| name.to_string_lossy().to_string())
                     .filter(|name| !name.is_empty())
-                    .ok_or_else(|| "cannot determine the workspace group".to_string())?;
+                    .ok_or_else(|| {
+                        i18n::t(lang, "cannot determine the workspace group").to_string()
+                    })?;
                 let reference = format!("{group}/{name}");
-                args.extend(["create".to_string(), name]);
+                args.extend(["create".to_string(), name.clone()]);
                 args.extend(["--dir".to_string(), dir.display().to_string()]);
                 args.extend(["--yes".to_string(), "--no-copy".to_string()]);
                 let description = self.intent.value.trim();
                 if !description.is_empty() {
                     args.extend(["--intent".to_string(), description.to_string()]);
                 }
-                (format!("create {reference}"), Some(reference))
+                let bases = self
+                    .bases
+                    .iter()
+                    .map(|(project, base)| format!("{project}={base}"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let mut detail = i18n::tr(
+                    lang,
+                    "workspace {reference} · branch {branch} · projects {projects} · bases {bases}",
+                    &[
+                        ("reference", &reference),
+                        ("branch", &name),
+                        ("projects", &project_names),
+                        ("bases", &bases),
+                    ],
+                );
+                if !description.is_empty() {
+                    detail.push_str(" · ");
+                    detail.push_str(&i18n::tr(
+                        lang,
+                        "intent {intent}",
+                        &[("intent", description)],
+                    ));
+                }
+                let title = i18n::tr(lang, "create {reference}", &[("reference", &reference)]);
+                (title, detail, Some(reference))
             }
             BuildMode::Add => {
                 let workspace = self
                     .workspace
                     .clone()
-                    .ok_or_else(|| "workspace is missing".to_string())?;
+                    .ok_or_else(|| i18n::t(lang, "workspace is missing").to_string())?;
                 args.extend([
                     "add".to_string(),
                     "--workspace".to_string(),
@@ -322,21 +359,52 @@ impl BuildState {
                     args.extend(["--dir".to_string(), dir.display().to_string()]);
                 }
                 args.extend(["--yes".to_string()]);
-                (
-                    format!(
-                        "add {} project{} to {workspace}",
-                        projects.len(),
-                        if projects.len() == 1 { "" } else { "s" }
-                    ),
-                    Some(workspace),
-                )
+                let count = projects.len().to_string();
+                let title = if projects.len() == 1 {
+                    i18n::tr(
+                        lang,
+                        "add 1 project to {workspace}",
+                        &[("workspace", &workspace)],
+                    )
+                } else {
+                    i18n::tr(
+                        lang,
+                        "add {count} projects to {workspace}",
+                        &[("count", &count), ("workspace", &workspace)],
+                    )
+                };
+                let bases = self
+                    .bases
+                    .iter()
+                    .map(|(project, base)| format!("{project}={base}"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                let branch = self
+                    .preview
+                    .as_ref()
+                    .map(|preview| preview.branch.clone())
+                    .unwrap_or_else(|| "-".to_string());
+                let detail = i18n::tr(
+                    lang,
+                    "workspace {workspace} · branch {branch} · projects {projects} · bases {bases}",
+                    &[
+                        ("workspace", &workspace),
+                        ("branch", &branch),
+                        ("projects", &project_names),
+                        ("bases", &bases),
+                    ],
+                );
+                (title, detail, Some(workspace))
             }
         };
         for project in &projects {
-            let base = self
-                .bases
-                .get(&project.name)
-                .ok_or_else(|| format!("choose a base branch for {}", project.name))?;
+            let base = self.bases.get(&project.name).ok_or_else(|| {
+                i18n::tr(
+                    lang,
+                    "choose a base branch for {project}",
+                    &[("project", &project.name)],
+                )
+            })?;
             args.extend(["--project".to_string(), project.name.clone()]);
             args.extend(["--base".to_string(), format!("{}={base}", project.name)]);
         }
@@ -344,6 +412,7 @@ impl BuildState {
             id,
             workspace: None,
             title,
+            detail: Some(detail),
             args,
             select_ref,
         })

@@ -42,17 +42,21 @@ pub(super) fn render_patch(
     let title = match (&file, &dir) {
         (Some(file), _) => format!("{}/{}", file.project, file.path),
         (None, Some(dir)) => dir.title.clone(),
-        _ => "patch".to_string(),
+        _ => app.t("patch").to_string(),
     };
     let stats = match (&file, &dir) {
         (Some(file), _) => Some(if file.binary {
-            "binary".to_string()
+            app.t("binary").to_string()
         } else {
             format!("+{} −{}", file.additions, file.deletions)
         }),
-        (None, Some(dir)) => Some(format!(
-            "{} files  +{} −{}",
-            dir.files, dir.additions, dir.deletions
+        (None, Some(dir)) => Some(app.tr(
+            "{files} files  +{additions}  −{deletions}",
+            &[
+                ("files", &dir.files.to_string()),
+                ("additions", &dir.additions.to_string()),
+                ("deletions", &dir.deletions.to_string()),
+            ],
         )),
         _ => None,
     };
@@ -123,15 +127,15 @@ pub(super) fn render_patch(
             centered_text(
                 buf,
                 body,
-                "select a file to view patch",
+                app.t("select a file to view patch"),
                 Style::new().fg(theme.overlay1).bg(theme.bg),
             );
             return;
         }
         let text = if app.changes.snapshot.is_some() {
-            "no changes · working tree clean"
+            app.t("no changes · working tree clean")
         } else {
-            "select a file"
+            app.t("select a file")
         };
         centered_text(
             buf,
@@ -142,7 +146,7 @@ pub(super) fn render_patch(
         return;
     }
     if app.changes.patch_loading {
-        let text = format!("{} loading patch…", app.spinner());
+        let text = format!("{} {}", app.spinner(), app.t("loading patch…"));
         centered_text(
             buf,
             body,
@@ -166,7 +170,7 @@ pub(super) fn render_patch(
         centered_text(
             buf,
             body,
-            "loading…",
+            app.t("loading…"),
             Style::new().fg(theme.overlay1).bg(theme.bg),
         );
         return;

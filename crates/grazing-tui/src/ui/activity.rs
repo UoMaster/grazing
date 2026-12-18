@@ -20,7 +20,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         area.x + 2,
         area.y,
         area.width.saturating_sub(2),
-        "activity",
+        app.t("activity"),
         title_style,
     );
     if let Some(job) = &app.activity.job {
@@ -44,7 +44,10 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             buf,
             Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
             area.y,
-            &format!("{} lines", app.activity.lines.len()),
+            &app.tr(
+                "{count} lines",
+                &[("count", &app.activity.lines.len().to_string())],
+            ),
             Style::new().fg(theme.overlay0).bg(theme.bg),
         );
         let _ = last;
@@ -67,8 +70,8 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         centered(
             buf,
             body,
-            "operations appear here",
-            "x run command · n new workspace",
+            app.t("operations appear here"),
+            app.t("x run command · n new workspace"),
             &theme,
         );
         return;

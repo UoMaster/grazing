@@ -22,7 +22,7 @@ impl App {
 
     pub fn open_build_add(&mut self) {
         let Some(details) = self.selected_details().cloned() else {
-            self.toast(ToastKind::Error, "select a workspace first");
+            self.toast(ToastKind::Error, self.t("select a workspace first"));
             return;
         };
         let existing = details
@@ -61,7 +61,7 @@ impl App {
                     || !state.bases.contains_key(&project.name)
             });
             let directory = state.scanned_dir.clone().unwrap_or_default();
-            if needs && let Some((token, projects)) = state.begin_branches() {
+            if needs && let Some((token, projects)) = state.begin_branches(self.lang) {
                 let names = projects
                     .iter()
                     .map(|project| project.name.clone())
@@ -93,7 +93,8 @@ impl App {
 
     pub fn start_job(&mut self, spec: JobSpec) {
         self.job_seq = self.job_seq.max(spec.id);
-        self.activity.start(spec.id, &spec.title);
+        self.activity
+            .start(spec.id, &spec.title, spec.detail.as_deref());
         self.job_select.insert(spec.id, spec.select_ref.clone());
         self.view = View::Activity;
         self.focus = Focus::Main;
@@ -107,11 +108,11 @@ impl App {
             return;
         };
         let Some(remote) = job.remote_id.clone() else {
-            self.toast(ToastKind::Info, "job is still starting");
+            self.toast(ToastKind::Info, self.t("job is still starting"));
             return;
         };
         match task::cancel(&self.client, &remote) {
-            Ok(()) => self.toast(ToastKind::Info, "stopping job"),
+            Ok(()) => self.toast(ToastKind::Info, self.t("stopping job")),
             Err(error) => self.toast(ToastKind::Error, format!("{error:#}")),
         }
     }
@@ -126,39 +127,58 @@ impl App {
 
     pub fn copy_text(&mut self, text: String, label: &str) {
         if crate::clipboard::copy(&text) {
-            self.toast(ToastKind::Success, format!("copied {label}"));
+            let message = self.tr("copied {label}", &[("label", label)]);
+            self.toast(ToastKind::Success, message);
         } else {
-            self.toast(ToastKind::Error, "clipboard unavailable");
+            self.toast(ToastKind::Error, self.t("clipboard unavailable"));
         }
     }
 
     pub fn open_path(&mut self, path: &Path, label: &str) {
         if path.as_os_str().is_empty() {
-            self.toast(ToastKind::Error, format!("{label} path is missing"));
+            let message = self.tr("{label} path is missing", &[("label", label)]);
+            self.toast(ToastKind::Error, message);
             return;
         }
         match task::open_path(path) {
-            Ok(()) => self.toast(ToastKind::Info, format!("opened {label}")),
-            Err(error) => self.toast(ToastKind::Error, format!("{error:#}")),
+            Ok(()) => {
+                let message = self.tr("opened {label}", &[("label", label)]);
+                self.toast(ToastKind::Info, message);
+            }
+            Err(error) => {
+                let detail = format!("{error:#}");
+                let message = self.tr(
+                    "cannot open {label}: {error}",
+                    &[("label", label), ("error", &detail)],
+                );
+                self.toast(ToastKind::Error, message);
+            }
         }
     }
 
     pub fn status_summary(&self) -> String {
         let Some(snapshot) = self.selected_snapshot() else {
-            return "inspecting…".to_string();
+            return self.t("inspecting…").to_string();
         };
         let summary = &snapshot.summary;
         let mut parts = Vec::new();
         if summary.conflicts > 0 {
-            parts.push(format!("{} conflict", summary.conflicts));
+            let count = summary.conflicts.to_string();
+            if summary.conflicts == 1 {
+                parts.push(self.tr("1 conflict", &[("count", &count)]));
+            } else {
+                parts.push(self.tr("{count} conflicts", &[("count", &count)]));
+            }
         } else if summary.behind > 0 {
-            parts.push("sync".to_string());
+            parts.push(self.t("sync").to_string());
         }
         if summary.dirty > 0 {
-            parts.push(format!("{} changes", summary.dirty));
+            let count = summary.dirty.to_string();
+            parts.push(self.tr("{count} changes", &[("count", &count)]));
         }
         if summary.missing > 0 {
-            parts.push(format!("{} missing", summary.missing));
+            let count = summary.missing.to_string();
+            parts.push(self.tr("{count} missing", &[("count", &count)]));
         }
         parts.join(" · ")
     }

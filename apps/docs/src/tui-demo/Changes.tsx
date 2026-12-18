@@ -46,6 +46,15 @@ export function Changes({ state, dispatch, patchRef }: Props) {
   const additions = files.reduce((sum, file) => sum + file.additions, 0);
   const deletions = files.reduce((sum, file) => sum + file.deletions, 0);
   const scope = state.changes.project ?? 'all projects';
+  const untracked = workspace
+    ? workspace.projects
+        .filter((item) => !state.changes.project || item.name === state.changes.project)
+        .reduce((sum, item) => sum + item.untracked, 0)
+    : 0;
+  const notice =
+    state.changes.mode !== 'base' && untracked > 0
+      ? `${untracked} untracked file${untracked === 1 ? '' : 's'} not included in this diff · press b for the base diff including new files`
+      : null;
 
   useEffect(() => {
     if (patchRef.current) patchRef.current.scrollTop = 0;
@@ -119,11 +128,13 @@ export function Changes({ state, dispatch, patchRef }: Props) {
           <button type="button" tabIndex={-1} className="tui-scope" onClick={() => dispatch({ type: 'changesScope' })}>
             {scope}
           </button>
+          <span className="tui-ch-age">just now</span>
           <button type="button" tabIndex={-1} className="tui-full" onClick={() => dispatch({ type: 'toggleFullscreen' })}>
             f {state.changes.fullscreen ? 'exit' : 'full'}
           </button>
         </div>
       </div>
+      {notice ? <div className="tui-ch-notice">{notice}</div> : null}
       <div className="tui-rule" />
       <div className="tui-ch-body" ref={bodyRef} style={bodyStyle}>
         <div className="tui-files" ref={filesRef}>

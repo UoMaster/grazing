@@ -10,77 +10,81 @@ use ratatui::style::Style;
 
 pub struct Hint {
     pub key: &'static str,
-    pub label: &'static str,
+    pub label: String,
     pub command: Option<Command>,
 }
 
 pub fn hints(app: &App) -> Vec<Hint> {
     if let Some(overlay) = app.overlays.last() {
-        return overlay_hints(overlay);
+        return overlay_hints(app, overlay);
     }
     if app.filter_active {
         return vec![
-            hint("type", "filter", None),
-            hint("↑↓", "move", None),
-            hint("↵", "apply", None),
-            hint("esc", "clear", None),
+            hint("type", app.t("filter"), None),
+            hint("↑↓", app.t("move"), None),
+            hint("↵", app.t("apply"), None),
+            hint("esc", app.t("clear"), None),
         ];
     }
     match app.focus {
         Focus::Sidebar => {
             let mut hints = vec![
-                hint("j/k", "workspace", None),
-                hint("↵", "main", None),
-                hint("/", "filter", None),
-                hint("n", "new", Some(Command::NewWorkspace)),
+                hint("j/k", app.t("workspace"), None),
+                hint("↵", app.t("main"), None),
+                hint("/", app.t("filter"), None),
+                hint("n", app.t("new"), Some(Command::NewWorkspace)),
             ];
             if app.multiple_groups() {
-                hints.insert(1, hint("h/l", "fold", None));
+                hints.insert(1, hint("h/l", app.t("fold"), None));
             }
             hints
         }
         Focus::Main => match app.view {
             View::Overview => vec![
-                hint("j/k", "project", None),
-                hint("↵", "menu", None),
-                hint("d", "changes", Some(Command::OpenChanges(None))),
-                hint("x", "run", Some(Command::Run)),
+                hint("j/k", app.t("project"), None),
+                hint("↵", app.t("menu"), None),
+                hint("d", app.t("changes"), Some(Command::OpenChanges(None))),
+                hint("x", app.t("run"), Some(Command::Run)),
+                hint("F", app.t("fetch"), Some(Command::Fetch)),
             ],
             View::Changes if app.changes.patch_focus => {
-                let mut hints = vec![hint("j/k", "scroll", None)];
+                let mut hints = vec![hint("j/k", app.t("scroll"), None)];
                 if app.changes.wrap {
-                    hints.push(hint("W", "nowrap", None));
+                    hints.push(hint("W", app.t("nowrap"), None));
                 } else {
-                    hints.push(hint("h/l", "pan", None));
-                    hints.push(hint("W", "wrap", None));
+                    hints.push(hint("h/l", app.t("pan"), None));
+                    hints.push(hint("W", app.t("wrap"), None));
                 }
                 if app.changes.fullscreen {
-                    hints.push(hint("esc", "exit full", None));
+                    hints.push(hint("esc", app.t("exit full"), None));
                 } else {
-                    hints.push(hint("esc", "files", None));
-                    hints.push(hint("f", "full", None));
+                    hints.push(hint("esc", app.t("files"), None));
+                    hints.push(hint("f", app.t("full"), None));
                 }
                 hints
             }
             View::Changes => {
                 let mut hints = vec![
-                    hint("j/k", "row", None),
-                    hint("h/l", "fold", None),
-                    hint("↵", "open", None),
-                    hint("w/S/b", "mode", None),
+                    hint("j/k", app.t("row"), None),
+                    hint("h/l", app.t("fold"), None),
+                    hint("↵", app.t("open"), None),
+                    hint("w/S/b", app.t("mode"), None),
                 ];
                 hints.push(if app.changes.fullscreen {
-                    hint("f", "exit full", None)
+                    hint("f", app.t("exit full"), None)
                 } else {
-                    hint("f", "full", None)
+                    hint("f", app.t("full"), None)
                 });
-                hints.push(hint("A", "scope", None));
+                hints.push(hint("A", app.t("scope"), None));
                 hints
             }
             View::Activity => {
-                let mut hints = vec![hint("j/k", "scroll", None), hint("g/G", "ends", None)];
+                let mut hints = vec![
+                    hint("j/k", app.t("scroll"), None),
+                    hint("g/G", app.t("ends"), None),
+                ];
                 if app.activity.running() {
-                    hints.push(hint("e", "stop", Some(Command::CancelJob)));
+                    hints.push(hint("e", app.t("stop"), Some(Command::CancelJob)));
                 }
                 hints
             }
@@ -88,116 +92,150 @@ pub fn hints(app: &App) -> Vec<Hint> {
     }
 }
 
-fn overlay_hints(overlay: &Overlay) -> Vec<Hint> {
+fn overlay_hints(app: &App, overlay: &Overlay) -> Vec<Hint> {
     match overlay {
-        Overlay::Help(_) => vec![hint("j/k", "scroll", None), hint("esc", "close", None)],
+        Overlay::Help(_) => vec![
+            hint("j/k", app.t("scroll"), None),
+            hint("esc", app.t("close"), None),
+        ],
         Overlay::Palette(_) => vec![
-            hint("type", "filter", None),
-            hint("↑↓", "select", None),
-            hint("↵", "run", None),
-            hint("esc", "close", None),
+            hint("type", app.t("filter"), None),
+            hint("↑↓", app.t("select"), None),
+            hint("↵", app.t("run"), None),
+            hint("esc", app.t("close"), None),
         ],
         Overlay::Context(_) => vec![
-            hint("↑↓", "move", None),
-            hint("↵", "run", None),
-            hint("esc", "close", None),
+            hint("↑↓", app.t("move"), None),
+            hint("↵", app.t("run"), None),
+            hint("esc", app.t("close"), None),
         ],
         Overlay::Picker(_) => vec![
-            hint("type", "filter", None),
-            hint("↑↓", "move", None),
-            hint("↵", "choose", None),
-            hint("esc", "back", None),
+            hint("type", app.t("filter"), None),
+            hint("↑↓", app.t("move"), None),
+            hint("↵", app.t("choose"), None),
+            hint("esc", app.t("back"), None),
         ],
         Overlay::Input(input) => vec![
-            hint("↵", input.action.primary(), None),
-            hint("↑↓", "history", None),
-            hint("esc", "cancel", None),
+            hint("↵", app.t(input.action.primary()), None),
+            hint("↑↓", app.t("history"), None),
+            hint("esc", app.t("cancel"), None),
         ],
         Overlay::Confirm(confirm) => {
-            let mut hints = vec![hint("↵", "confirm", None), hint("esc", "cancel", None)];
+            let mut hints = vec![
+                hint("↵", app.t("confirm"), None),
+                hint("esc", app.t("cancel"), None),
+            ];
             if confirm.toggles {
-                hints.push(hint("f", "force", None));
-                hints.push(hint("b", "branches", None));
+                hints.push(hint("f", app.t("force"), None));
+                hints.push(hint("b", app.t("branches"), None));
+                hints.push(hint("x", app.t("force branch"), None));
+            }
+            if confirm.action.removal() {
+                hints.insert(0, hint("j/k", app.t("scroll"), None));
             }
             hints
         }
         Overlay::Theme(_) => vec![
-            hint("j/k", "preview", None),
-            hint("↵", "apply", None),
-            hint("esc", "cancel", None),
+            hint("j/k", app.t("preview"), None),
+            hint("↵", app.t("apply"), None),
+            hint("esc", app.t("cancel"), None),
+        ],
+        Overlay::Settings(_) => vec![
+            hint("j/k", app.t("move"), None),
+            hint("↵", app.t("change"), None),
+            hint("esc", app.t("close"), None),
         ],
         Overlay::AgentTools(state) => match state.step {
             AgentStep::Tools => vec![
-                hint("↑↓", "choose", None),
-                hint("↵", "choose", None),
-                hint("esc", "skip", None),
+                hint("↑↓", app.t("move"), None),
+                hint("↵", app.t("choose"), None),
+                hint("esc", app.t("skip"), None),
             ],
             AgentStep::Name => vec![
-                hint("type", "name", None),
-                hint("↵", "attach", None),
-                hint("esc", "back", None),
+                hint("type", app.t("name"), None),
+                hint("↵", app.t("attach"), None),
+                hint("esc", app.t("back"), None),
             ],
         },
         Overlay::Build(state) => match state.step {
             BuildStep::Projects if state.dir_focus => vec![
-                hint("↵", "scan", None),
-                hint("tab", "projects", None),
-                hint("esc", "close", None),
+                hint("↵", app.t("scan"), None),
+                hint("tab", app.t("projects"), None),
+                hint("esc", app.t("close"), None),
             ],
             BuildStep::Projects if state.filtering => {
-                vec![hint("type", "filter", None), hint("esc", "clear", None)]
+                vec![
+                    hint("type", app.t("filter"), None),
+                    hint("esc", app.t("clear"), None),
+                ]
             }
             BuildStep::Projects => vec![
-                hint("space", "select", None),
-                hint("a", "all", None),
-                hint("↵", "next", None),
-                hint("tab", "directory", None),
-                hint("esc", "close", None),
+                hint("space", app.t("select"), None),
+                hint("a", app.t("all"), None),
+                hint("↵", app.t("next"), None),
+                hint("tab", app.t("directory"), None),
+                hint("esc", app.t("close"), None),
             ],
             BuildStep::Intent => vec![
-                hint("↵", "3 names", None),
-                hint("tab", "type a name", None),
-                hint("esc", "back", None),
+                hint("↵", app.t("3 names"), None),
+                hint("tab", app.t("type a name"), None),
+                hint("esc", app.t("back"), None),
             ],
             BuildStep::Name if state.name.manual_mode => vec![
-                hint("↵", "confirm", None),
-                hint("tab", "suggestions", None),
-                hint("esc", "back", None),
+                hint("↵", app.t("confirm"), None),
+                hint("tab", app.t("suggestions"), None),
+                hint("esc", app.t("back"), None),
             ],
             BuildStep::Name if state.name.loading => {
-                vec![hint("tab", "type a name", None), hint("esc", "back", None)]
+                vec![
+                    hint("tab", app.t("type a name"), None),
+                    hint("esc", app.t("back"), None),
+                ]
             }
             BuildStep::Name => vec![
-                hint("↵", "use", None),
-                hint("r", "regenerate", None),
-                hint("tab", "type a name", None),
-                hint("esc", "back", None),
+                hint("↵", app.t("use"), None),
+                hint("r", app.t("regenerate"), None),
+                hint("tab", app.t("type a name"), None),
+                hint("esc", app.t("back"), None),
             ],
             BuildStep::Bases => vec![
-                hint("↵", "base", None),
-                hint("c", "create", None),
-                hint("esc", "back", None),
+                hint("↵", app.t("base"), None),
+                hint("c", app.t("preview"), None),
+                hint("esc", app.t("back"), None),
+            ],
+            BuildStep::Preview => vec![
+                hint("↑↓", app.t("scroll"), None),
+                hint("↵", app.t("confirm"), None),
+                hint("esc", app.t("back"), None),
             ],
         },
     }
 }
 
-fn hint(key: &'static str, label: &'static str, command: Option<Command>) -> Hint {
+fn hint(key: &'static str, label: impl Into<String>, command: Option<Command>) -> Hint {
     Hint {
         key,
-        label,
+        label: label.into(),
         command,
     }
 }
 
-pub fn render(buf: &mut Buffer, area: Rect, hints: &[Hint], hits: &mut Vec<Hit>, theme: Theme) {
+pub fn render(
+    buf: &mut Buffer,
+    area: Rect,
+    hints: &[Hint],
+    hits: &mut Vec<Hit>,
+    theme: Theme,
+    app: &App,
+) {
     widgets::fill(buf, area, Style::new().bg(theme.panel_bg));
     let mut right = area.right().saturating_sub(1);
     let global = [
-        ("?", "keys", Command::Help),
-        ("^p", "command", Command::Palette),
-        ("t", "theme", Command::Theme),
-        ("q", "quit", Command::Quit),
+        ("?", app.t("keys"), Command::Help),
+        ("^p", app.t("command"), Command::Palette),
+        ("t", app.t("theme"), Command::Theme),
+        ("s", app.t("settings"), Command::Settings),
+        ("q", app.t("quit"), Command::Quit),
     ];
     let mut right_edges = Vec::new();
     for (key, label, command) in global.into_iter().rev() {
@@ -207,17 +245,10 @@ pub fn render(buf: &mut Buffer, area: Rect, hints: &[Hint], hits: &mut Vec<Hit>,
             break;
         }
         let start = right - width;
-        right_edges.push((start, width, command));
+        right_edges.push((start, width, key, label, command));
         right = start.saturating_sub(2);
     }
-    for (start, width, command) in right_edges {
-        let (key, label) = match command {
-            Command::Help => ("?", "keys"),
-            Command::Palette => ("^p", "command"),
-            Command::Theme => ("t", "theme"),
-            Command::Quit => ("q", "quit"),
-            _ => ("", ""),
-        };
+    for (start, width, key, label, command) in right_edges {
         widgets::put(
             buf,
             start,
@@ -244,7 +275,7 @@ pub fn render(buf: &mut Buffer, area: Rect, hints: &[Hint], hits: &mut Vec<Hit>,
     for hint in hints {
         let width = (console::measure_text_width(hint.key)
             + 1
-            + console::measure_text_width(hint.label)) as u16;
+            + console::measure_text_width(&hint.label)) as u16;
         if x + width > limit {
             break;
         }
@@ -261,7 +292,7 @@ pub fn render(buf: &mut Buffer, area: Rect, hints: &[Hint], hits: &mut Vec<Hit>,
             x + console::measure_text_width(hint.key) as u16 + 1,
             area.y,
             width,
-            hint.label,
+            &hint.label,
             Style::new().fg(theme.overlay1).bg(theme.panel_bg),
         );
         if let Some(command) = &hint.command {

@@ -14,6 +14,7 @@ import { InputOverlay } from './overlays/Input';
 import { PaletteOverlay } from './overlays/Palette';
 import { PickerOverlay } from './overlays/Picker';
 import { ThemeOverlay } from './overlays/Theme';
+import { SettingsOverlay } from './overlays/Settings';
 import { handleTuiKey } from './keymap';
 import { selectedWorkspace, topOverlay } from './state';
 import type { Overlay } from './types';
@@ -160,6 +161,7 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
         {overlay.kind === 'input' ? <InputOverlay input={overlay} dispatch={dispatch} /> : null}
         {overlay.kind === 'picker' ? <PickerOverlay state={state} picker={overlay} dispatch={dispatch} /> : null}
         {overlay.kind === 'theme' ? <ThemeOverlay overlay={overlay} dispatch={dispatch} /> : null}
+        {overlay.kind === 'settings' ? <SettingsOverlay state={state} dispatch={dispatch} /> : null}
         {overlay.kind === 'build' ? <BuildOverlay state={state} build={overlay.build} dispatch={dispatch} /> : null}
         {overlay.kind === 'agents' ? <AgentsOverlay agents={overlay} dispatch={dispatch} /> : null}
       </div>

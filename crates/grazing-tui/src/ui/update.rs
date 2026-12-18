@@ -6,7 +6,7 @@ use ratatui::layout::Rect;
 use ratatui::style::Style;
 
 pub fn render_notice(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
-    let Some((text, success)) = app.update.notice() else {
+    let Some((text, success)) = app.update.notice(app.lang) else {
         return;
     };
     let start = area.x + area.width / 2 + 5;

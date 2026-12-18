@@ -26,6 +26,7 @@ fn app_with_patch() -> App {
             binary: false,
         }],
         errors: Vec::new(),
+        untracked: 0,
         loaded_at: std::time::Instant::now(),
     });
     app.changes.rebuild();

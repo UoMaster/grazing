@@ -3,6 +3,7 @@ use crate::registry::{self, Registry, WorkspaceRecord};
 use crate::util;
 use crate::workspace;
 use anyhow::{Context, Result, bail};
+use grazing_schema::{RemovalPlan, RemovalProject};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,20 +16,8 @@ pub enum Kind {
 
 pub struct Plan {
     pub record: WorkspaceRecord,
-    pub items: Vec<Item>,
+    pub plan: RemovalPlan,
     pub all_names: HashSet<String>,
-    pub blockers: Vec<String>,
-    pub present: bool,
-}
-
-pub struct Item {
-    pub name: String,
-    pub source: PathBuf,
-    pub worktree: PathBuf,
-    pub branch: Option<String>,
-    pub changes: usize,
-    pub present: bool,
-    pub delete_branch: Option<String>,
 }
 
 #[derive(Default)]
@@ -40,8 +29,6 @@ pub struct Outcome {
 }
 
 pub struct Options<'a> {
-    pub keep_branches: bool,
-    pub force: bool,
     pub selection: Option<&'a str>,
 }
 
@@ -49,9 +36,8 @@ impl Plan {
     pub fn build(record: &WorkspaceRecord, options: &Options<'_>) -> Result<Self> {
         let present = record.path.is_dir();
         let record_root = canonical(&record.path);
-        let mut items = Vec::new();
+        let mut projects = Vec::new();
         let mut all_names = HashSet::new();
-        let mut blockers = Vec::new();
         let mut removing = HashSet::new();
 
         if present {
@@ -80,23 +66,26 @@ impl Plan {
                 }
                 let changes = git::status_count(&worktree)
                     .with_context(|| format!("cannot read the status of {}", worktree.display()))?;
-                if changes > 0 && !options.force {
-                    blockers.push(format!(
-                        "{} has {} uncommitted change{}; rerun with --force",
-                        name,
-                        changes,
-                        if changes == 1 { "" } else { "s" }
-                    ));
-                }
+                let base = record
+                    .projects
+                    .iter()
+                    .find(|project| project.name == name)
+                    .and_then(|project| project.base.clone());
                 removing.insert(canonical(&worktree));
-                items.push(Item {
+                projects.push(RemovalProject {
                     name,
-                    source,
-                    worktree,
+                    source: source.display().to_string(),
+                    worktree: worktree.display().to_string(),
                     branch: info.branch,
-                    changes,
-                    present: true,
+                    base,
+                    branch_exists: false,
                     delete_branch: None,
+                    changes,
+                    unpushed: 0,
+                    unmerged: None,
+                    present: true,
+                    branch_in_use: None,
+                    source_missing: false,
                 });
             }
         }
@@ -109,7 +98,7 @@ impl Plan {
             {
                 continue;
             }
-            if items.iter().any(|item| item.name == project.name) {
+            if projects.iter().any(|item| item.name == project.name) {
                 continue;
             }
             let worktree_present = present && project.worktree.join(".git").is_file();
@@ -120,22 +109,20 @@ impl Plan {
             } else {
                 0
             };
-            if changes > 0 && !options.force {
-                blockers.push(format!(
-                    "{} has {} uncommitted change{}; rerun with --force",
-                    project.name,
-                    changes,
-                    if changes == 1 { "" } else { "s" }
-                ));
-            }
-            items.push(Item {
+            projects.push(RemovalProject {
                 name: project.name.clone(),
-                source: project.path.clone(),
-                worktree: project.worktree.clone(),
+                source: project.path.display().to_string(),
+                worktree: project.worktree.display().to_string(),
                 branch: None,
-                changes,
-                present: worktree_present,
+                base: project.base.clone(),
+                branch_exists: false,
                 delete_branch: None,
+                changes,
+                unpushed: 0,
+                unmerged: None,
+                present: worktree_present,
+                branch_in_use: None,
+                source_missing: false,
             });
         }
 
@@ -149,108 +136,125 @@ impl Plan {
             );
         }
 
-        for item in &mut items {
-            if options.keep_branches {
+        for project in &mut projects {
+            let source = PathBuf::from(&project.source);
+            let source_ok = source.is_dir() && git::is_repo(&source);
+            project.source_missing = !source_ok;
+            if !source_ok {
+                project.unpushed = 0;
+                project.unmerged = None;
                 continue;
             }
-            if !item.source.is_dir() || !git::is_repo(&item.source) {
-                blockers.push(format!(
-                    "cannot delete branch {} in {}: project directory {} is missing; use --keep-branches",
-                    record.branch,
-                    item.name,
-                    util::display_path(&item.source)
-                ));
-                continue;
-            }
-            if !git::branch_exists(&item.source, &record.branch) {
-                continue;
-            }
-            item.delete_branch = Some(record.branch.clone());
-            let paths =
-                git::branch_worktree_paths(&item.source, &record.branch).with_context(|| {
-                    format!("cannot inspect worktrees of {}", item.source.display())
-                })?;
-            let outside = paths
-                .into_iter()
-                .map(|path| absolute(&item.source, &path))
-                .filter(|path| !removing.contains(&canonical(path)))
-                .filter(|path| {
-                    if options.selection.is_none() {
-                        !canonical(path).starts_with(&record_root)
-                    } else {
-                        canonical(path) != canonical(&item.worktree)
-                    }
-                })
-                .collect::<Vec<_>>();
-            if let Some(path) = outside.first() {
-                blockers.push(format!(
-                    "branch {} is checked out in {}; remove that worktree first",
-                    record.branch,
-                    path.display()
-                ));
+            project.branch_exists = git::branch_exists(&source, &record.branch);
+            let branch_ref = format!("refs/heads/{}", record.branch);
+            if project.branch_exists {
+                project.delete_branch = Some(record.branch.clone());
+                let paths = git::branch_worktree_paths(&source, &record.branch)
+                    .with_context(|| format!("cannot inspect worktrees of {}", source.display()))?;
+                project.branch_in_use = paths
+                    .into_iter()
+                    .map(|path| absolute(&source, &path))
+                    .find(|path| {
+                        !removing.contains(&canonical(path))
+                            && if options.selection.is_none() {
+                                !canonical(path).starts_with(&record_root)
+                            } else {
+                                canonical(path) != canonical(&PathBuf::from(&project.worktree))
+                            }
+                    })
+                    .map(|path| path.display().to_string());
+                project.unpushed = git::unpushed_count_ref(&source, &branch_ref).unwrap_or(0);
+                project.unmerged = project
+                    .base
+                    .as_ref()
+                    .and_then(|base| git::unmerged_count(&source, base, &branch_ref).ok());
+            } else if project.present {
+                let worktree = PathBuf::from(&project.worktree);
+                project.unpushed = git::unpushed_count(&worktree).unwrap_or(0);
+                project.unmerged = project
+                    .base
+                    .as_ref()
+                    .and_then(|base| git::unmerged_count(&worktree, base, "HEAD").ok());
             }
         }
 
-        items.sort_by_cached_key(|item| item.name.to_lowercase());
+        projects.sort_by_cached_key(|item| item.name.to_lowercase());
         Ok(Plan {
             record: record.clone(),
-            items,
+            plan: RemovalPlan {
+                workspace: record.reference(),
+                id: record.id.clone(),
+                branch: record.branch.clone(),
+                path: record.path.display().to_string(),
+                present,
+                projects,
+            },
             all_names,
-            blockers,
-            present,
         })
+    }
+
+    pub fn blockers(&self, keep_branches: bool, force: bool, force_branch: bool) -> Vec<String> {
+        self.plan.blockers(keep_branches, force, force_branch)
     }
 }
 
-pub fn execute(plan: &Plan, kind: Kind, registry: &mut Registry) -> Result<(Outcome, bool)> {
+pub fn execute(
+    plan: &Plan,
+    kind: Kind,
+    registry: &mut Registry,
+    keep_branches: bool,
+) -> Result<(Outcome, bool)> {
     leave_removed_directory(plan, kind)?;
     let mut outcome = Outcome::default();
-    let mut removed = vec![true; plan.items.len()];
+    let mut removed = vec![true; plan.plan.projects.len()];
 
-    for (index, item) in plan.items.iter().enumerate() {
+    for (index, item) in plan.plan.projects.iter().enumerate() {
         if !item.present {
             continue;
         }
-        match git::remove_worktree(&item.source, &item.worktree) {
-            Ok(()) => outcome
-                .removed_worktrees
-                .push(item.worktree.display().to_string()),
+        let source = Path::new(&item.source);
+        let worktree = Path::new(&item.worktree);
+        match git::remove_worktree(source, worktree) {
+            Ok(()) => outcome.removed_worktrees.push(item.worktree.clone()),
             Err(error) => {
                 removed[index] = false;
                 outcome.worktree_errors += 1;
                 outcome.errors.push(format!(
                     "cannot remove worktree {}: {error:#}",
-                    item.worktree.display()
+                    item.worktree
                 ));
             }
         }
     }
 
-    let mut sources = Vec::new();
-    for item in &plan.items {
-        if !sources.iter().any(|source| source == &item.source) {
-            sources.push(item.source.clone());
+    let mut sources: Vec<PathBuf> = Vec::new();
+    for item in &plan.plan.projects {
+        let source = PathBuf::from(&item.source);
+        if !sources.iter().any(|candidate| candidate == &source) {
+            sources.push(source);
         }
     }
-    for source in sources {
-        let _ = git::prune_worktrees(&source);
+    for source in &sources {
+        let _ = git::prune_worktrees(source);
     }
 
-    for (index, item) in plan.items.iter().enumerate() {
-        if !removed[index] {
-            continue;
-        }
-        let Some(branch) = &item.delete_branch else {
-            continue;
-        };
-        match git::delete_branch(&item.source, branch) {
-            Ok(()) => outcome
-                .deleted_branches
-                .push(format!("{}/{}", item.name, branch)),
-            Err(error) => outcome.errors.push(format!(
-                "cannot delete branch {branch} in {}: {error:#}",
-                item.name
-            )),
+    if !keep_branches {
+        for (index, item) in plan.plan.projects.iter().enumerate() {
+            if !removed[index] {
+                continue;
+            }
+            let Some(branch) = &item.delete_branch else {
+                continue;
+            };
+            match git::delete_branch(Path::new(&item.source), branch) {
+                Ok(()) => outcome
+                    .deleted_branches
+                    .push(format!("{}/{}", item.name, branch)),
+                Err(error) => outcome.errors.push(format!(
+                    "cannot delete branch {branch} in {}: {error:#}",
+                    item.name
+                )),
+            }
         }
     }
 
@@ -261,7 +265,7 @@ pub fn execute(plan: &Plan, kind: Kind, registry: &mut Registry) -> Result<(Outc
 
     match kind {
         Kind::Workspace => {
-            if plan.present {
+            if plan.plan.present {
                 fs::remove_dir_all(&plan.record.path).with_context(|| {
                     format!("cannot remove directory {}", plan.record.path.display())
                 })?;
@@ -274,11 +278,17 @@ pub fn execute(plan: &Plan, kind: Kind, registry: &mut Registry) -> Result<(Outc
             workspace_deleted = true;
         }
         Kind::Project => {
-            let names: HashSet<&str> = plan.items.iter().map(|item| item.name.as_str()).collect();
-            let worktrees: HashSet<PathBuf> = plan
-                .items
+            let names: HashSet<&str> = plan
+                .plan
+                .projects
                 .iter()
-                .map(|item| canonical(&item.worktree))
+                .map(|item| item.name.as_str())
+                .collect();
+            let worktrees: HashSet<PathBuf> = plan
+                .plan
+                .projects
+                .iter()
+                .map(|item| canonical(Path::new(&item.worktree)))
                 .collect();
             if let Some(record) = registry
                 .workspaces
@@ -298,29 +308,6 @@ pub fn execute(plan: &Plan, kind: Kind, registry: &mut Registry) -> Result<(Outc
     Ok((outcome, workspace_deleted))
 }
 
-impl Item {
-    pub fn branch_label(&self) -> String {
-        self.branch.clone().unwrap_or_else(|| "-".to_string())
-    }
-
-    pub fn delete_label(&self) -> String {
-        self.delete_branch
-            .clone()
-            .unwrap_or_else(|| "-".to_string())
-    }
-
-    pub fn status_label(&self) -> String {
-        if !self.present {
-            return "missing".to_string();
-        }
-        match self.changes {
-            0 => "clean".to_string(),
-            1 => "1 change".to_string(),
-            count => format!("{count} changes"),
-        }
-    }
-}
-
 fn absolute(source: &Path, path: &Path) -> PathBuf {
     if path.is_absolute() {
         path.to_path_buf()
@@ -335,21 +322,24 @@ fn leave_removed_directory(plan: &Plan, kind: Kind) -> Result<()> {
     };
     let current = canonical(&current);
     let inside = plan
-        .items
+        .plan
+        .projects
         .iter()
-        .find(|item| item.present && current.starts_with(canonical(&item.worktree)));
+        .find(|item| item.present && current.starts_with(canonical(Path::new(&item.worktree))));
     let inside_workspace = kind == Kind::Workspace
-        && plan.present
+        && plan.plan.present
         && current.starts_with(canonical(&plan.record.path));
     if inside.is_none() && !inside_workspace {
         return Ok(());
     }
     let fallback = inside
-        .and_then(|item| item.source.is_dir().then(|| item.source.clone()))
+        .map(|item| PathBuf::from(&item.source))
+        .filter(|path| path.is_dir())
         .or_else(|| {
-            plan.items
+            plan.plan
+                .projects
                 .iter()
-                .map(|item| item.source.clone())
+                .map(|item| PathBuf::from(&item.source))
                 .find(|path| path.is_dir())
         })
         .or_else(|| util::home_dir().ok())

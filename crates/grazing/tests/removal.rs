@@ -218,3 +218,227 @@ fn ws_rm_cleans_a_missing_workspace_and_its_branches() {
         0
     );
 }
+
+fn add_remote(fixture: &Fixture, repo: &std::path::Path) -> std::path::PathBuf {
+    let remote = fixture.temp().join("origin.git");
+    let output = std::process::Command::new("git")
+        .args(["init", "--bare", "-q"])
+        .arg(&remote)
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let remote_url = remote.to_string_lossy().to_string();
+    git(repo, &["remote", "add", "origin", &remote_url]);
+    git(repo, &["push", "-q", "origin", "HEAD:main"]);
+    git(repo, &["fetch", "-q", "origin"]);
+    remote
+}
+
+#[test]
+fn ws_rm_blocks_unpushed_and_unmerged_commits() {
+    let fixture = Fixture::new();
+    let a = fixture.repo("A");
+    add_remote(&fixture, &a);
+    assert_success(&run_create(
+        &fixture,
+        "protected",
+        &["--project", "A", "--base", "main"],
+    ));
+    let workspace = fixture.workspace("parent/protected");
+    commit_file(
+        &workspace.join("A"),
+        "feature.txt",
+        "feature\n",
+        "add feature",
+    );
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "rm", "parent/protected", "--dry-run", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let project = &json["projects"][0];
+    assert_eq!(project["name"], "A");
+    assert_eq!(project["unpushed"], 1);
+    assert_eq!(project["unmerged"], 1);
+    assert_eq!(project["branch_exists"], true);
+    assert_eq!(project["branch_deleted"], "protected");
+    let blockers = json["blockers"].as_array().unwrap();
+    assert!(
+        blockers
+            .iter()
+            .any(|value| value.as_str().unwrap().contains("unpushed commit"))
+    );
+    assert!(blockers.iter().any(|value| {
+        value
+            .as_str()
+            .unwrap()
+            .contains("not merged into base main")
+    }));
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "rm", "parent/protected", "--dry-run"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("UNPUSHED"), "{stdout}");
+    assert!(stdout.contains("UNMERGED"), "{stdout}");
+    assert!(stdout.contains("entire workspace directory"), "{stdout}");
+    assert!(stdout.contains("protected/A"), "{stdout}");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("unpushed commit"), "{stderr}");
+    assert!(stderr.contains("not merged into base main"), "{stderr}");
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "rm", "parent/protected", "--yes"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("unpushed commit"), "{stderr}");
+    assert!(stderr.contains("--keep-branches"), "{stderr}");
+    assert!(workspace.is_dir());
+    assert!(git_text(&a, &["branch", "--list", "protected"]).contains("protected"));
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "rm", "parent/protected", "--yes", "--force"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(workspace.is_dir());
+    assert!(git_text(&a, &["branch", "--list", "protected"]).contains("protected"));
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "rm", "parent/protected", "--yes", "--force-branch"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    assert!(!workspace.exists());
+    assert!(!git_text(&a, &["branch", "--list", "protected"]).contains("protected"));
+}
+
+#[test]
+fn ws_rm_blocks_unmerged_commits_and_keeps_branches_on_request() {
+    let fixture = Fixture::new();
+    let a = fixture.repo("A");
+    assert_success(&run_create(&fixture, "unmerged", &["--project", "A"]));
+    let workspace = fixture.workspace("parent/unmerged");
+    commit_file(
+        &workspace.join("A"),
+        "feature.txt",
+        "feature\n",
+        "add feature",
+    );
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "rm", "parent/unmerged", "--yes"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("not merged into base main"), "{stderr}");
+    assert!(workspace.is_dir());
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "rm", "parent/unmerged", "--yes", "--keep-branches"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    assert!(!workspace.exists());
+    assert!(git_text(&a, &["branch", "--list", "unmerged"]).contains("unmerged"));
+}
+
+#[test]
+fn ws_rm_dirty_force_does_not_bypass_branch_protection() {
+    let fixture = Fixture::new();
+    let a = fixture.repo("A");
+    assert_success(&run_create(&fixture, "both", &["--project", "A"]));
+    let workspace = fixture.workspace("parent/both");
+    commit_file(
+        &workspace.join("A"),
+        "feature.txt",
+        "feature\n",
+        "add feature",
+    );
+    fs::write(workspace.join("A/dirty.txt"), "dirty\n").unwrap();
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "rm", "parent/both", "--yes", "--force"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!stderr.contains("uncommitted change"), "{stderr}");
+    assert!(stderr.contains("not merged into base"), "{stderr}");
+    assert!(workspace.is_dir());
+
+    let output = grazing(&fixture.home)
+        .args([
+            "ws",
+            "rm",
+            "parent/both",
+            "--yes",
+            "--force",
+            "--force-branch",
+        ])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    assert!(!workspace.exists());
+    assert!(!git_text(&a, &["branch", "--list", "both"]).contains("both"));
+}
+
+#[test]
+fn remove_project_blocks_unmerged_commits() {
+    let fixture = Fixture::new();
+    let a = fixture.repo("A");
+    let b = fixture.repo("B");
+    assert_success(&run_create(
+        &fixture,
+        "partial-protect",
+        &["--project", "A", "--project", "B"],
+    ));
+    let workspace = fixture.workspace("parent/partial-protect");
+    commit_file(
+        &workspace.join("B"),
+        "feature.txt",
+        "feature\n",
+        "add feature",
+    );
+
+    let output = grazing(&fixture.home)
+        .args([
+            "remove",
+            "--workspace",
+            "parent/partial-protect",
+            "--project",
+            "B",
+            "--yes",
+        ])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("not merged into base main"), "{stderr}");
+    assert!(workspace.join("B").is_dir());
+
+    let output = grazing(&fixture.home)
+        .args([
+            "remove",
+            "--workspace",
+            "parent/partial-protect",
+            "--project",
+            "B",
+            "--yes",
+            "--keep-branches",
+        ])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    assert!(workspace.join("A").is_dir());
+    assert!(!workspace.join("B").exists());
+    assert!(git_text(&b, &["branch", "--list", "partial-protect"]).contains("partial-protect"));
+    assert!(git_text(&a, &["branch", "--list", "partial-protect"]).contains("partial-protect"));
+}

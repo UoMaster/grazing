@@ -18,7 +18,7 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
     widgets::panel_title(
         buf,
         rect,
-        "theme",
+        app.t("theme"),
         Style::new()
             .fg(theme.accent)
             .bg(theme.panel_bg)
@@ -30,7 +30,7 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
         inner.x + 1,
         inner.y,
         inner.width.saturating_sub(2),
-        "j/k preview · ↵ apply · esc cancel",
+        app.t("j/k preview · ↵ apply · esc cancel"),
         Style::new().fg(theme.overlay1).bg(theme.panel_bg),
     );
     widgets::hline(
@@ -112,17 +112,24 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
             row.x + 38,
             y,
             row.width.saturating_sub(38),
-            if active { "current" } else { "" },
+            if active { app.t("current") } else { "" },
             Style::new().fg(theme.overlay1).bg(bg),
         );
         hits.push(Hit::new(row, HitAction::ThemeSelect(index)));
     }
-    let apply = Rect::new(inner.x, footer, 10, 1);
-    let cancel = Rect::new(inner.x + 12, footer, 13, 1);
+    let apply_label = format!(" {} ", app.tr("↵ {action}", &[("action", app.t("apply"))]));
+    let cancel_label = format!(
+        " {} ",
+        app.tr("esc {action}", &[("action", app.t("cancel"))])
+    );
+    let apply_width = console::measure_text_width(&apply_label) as u16 + 1;
+    let cancel_width = console::measure_text_width(&cancel_label) as u16 + 1;
+    let apply = Rect::new(inner.x, footer, apply_width, 1);
+    let cancel = Rect::new(inner.x + apply_width + 2, footer, cancel_width, 1);
     widgets::button(
         buf,
         apply,
-        " ↵ apply ",
+        &apply_label,
         Style::new()
             .fg(theme.accent_foreground())
             .bg(theme.accent)
@@ -131,18 +138,20 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
     widgets::button(
         buf,
         cancel,
-        " esc cancel ",
+        &cancel_label,
         Style::new().fg(theme.text).bg(theme.surface0),
     );
+    let count = THEME_NAMES.len().to_string();
+    let fallback = app.tr("{count} built-in themes", &[("count", &count)]);
+    let message_x = inner.x + apply_width + cancel_width + 4;
     widgets::put(
         buf,
-        inner.x + 28,
+        message_x,
         footer,
-        inner.width.saturating_sub(28),
-        overlay
-            .error
-            .as_deref()
-            .unwrap_or(&format!("{} built-in themes", THEME_NAMES.len())),
+        inner
+            .width
+            .saturating_sub(message_x.saturating_sub(inner.x)),
+        overlay.error.as_deref().unwrap_or(&fallback),
         Style::new()
             .fg(if overlay.error.is_some() {
                 theme.red

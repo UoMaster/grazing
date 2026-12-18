@@ -1,5 +1,6 @@
 import type { Dispatch, KeyboardEvent } from 'react';
 import { visibleBuildProjects } from '../state';
+import { branchesFor } from '../data';
 import { Spinner } from '../ui';
 import type { Action, BuildState, TuiState } from '../types';
 
@@ -9,13 +10,14 @@ type Props = {
   dispatch: Dispatch<Action>;
 };
 
-const createSteps = ['source', 'intent', 'name', 'base'];
-const addSteps = ['projects', 'base'];
+const createSteps = ['source', 'intent', 'name', 'base', 'preview'];
+const addSteps = ['projects', 'base', 'preview'];
 
 function stepIndex(build: BuildState) {
   if (build.step === 'projects') return 0;
   if (build.step === 'intent') return 1;
   if (build.step === 'name') return 2;
+  if (build.step === 'preview') return build.mode === 'create' ? 4 : 2;
   return build.mode === 'create' ? 3 : 1;
 }
 
@@ -29,13 +31,40 @@ function inputKeys(event: KeyboardEvent<HTMLInputElement>, run: () => void, back
   }
 }
 
-export function BuildOverlay({ build, dispatch }: Props) {
+export function BuildOverlay({ state, build, dispatch }: Props) {
   const steps = build.mode === 'create' ? createSteps : addSteps;
   const current = stepIndex(build);
   const visible = visibleBuildProjects(build);
   const selectedProjects = build.projects.filter((item) => build.selected.includes(item.name));
   const cursorProject = build.projects[visible[build.cursor] ?? -1];
   const baseProject = selectedProjects[build.baseCursor];
+  const group = build.dir.split('/').filter(Boolean).pop() ?? 'apps';
+  const workspace = state.workspaces.find((entry) => entry.id === build.targetId);
+  const workspaceName = build.mode === 'create' ? build.chosen.trim() : workspace?.branch ?? '';
+  const previewPath = build.mode === 'create' ? `~/.grazing/workspace/${group}/${workspaceName}` : workspace?.path ?? '';
+  const previewProjects = selectedProjects.map((item) => ({
+    name: item.name,
+    base: build.bases[item.name] ?? item.branch,
+    worktree: `${previewPath}/${item.name}`
+  }));
+  const conflicts: string[] = [];
+  if (build.step === 'preview') {
+    if (build.mode === 'create') {
+      if (state.workspaces.some((entry) => entry.group === group && entry.name === workspaceName)) {
+        conflicts.push(`workspace directory already exists: ${previewPath}`);
+      }
+      for (const item of selectedProjects) {
+        if (branchesFor(item.name).includes(workspaceName)) conflicts.push(`${item.name}: branch ${workspaceName} already exists`);
+      }
+    } else if (workspace) {
+      for (const item of selectedProjects) {
+        if (workspace.projects.some((entry) => entry.name === item.name)) {
+          conflicts.push(`${item.name} is already in the workspace`);
+        }
+        if (branchesFor(item.name).includes(workspaceName)) conflicts.push(`${item.name}: branch ${workspaceName} already exists`);
+      }
+    }
+  }
 
   const nextLabel =
     build.step === 'projects'
@@ -44,7 +73,9 @@ export function BuildOverlay({ build, dispatch }: Props) {
         ? '3 names'
         : build.step === 'name'
           ? 'use name'
-          : 'create';
+          : build.step === 'bases'
+            ? 'preview'
+            : 'confirm';
 
   return (
     <div className="tui-dialog tui-build" role="dialog" aria-label={build.mode === 'create' ? 'new workspace' : 'add projects'}>
@@ -239,7 +270,7 @@ export function BuildOverlay({ build, dispatch }: Props) {
           <>
             <div className="tui-field-label">
               base branches
-              <span>enter change · c create</span>
+              <span>enter change · c preview</span>
             </div>
             <div className="tui-build-list is-bases">
               {selectedProjects.length === 0 ? <div className="tui-row-note">no projects selected</div> : null}
@@ -265,7 +296,41 @@ export function BuildOverlay({ build, dispatch }: Props) {
                 ? `${baseProject.name} will branch from ${build.bases[baseProject.name] ?? baseProject.branch}`
                 : 'choose a base branch for each project'}
             </div>
-            <div className="tui-build-note">enter change base · c create · esc back</div>
+            <div className="tui-build-note">enter change base · c preview · esc back</div>
+          </>
+        ) : null}
+
+        {build.step === 'preview' ? (
+          <>
+            <div className="tui-build-kicker">workspace {build.mode === 'create' ? `${group}/${workspaceName}` : workspace?.reference}</div>
+            <div className="tui-build-note">path: {previewPath}</div>
+            <div className="tui-build-note">
+              branch {workspaceName}
+              {build.intent.trim() ? ` · intent ${build.intent.trim()}` : ''}
+            </div>
+            <div className="tui-build-note">
+              {build.mode === 'create' ? `AGENTS.md copied from ${build.dir}/AGENTS.md` : 'no AGENTS.md copied'}
+            </div>
+            <div className="tui-build-list is-bases">
+              {previewProjects.map((item) => (
+                <div key={item.name} className="tui-build-row">
+                  <span>{item.name}</span>
+                  <em>
+                    {item.base} → {item.worktree}
+                  </em>
+                </div>
+              ))}
+            </div>
+            {conflicts.map((conflict) => (
+              <div key={conflict} className="tui-error">
+                ! {conflict}
+              </div>
+            ))}
+            {conflicts.length > 0 ? (
+              <div className="tui-build-note">resolve conflicts before continuing</div>
+            ) : (
+              <div className="tui-build-note">confirm to run; nothing is changed before this step</div>
+            )}
           </>
         ) : null}
       </div>
@@ -282,7 +347,7 @@ export function BuildOverlay({ build, dispatch }: Props) {
           type="button"
           tabIndex={-1}
           className="tui-button is-accent"
-          onClick={() => (build.step === 'bases' ? dispatch({ type: 'buildCreate' }) : dispatch({ type: 'buildNext' }))}
+          onClick={() => dispatch({ type: 'buildNext' })}
         >
           {nextLabel} <kbd>{build.step === 'bases' ? 'c' : '↵'}</kbd>
         </button>
@@ -291,7 +356,8 @@ export function BuildOverlay({ build, dispatch }: Props) {
         {build.step === 'projects' ? <span>space select · a all · ↵ next</span> : null}
         {build.step === 'intent' ? <span>↵ 3 names · tab type a name</span> : null}
         {build.step === 'name' ? <span>↵ use · r regenerate · tab manual</span> : null}
-        {build.step === 'bases' ? <span>↵ base · c create</span> : null}
+        {build.step === 'bases' ? <span>↵ base · c preview</span> : null}
+        {build.step === 'preview' ? <span>↵ confirm · esc back</span> : null}
         <span>esc back</span>
         {build.step === 'bases' && baseProject ? <span>{baseProject.name}</span> : cursorProject ? <span>{cursorProject.name}</span> : null}
       </div>

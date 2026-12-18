@@ -9,16 +9,21 @@ type Props = {
   dispatch: Dispatch<Action>;
 };
 
-const tabs: { view: View; index: string; label: string }[] = [
-  { view: 'overview', index: '1', label: 'overview' },
-  { view: 'changes', index: '2', label: 'changes' },
-  { view: 'activity', index: '3', label: 'activity' }
-];
+const labels = (language: TuiState['language']) =>
+  language === '简体中文'
+    ? { overview: '概览', changes: '改动', activity: '活动' }
+    : { overview: 'overview', changes: 'changes', activity: 'activity' };
 
 export function TuiTabs({ state, dispatch }: Props) {
   const workspace = selectedWorkspace(state);
   const health = workspace ? workspaceHealth(workspace) : 'yellow';
   const summary = workspace ? workspaceSummary(workspace) : 'no workspace';
+  const copy = labels(state.language);
+  const tabs: { view: View; index: string; label: string }[] = [
+    { view: 'overview', index: '1', label: copy.overview },
+    { view: 'changes', index: '2', label: copy.changes },
+    { view: 'activity', index: '3', label: copy.activity }
+  ];
   return (
     <div className="tui-tabs" role="tablist" aria-label="dashboard views">
       {tabs.map((tab) => (

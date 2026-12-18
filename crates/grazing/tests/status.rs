@@ -169,3 +169,45 @@ fn status_fetches_the_recorded_remote() {
     assert_eq!(json["projects"][0]["behind"], 1);
     assert_eq!(json["projects"][0]["base"], "origin/main");
 }
+
+#[test]
+fn status_breaks_down_staged_unstaged_untracked_and_notes_local_refs() {
+    let fixture = Fixture::new();
+    fixture.repo("A");
+    assert_success(&run_create(&fixture, "breakdown", &["--project", "A"]));
+    let workspace = fixture.workspace("parent/breakdown");
+    let worktree = workspace.join("A");
+    fs::write(worktree.join("staged.txt"), "staged\n").unwrap();
+    git(&worktree, &["add", "staged.txt"]);
+    fs::write(worktree.join("base.txt"), "changed\n").unwrap();
+    fs::write(worktree.join("untracked.txt"), "new\n").unwrap();
+
+    let output = grazing(&fixture.home)
+        .args(["status", "parent/breakdown", "--json"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    let project = &json["projects"][0];
+    assert_eq!(project["dirty"], 3);
+    assert_eq!(project["staged"], 1);
+    assert_eq!(project["unstaged"], 1);
+    assert_eq!(project["untracked"], 1);
+
+    let output = grazing(&fixture.home)
+        .args(["status", "parent/breakdown"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("STAGED"), "{stdout}");
+    assert!(stdout.contains("UNSTAGED"), "{stdout}");
+    assert!(stdout.contains("UNTRACKED"), "{stdout}");
+    assert!(stdout.contains("local base ref"), "{stdout}");
+    assert!(stdout.contains("--fetch"), "{stdout}");
+    let row = stdout
+        .lines()
+        .find(|line| line.starts_with("A "))
+        .expect("project row missing");
+    assert!(row.contains(" 3 "), "{row}");
+}
