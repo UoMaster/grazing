@@ -7,34 +7,35 @@ export const loopEn = {
     status: {
       tag: 'status',
       title: 'One workspace, one health view.',
-      body: 'Branch, base, dirty files, ahead/behind, unpushed commits, conflicts, and the latest commit for every project.',
+      body: 'Branch, base, dirty files with staged/unstaged/untracked breakdown, ahead/behind against the local base ref (not fetched), unpushed commits, conflicts, and the latest commit for every project.',
       command: 'grazing status --fetch',
       points: [
-        'Optional fetch; local state stays visible if the network fails.',
+        'Optional fetch; local base refs are used unless you pass --fetch.',
         'Conflict, missing worktree, and stale base reporting.',
         'JSON for scripts and agents.'
       ],
       preview: [
-        'PROJECT  BASE  DIRTY  AHEAD  BEHIND  UNPUSHED',
-        'api      main  clean      3       1         2',
-        'web      main      2      1       0         1',
-        'db       main  clean      -       -         -'
+        'PROJECT  BASE  DIRTY  STAGED  UNSTAGED  UNTRACKED  AHEAD  BEHIND  UNPUSHED',
+        'api      main  clean       0         0          0      3       1         2',
+        'web      main      2       1         1          0      1       0         1',
+        'db       main  clean       0         0          0      -       -         -'
       ]
     },
     diff: {
       tag: 'diff',
       title: 'Review every repo in one pass.',
-      body: 'Working tree, staged changes, or everything since the recorded base, grouped by project.',
+      body: 'Working tree, staged changes, or everything since the recorded base, grouped by project. Base mode includes untracked new files; working mode notes how many it leaves out.',
       command: 'grazing diff --base -p api',
       points: [
         'Patch, diffstat, or file names.',
         'Per-project filtering.',
-        'Tracked changes; status counts untracked files.'
+        'Base diff includes untracked new files as added files.'
       ],
       preview: [
         '== api  checkout  base main ==',
         'src/auth.ts | 12 ++++++----',
-        '1 file changed, 8 insertions(+), 4 deletions(-)'
+        'src/passkey.ts | 9 +++++++++',
+        '2 files changed, 17 insertions(+), 4 deletions(-)'
       ]
     },
     exec: {

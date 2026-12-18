@@ -42,7 +42,8 @@ export function Footer({ state, dispatch, activityRef, patchRef }: Props) {
       { keys: 'j/k', label: 'project', run: () => dispatch({ type: 'move', delta: 1 }) },
       { keys: '↵', label: 'menu', run: () => dispatch({ type: 'openContext' }) },
       { keys: 'd', label: 'changes', run: () => command('changes') },
-      { keys: 'x', label: 'run', run: () => command('runAll') }
+      { keys: 'x', label: 'run', run: () => command('runAll') },
+      { keys: 'F', label: 'fetch', run: () => dispatch({ type: 'fetchRemotes' }) }
     );
   } else if (state.view === 'changes') {
     const pan = (delta: number) => patchRef.current?.scrollBy({ left: delta });
@@ -98,6 +99,7 @@ export function Footer({ state, dispatch, activityRef, patchRef }: Props) {
       <div className="tui-footer-global">
         <Hint keys="?" label="keys" onClick={() => command('help')} />
         <Hint keys="^p" label="command" onClick={() => dispatch({ type: 'openPalette' })} />
+        <Hint keys="s" label="settings" onClick={() => dispatch({ type: 'openSettings' })} />
         <Hint keys="q" label="quit" onClick={() => dispatch({ type: 'quitRequest' })} />
       </div>
     </div>

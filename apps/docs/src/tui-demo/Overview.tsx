@@ -55,6 +55,9 @@ export function Overview({ state, dispatch, onContext }: Props) {
       <div className="tui-ov-path">
         {workspace.path} &nbsp;·&nbsp; source {workspace.source}
       </div>
+      <div className="tui-ov-path">
+        ahead/behind vs local base ref (not fetched) &nbsp;·&nbsp; F fetch
+      </div>
       <div className="tui-rule" />
       <div className="tui-table-wrap" ref={listRef}>
         <div className="tui-table">

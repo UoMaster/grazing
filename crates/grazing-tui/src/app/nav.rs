@@ -334,6 +334,7 @@ impl App {
         } else {
             self.changes.rebuild();
             self.changes.prepare_patch();
+            self.refresh_diff();
         }
     }
 

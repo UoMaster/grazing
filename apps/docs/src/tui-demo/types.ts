@@ -5,7 +5,7 @@ export type Focus = 'sidebar' | 'main';
 export type DiffMode = 'working' | 'staged' | 'base';
 export type ToastKind = 'info' | 'success' | 'error';
 export type LogKind = 'command' | 'output' | 'stderr' | 'success' | 'error' | 'dim';
-export type ConfirmLineKind = 'text' | 'muted' | 'warning';
+export type ConfirmLineKind = 'text' | 'muted' | 'warning' | 'error';
 
 export type LastCommit = {
   hash: string;
@@ -76,7 +76,10 @@ export type DemoCommand =
   | { kind: 'removeProject'; project: string }
   | { kind: 'help' }
   | { kind: 'theme' }
+  | { kind: 'settings'; selected: number }
   | { kind: 'palette' }
+  | { kind: 'settings' }
+  | { kind: 'fetch' }
   | { kind: 'quit' }
   | { kind: 'selectWorkspace'; id: string }
   | { kind: 'selectProject'; workspaceId: string; project: string };
@@ -107,6 +110,7 @@ export type ConfirmState = {
   danger: boolean;
   force: boolean;
   keep: boolean;
+  forceBranch: boolean;
   toggles: boolean;
 };
 
@@ -128,7 +132,7 @@ export type JobSpec = {
 };
 
 export type BuildMode = 'create' | 'add';
-export type BuildStep = 'projects' | 'intent' | 'name' | 'bases';
+export type BuildStep = 'projects' | 'intent' | 'name' | 'bases' | 'preview';
 
 export type BuildProject = {
   name: string;
@@ -174,7 +178,7 @@ export type Overlay =
   | { kind: 'palette'; value: string; selected: number }
   | { kind: 'context'; title: string; items: ContextItem[]; selected: number; x?: number; y?: number }
   | { kind: 'confirm'; confirm: ConfirmState }
-  | { kind: 'input'; title: string; label: string; hint: string; value: string; project?: string; error?: string }
+  | { kind: 'input'; title: string; label: string; hint: string; detail?: string[]; value: string; project?: string; error?: string }
   | { kind: 'picker'; title: string; project: string; value: string; selected: number }
   | { kind: 'build'; build: BuildState }
   | {
@@ -189,7 +193,8 @@ export type Overlay =
       attaching: boolean;
       error?: string;
     }
-  | { kind: 'theme'; selected: number; original: TuiTheme; error?: string };
+  | { kind: 'theme'; selected: number; original: TuiTheme; error?: string }
+  | { kind: 'settings'; selected: number };
 
 export type Toast = {
   id: number;
@@ -234,6 +239,7 @@ export type TuiState = {
   lastCommand: string;
   history: string[];
   theme: TuiTheme;
+  language: 'English' | '简体中文';
   ended: boolean;
   refreshedAt: number;
   seq: number;
@@ -265,6 +271,9 @@ export type Action =
   | { type: 'themeSelect'; index: number }
   | { type: 'themeApply' }
   | { type: 'themeCancel' }
+  | { type: 'openSettings' }
+  | { type: 'settingsToggle' }
+  | { type: 'fetchRemotes' }
   | { type: 'openPalette' }
   | { type: 'paletteValue'; value: string }
   | { type: 'paletteMove'; delta: number }
@@ -272,7 +281,7 @@ export type Action =
   | { type: 'openContext'; project?: string; x?: number; y?: number }
   | { type: 'contextMove'; delta: number }
   | { type: 'contextRun' }
-  | { type: 'confirmToggle'; option: 'force' | 'keep' }
+  | { type: 'confirmToggle'; option: 'force' | 'keep' | 'forceBranch' }
   | { type: 'confirmRun' }
   | { type: 'modalValue'; value: string }
   | { type: 'modalMove'; delta: number }

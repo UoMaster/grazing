@@ -1,145 +1,16 @@
 use super::*;
-use crate::overlay::{ConfirmLineKind, ConfirmOverlay, InputOverlay, PickerOverlay};
-
-pub(super) fn render_confirm(
-    app: &App,
-    confirm: &ConfirmOverlay,
-    buf: &mut Buffer,
-    hits: &mut Vec<Hit>,
-) {
-    let theme = app.theme;
-    let area = buf.area;
-    let mut extra = 0;
-    if confirm.toggles {
-        extra += 2;
-    }
-    let height = (confirm.lines.len() as u16 + extra + 7).clamp(9, area.height.saturating_sub(2));
-    let Some(rect) = rect_for(area, 68, height) else {
-        return;
-    };
-    let accent = if confirm.danger {
-        theme.red
-    } else {
-        theme.accent
-    };
-    let border = Style::new().fg(accent).bg(theme.panel_bg);
-    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) {
-        widgets::panel_title(
-            buf,
-            rect,
-            &confirm.title,
-            Style::new()
-                .fg(accent)
-                .bg(theme.panel_bg)
-                .add_modifier(Modifier::BOLD),
-            Style::new().bg(theme.panel_bg),
-        );
-        let mut y = inner.y + 1;
-        for line in &confirm.lines {
-            if y >= inner.bottom().saturating_sub(4) {
-                break;
-            }
-            let style = match line.kind {
-                ConfirmLineKind::Text => Style::new().fg(theme.text).bg(theme.panel_bg),
-                ConfirmLineKind::Muted => Style::new().fg(theme.overlay1).bg(theme.panel_bg),
-                ConfirmLineKind::Warning => Style::new().fg(theme.yellow).bg(theme.panel_bg),
-            };
-            widgets::put(
-                buf,
-                inner.x + 1,
-                y,
-                inner.width.saturating_sub(1),
-                &line.text,
-                style,
-            );
-            y += 1;
-        }
-        if confirm.toggles {
-            render_toggle(
-                buf,
-                hits,
-                Rect::new(inner.x, y, inner.width, 1),
-                "b",
-                "keep branches in the source project",
-                confirm.keep_branches,
-                HitAction::ConfirmToggleKeep,
-                &theme,
-            );
-            y += 1;
-            render_toggle(
-                buf,
-                hits,
-                Rect::new(inner.x, y, inner.width, 1),
-                "f",
-                "force removal of dirty worktrees",
-                confirm.force,
-                HitAction::ConfirmToggleForce,
-                &theme,
-            );
-        }
-        let buttons = Rect::new(inner.x, inner.bottom().saturating_sub(1), inner.width, 1);
-        let primary = Rect::new(buttons.x, buttons.y, 12, 1);
-        let cancel = Rect::new(buttons.x + 14, buttons.y, 13, 1);
-        widgets::button(
-            buf,
-            primary,
-            " ↵ confirm ",
-            Style::new()
-                .fg(theme.accent_foreground())
-                .bg(accent)
-                .add_modifier(Modifier::BOLD),
-        );
-        widgets::button(
-            buf,
-            cancel,
-            " esc cancel ",
-            Style::new().fg(theme.text).bg(theme.surface0),
-        );
-        hits.push(Hit::new(primary, HitAction::ConfirmPrimary));
-        hits.push(Hit::new(cancel, HitAction::ConfirmCancel));
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn render_toggle(
-    buf: &mut Buffer,
-    hits: &mut Vec<Hit>,
-    rect: Rect,
-    key: &str,
-    label: &str,
-    value: bool,
-    action: HitAction,
-    theme: &Theme,
-) {
-    widgets::put(
-        buf,
-        rect.x + 1,
-        rect.y,
-        rect.width.saturating_sub(1),
-        if value { "●" } else { "○" },
-        Style::new()
-            .fg(if value { theme.accent } else { theme.overlay0 })
-            .bg(theme.panel_bg),
-    );
-    widgets::put(
-        buf,
-        rect.x + 3,
-        rect.y,
-        rect.width.saturating_sub(3),
-        &format!("{key}  {label}"),
-        Style::new().fg(theme.subtext0).bg(theme.panel_bg),
-    );
-    hits.push(Hit::new(rect, action));
-}
+use crate::overlay::{InputOverlay, PickerOverlay};
 
 pub(super) fn render_input(
+    app: &App,
     input: &InputOverlay,
     buf: &mut Buffer,
     hits: &mut Vec<Hit>,
     theme: &Theme,
 ) {
     let area = buf.area;
-    let Some(rect) = rect_for(area, 66, 9) else {
+    let extra = input.detail.len() as u16;
+    let Some(rect) = rect_for(area, 68, 9 + extra) else {
         return;
     };
     let border = Style::new().fg(theme.accent).bg(theme.panel_bg);
@@ -169,11 +40,22 @@ pub(super) fn render_input(
             true,
             theme,
         );
+        for (index, detail) in input.detail.iter().enumerate() {
+            widgets::put(
+                buf,
+                inner.x + 1,
+                inner.y + 4 + index as u16,
+                inner.width.saturating_sub(1),
+                detail,
+                Style::new().fg(theme.overlay1).bg(theme.panel_bg),
+            );
+        }
+        let message_y = inner.y + 4 + extra;
         let message = input.error.as_deref().unwrap_or(&input.hint);
         widgets::put(
             buf,
             inner.x + 1,
-            inner.y + 4,
+            message_y,
             inner.width.saturating_sub(1),
             message,
             Style::new()
@@ -184,12 +66,27 @@ pub(super) fn render_input(
                 })
                 .bg(theme.panel_bg),
         );
-        let primary = Rect::new(inner.x, inner.bottom().saturating_sub(1), 9, 1);
-        let cancel = Rect::new(inner.x + 11, inner.bottom().saturating_sub(1), 13, 1);
+        let primary_label = format!(
+            " {} ",
+            app.tr("↵ {action}", &[("action", app.t(input.action.primary()))])
+        );
+        let cancel_label = format!(
+            " {} ",
+            app.tr("esc {action}", &[("action", app.t("cancel"))])
+        );
+        let primary_width = console::measure_text_width(&primary_label) as u16 + 1;
+        let cancel_width = console::measure_text_width(&cancel_label) as u16 + 1;
+        let primary = Rect::new(inner.x, inner.bottom().saturating_sub(1), primary_width, 1);
+        let cancel = Rect::new(
+            inner.x + primary_width + 2,
+            inner.bottom().saturating_sub(1),
+            cancel_width,
+            1,
+        );
         widgets::button(
             buf,
             primary,
-            &format!(" ↵ {} ", input.action.primary()),
+            &primary_label,
             Style::new()
                 .fg(theme.accent_foreground())
                 .bg(theme.accent)
@@ -198,7 +95,7 @@ pub(super) fn render_input(
         widgets::button(
             buf,
             cancel,
-            " esc cancel ",
+            &cancel_label,
             Style::new().fg(theme.text).bg(theme.surface0),
         );
         hits.push(Hit::new(primary, HitAction::InputSubmit));
@@ -207,6 +104,7 @@ pub(super) fn render_input(
 }
 
 pub(super) fn render_picker(
+    app: &App,
     picker: &PickerOverlay,
     buf: &mut Buffer,
     hits: &mut Vec<Hit>,
@@ -239,7 +137,7 @@ pub(super) fn render_picker(
                 field.x + 1,
                 field.y,
                 field.width.saturating_sub(1),
-                "type to filter",
+                app.t("type to filter"),
                 Style::new().fg(theme.overlay0).bg(theme.surface1),
             );
         }
@@ -322,7 +220,7 @@ pub(super) fn render_picker(
                 body.x + 2,
                 body.y,
                 body.width.saturating_sub(2),
-                "no matches",
+                app.t("no matches"),
                 Style::new().fg(theme.overlay0).bg(theme.panel_bg),
             );
         }

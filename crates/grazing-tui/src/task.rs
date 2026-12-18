@@ -1,7 +1,10 @@
 use crate::data::{DiffMode, DiffSnapshot, PatchKey, Snapshot};
 use anyhow::{Context, Result};
 use grazing_client::{Client, Event};
-use grazing_schema::{JobRequest, JobStatus, Project, WorkspaceDetails};
+use grazing_schema::{
+    AgentPreview, BuildPreview, BuildPreviewRequest, JobRequest, JobStatus, Language, Project,
+    RemovalPlan, SettingsPayload, WorkspaceDetails,
+};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -9,8 +12,10 @@ use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
 mod agents;
+mod extra;
 mod update;
 pub use agents::{attach_agent, load_agent_tools, open_agent};
+pub use extra::{load_agent_preview, load_build_preview, load_removal_plan, save_settings};
 pub use update::{UpdateMsg, load_update};
 
 #[derive(Clone, Copy)]
@@ -23,6 +28,7 @@ pub struct JobSpec {
     pub id: u64,
     pub workspace: Option<String>,
     pub title: String,
+    pub detail: Option<String>,
     pub args: Vec<String>,
     pub select_ref: Option<String>,
 }
@@ -145,6 +151,38 @@ pub enum Msg {
         id: String,
     },
     Update(UpdateMsg),
+    SettingsSaved {
+        request: u64,
+        payload: SettingsPayload,
+    },
+    SettingsSaveFailed {
+        request: u64,
+        error: String,
+    },
+    RemovalPlanLoaded {
+        token: u64,
+        plan: RemovalPlan,
+    },
+    RemovalPlanFailed {
+        token: u64,
+        error: String,
+    },
+    BuildPreviewLoaded {
+        token: u64,
+        preview: BuildPreview,
+    },
+    BuildPreviewFailed {
+        token: u64,
+        error: String,
+    },
+    AgentPreviewLoaded {
+        token: u64,
+        preview: AgentPreview,
+    },
+    AgentPreviewFailed {
+        token: u64,
+        error: String,
+    },
 }
 
 pub fn load_list(tx: Sender<Msg>, client: Client) {
@@ -199,6 +237,7 @@ pub fn load_diff(
                 snapshot: DiffSnapshot {
                     files: output.files,
                     errors: output.errors,
+                    untracked: output.untracked,
                     loaded_at: Instant::now(),
                 },
             },

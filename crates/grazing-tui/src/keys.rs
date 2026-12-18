@@ -31,6 +31,7 @@ fn main_key(app: &mut App, key: KeyEvent) {
     match key.code {
         KeyCode::Char('?') => app.open_help(),
         KeyCode::Char('t') => app.open_theme(),
+        KeyCode::Char('s') => app.open_settings(),
         KeyCode::Char('p') if key.modifiers.contains(KeyModifiers::CONTROL) => app.open_palette(),
         KeyCode::Char(':') => app.open_palette(),
         KeyCode::Char('q') => app.quit(),
@@ -59,6 +60,7 @@ fn main_key(app: &mut App, key: KeyEvent) {
         KeyCode::Tab => app.switch_view(app.view.next()),
         KeyCode::BackTab => app.switch_view(app.view.previous()),
         KeyCode::Char('r') => app.refresh(),
+        KeyCode::Char('F') => app.execute(Command::Fetch),
         KeyCode::Char('u') => app.execute(Command::Upgrade),
         KeyCode::Char('y') => {
             if app.focus == Focus::Main

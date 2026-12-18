@@ -16,7 +16,11 @@ fn available() -> UpdateStatus {
 fn renders_update_notice_and_opens_the_upgrade_confirm() {
     let mut app = app_with(Some("parent"));
     app.handle(Msg::Update(UpdateMsg::Available(available())));
-    assert!(app.update.notice().is_some());
+    assert!(
+        app.update
+            .notice(grazing_schema::Language::English)
+            .is_some()
+    );
     let backend = TestBackend::new(120, 40);
     let mut terminal = Terminal::new(backend).unwrap();
     terminal
@@ -49,10 +53,16 @@ fn finishes_an_upgrade_with_a_restart_notice() {
     app.upgrade_finished(true);
     assert_eq!(app.update.installed.as_deref(), Some("0.9.0"));
     assert_eq!(
-        app.update.notice().map(|notice| notice.0),
+        app.update
+            .notice(grazing_schema::Language::English)
+            .map(|notice| notice.0),
         Some("✓ updated to v0.9.0 · restart grazing".to_string())
     );
-    assert!(app.update.notice().is_some_and(|notice| notice.1));
+    assert!(
+        app.update
+            .notice(grazing_schema::Language::English)
+            .is_some_and(|notice| notice.1)
+    );
 }
 
 #[test]

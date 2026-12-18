@@ -16,14 +16,25 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
     if area.height < 3 {
         return;
     }
+    let notice = untracked_notice(app);
+    let header_height = if notice.is_some() { 3 } else { 2 };
+    if area.height <= header_height {
+        return;
+    }
     render_header(
         app,
-        Rect::new(area.x, area.y, area.width, 2),
+        Rect::new(area.x, area.y, area.width, header_height),
         buf,
         hits,
+        notice.as_deref(),
         &theme,
     );
-    let body = Rect::new(area.x, area.y + 2, area.width, area.height - 2);
+    let body = Rect::new(
+        area.x,
+        area.y + header_height,
+        area.width,
+        area.height - header_height,
+    );
     if body.width >= 84 && body.height >= 8 {
         let list_width = app.changes.list_width(body.width);
         app.changes.body_x = body.x;
@@ -81,10 +92,39 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
     }
 }
 
-fn render_header(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>, theme: &Theme) {
+fn untracked_notice(app: &App) -> Option<String> {
+    if app.changes.mode == DiffMode::Base {
+        return None;
+    }
+    let snapshot = app.changes.snapshot.as_ref()?;
+    if snapshot.untracked == 0 {
+        return None;
+    }
+    let count = snapshot.untracked.to_string();
+    if snapshot.untracked == 1 {
+        Some(app.tr(
+            "1 untracked file not included in this diff · press b for the base diff including new files",
+            &[("count", &count)],
+        ))
+    } else {
+        Some(app.tr(
+            "{count} untracked files not included in this diff · press b for the base diff including new files",
+            &[("count", &count)],
+        ))
+    }
+}
+
+fn render_header(
+    app: &mut App,
+    area: Rect,
+    buf: &mut Buffer,
+    hits: &mut Vec<Hit>,
+    notice: Option<&str>,
+    theme: &Theme,
+) {
     let mut x = area.x + 2;
     for mode in [DiffMode::Working, DiffMode::Staged, DiffMode::Base] {
-        let label = format!(" {} ", mode.label());
+        let label = format!(" {} ", app.t(mode.label()));
         let width = console::measure_text_width(&label) as u16;
         let rect = Rect::new(x, area.y, width, 1);
         let style = if app.changes.mode == mode {
@@ -103,10 +143,11 @@ fn render_header(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
         x += width + 1;
     }
     let full_label = if app.changes.fullscreen {
-        " f exit "
+        format!(" {} ", app.t("f exit"))
     } else {
-        " f full "
+        format!(" {} ", app.t("f full"))
     };
+    let full_label = full_label.as_str();
     let full_width = console::measure_text_width(full_label) as u16;
     let full_rect = if x + full_width + 2 <= area.right() {
         let rect = Rect::new(
@@ -134,9 +175,33 @@ fn render_header(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
         .changes
         .project
         .clone()
-        .unwrap_or_else(|| "all projects".to_string());
-    let right = format!("{files} files  +{additions}  −{deletions}  ·  {scope}");
-    let compact = format!("{files}f +{additions} −{deletions}");
+        .unwrap_or_else(|| app.t("all projects").to_string());
+    let age = app.diff_updated_ago();
+    let files_text = files.to_string();
+    let additions_text = additions.to_string();
+    let deletions_text = deletions.to_string();
+    let right = format!(
+        "{}  ·  {}",
+        age,
+        app.tr(
+            "{files} files  +{additions}  −{deletions}  ·  {scope}",
+            &[
+                ("files", &files_text),
+                ("additions", &additions_text),
+                ("deletions", &deletions_text),
+                ("scope", &scope),
+            ],
+        )
+    );
+    let compact = app.tr(
+        "{files}f +{additions} −{deletions}",
+        &[
+            ("files", &files_text),
+            ("additions", &additions_text),
+            ("deletions", &deletions_text),
+        ],
+    );
+    let compact = format!("{age} · {compact}");
     let right_width = console::measure_text_width(&right) as u16;
     let compact_width = console::measure_text_width(&compact) as u16;
     let info_width = info_end.saturating_sub(area.x);
@@ -160,10 +225,21 @@ fn render_header(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
             );
         }
     }
+    if let Some(notice) = notice {
+        widgets::put(
+            buf,
+            area.x + 2,
+            area.y + 1,
+            area.width.saturating_sub(4),
+            notice,
+            Style::new().fg(theme.yellow).bg(theme.bg),
+        );
+    }
+    let rule_y = area.bottom().saturating_sub(1);
     widgets::hline(
         buf,
-        Rect::new(area.x + 2, area.y + 1, area.width.saturating_sub(4), 1),
-        area.y + 1,
+        Rect::new(area.x + 2, rule_y, area.width.saturating_sub(4), 1),
+        rule_y,
         Style::new().fg(theme.surface1).bg(theme.bg),
     );
 }
@@ -199,11 +275,14 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
     }
     if app.changes.snapshot.is_none() {
         let (text, color) = if app.changes.loading {
-            (format!("{} reading diff…", app.spinner()), theme.overlay1)
+            (
+                format!("{} {}", app.spinner(), app.t("reading diff…")),
+                theme.overlay1,
+            )
         } else if let Some(error) = &app.changes.error {
             (format!("! {error}"), theme.red)
         } else {
-            ("no diff loaded".to_string(), theme.overlay1)
+            (app.t("no diff loaded").to_string(), theme.overlay1)
         };
         widgets::put(
             buf,
@@ -232,7 +311,7 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
             area.x + 2,
             area.y + 1,
             area.width.saturating_sub(2),
-            "no changes",
+            app.t("no changes"),
             Style::new().fg(theme.overlay1).bg(theme.bg),
         );
     }

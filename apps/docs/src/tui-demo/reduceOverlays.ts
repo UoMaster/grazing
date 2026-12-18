@@ -1,5 +1,5 @@
 import { applyCommand, contextItems, paletteItems, visiblePalette } from './commands';
-import { cancelJobConfirm } from './confirms';
+import { cancelJobConfirm, removalBlockers } from './confirms';
 import { agentTools } from './data';
 import { removeProjectJob, removeWorkspaceJob, runJob, upgradeJob } from './jobs';
 import { choosePicker, pickerBranches, reduceBuild } from './reduceBuild';
@@ -26,6 +26,29 @@ function runCommand(state: TuiState, command: DemoCommand): TuiState {
 export function reduceOverlay(state: TuiState, action: Action): TuiState | null {
   const top = topOverlay(state);
   switch (action.type) {
+    case 'openSettings':
+      return { ...state, filterActive: false, overlays: [{ kind: 'settings', selected: 0 }] };
+    case 'settingsToggle': {
+      const next = state.language === 'English' ? '简体中文' : 'English';
+      try {
+        window.localStorage.setItem('grazing-tui-language', next);
+      } catch {
+        return { ...state, language: next };
+      }
+      return {
+        ...state,
+        language: next,
+        toast: { id: state.seq + 1, text: `language · ${next}`, kind: 'success' },
+        seq: state.seq + 1
+      };
+    }
+    case 'fetchRemotes':
+      return {
+        ...state,
+        refreshedAt: Date.now(),
+        toast: { id: state.seq + 1, text: 'fetch remotes · status refreshed', kind: 'success' },
+        seq: state.seq + 1
+      };
     case 'openTheme':
       return {
         ...state,
@@ -134,7 +157,8 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
       const confirm = top.confirm;
       const flags = {
         force: action.option === 'force' ? !confirm.force : confirm.force,
-        keep: action.option === 'keep' ? !confirm.keep : confirm.keep
+        keep: action.option === 'keep' ? !confirm.keep : confirm.keep,
+        forceBranch: action.option === 'forceBranch' ? !confirm.forceBranch : confirm.forceBranch
       };
       return {
         ...state,
@@ -155,21 +179,21 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
           : state.workspaces.find((entry) => entry.id === action.workspaceId);
       if (action.kind === 'removeProject') {
         if (!workspace) return toastState(state, 'workspace is missing', 'error');
-        const item = workspace.projects.find((project) => project.name === action.project);
-        if (!confirm.force && item && item.dirty > 0) {
-          return toastState(state, 'dirty worktree blocks removal · press f to force', 'error');
-        }
+        const blockers = removalBlockers(workspace, action.project, confirm.force, confirm.keep, confirm.forceBranch);
+        if (blockers.length > 0) return toastState(state, `blocked: ${blockers[0]}`, 'error');
         return startJob(
           { ...state, overlays: [] },
-          removeProjectJob(workspace, action.project, confirm.force, confirm.keep)
+          removeProjectJob(workspace, action.project, confirm.force, confirm.keep, confirm.forceBranch)
         );
       }
       if (action.kind === 'removeWorkspace') {
         if (!workspace) return toastState(state, 'workspace is missing', 'error');
-        if (!confirm.force && workspace.projects.some((project) => project.dirty > 0)) {
-          return toastState(state, 'dirty worktrees block removal · press f to force', 'error');
-        }
-        return startJob({ ...state, overlays: [] }, removeWorkspaceJob(workspace, confirm.force, confirm.keep));
+        const blockers = removalBlockers(workspace, undefined, confirm.force, confirm.keep, confirm.forceBranch);
+        if (blockers.length > 0) return toastState(state, `blocked: ${blockers[0]}`, 'error');
+        return startJob(
+          { ...state, overlays: [] },
+          removeWorkspaceJob(workspace, confirm.force, confirm.keep, confirm.forceBranch)
+        );
       }
       if (action.kind === 'upgrade') {
         return startJob({ ...state, overlays: [] }, upgradeJob(state.update.current, action.version));

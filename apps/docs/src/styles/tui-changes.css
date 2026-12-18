@@ -296,3 +296,15 @@
   font-size: 9px;
 }
 
+
+.tui-ch-notice {
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--tui-line, rgba(127, 127, 127, 0.18));
+  color: var(--tui-yellow, #e0af68);
+  font-size: 12px;
+}
+
+.tui-ch-age {
+  color: var(--tui-muted, #7a7f93);
+  font-size: 12px;
+}

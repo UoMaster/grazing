@@ -19,11 +19,11 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
     }
     let theme = app.theme;
     let header_height = if area.height >= 26 {
+        5
+    } else if area.height >= 10 {
         4
-    } else if area.height >= 9 {
-        3
     } else {
-        2
+        3
     };
     render_header(
         app,
@@ -86,7 +86,7 @@ fn render_empty(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             inner.x + 2,
             inner.y + 2,
             inner.width.saturating_sub(2),
-            "multi-project git worktrees",
+            app.t("multi-project git worktrees"),
             Style::new().fg(theme.overlay1).bg(theme.bg),
         );
         widgets::put(
@@ -94,7 +94,7 @@ fn render_empty(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             inner.x + 2,
             inner.y + 4,
             inner.width.saturating_sub(2),
-            "n   create your first workspace",
+            app.t("n   create your first workspace"),
             Style::new().fg(theme.text).bg(theme.bg),
         );
         widgets::put(
@@ -102,7 +102,7 @@ fn render_empty(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             inner.x + 2,
             inner.y + 5,
             inner.width.saturating_sub(2),
-            "?   keys",
+            app.t("?   keys"),
             Style::new().fg(theme.overlay1).bg(theme.bg),
         );
         let hit = Rect::new(inner.x + 1, inner.y + 4, inner.width.saturating_sub(2), 1);
@@ -145,7 +145,7 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, _hits: &mut Vec<Hit>, 
             branch_x,
             area.y,
             branch_room,
-            &format!("branch {}", details.branch),
+            &app.tr("branch {branch}", &[("branch", &details.branch)]),
             Style::new().fg(theme.overlay1).bg(theme.bg),
         );
     }
@@ -171,11 +171,12 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, _hits: &mut Vec<Hit>, 
     } else if let Some(intent) = &details.intent {
         format!("↳ {intent}")
     } else {
-        format!(
-            "{} project{}",
-            details.projects.len(),
-            if details.projects.len() == 1 { "" } else { "s" }
-        )
+        let count = details.projects.len().to_string();
+        if details.projects.len() == 1 {
+            app.tr("1 project", &[("count", &count)])
+        } else {
+            app.tr("{count} projects", &[("count", &count)])
+        }
     };
     widgets::put(
         buf,
@@ -199,13 +200,26 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, _hits: &mut Vec<Hit>, 
     if area.height >= 4 {
         let path = util::display_path(Path::new(&details.path));
         let source = util::display_path(Path::new(&details.source));
-        let text = format!("{path}  ·  source {source}");
+        let text = format!(
+            "{path}  ·  {}",
+            app.tr("source {source}", &[("source", &source)])
+        );
         widgets::put(
             buf,
             area.x + 2,
             area.y + 2,
             area.width.saturating_sub(4),
             &text,
+            Style::new().fg(theme.overlay0).bg(theme.bg),
+        );
+    }
+    if area.height >= 5 {
+        widgets::put(
+            buf,
+            area.x + 2,
+            area.y + 3,
+            area.width.saturating_sub(4),
+            app.t("ahead/behind vs local base ref (not fetched) · F fetch"),
             Style::new().fg(theme.overlay0).bg(theme.bg),
         );
     }
@@ -256,14 +270,27 @@ fn render_detail(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
     let branch = status
         .and_then(|status| status.branch.clone())
         .or_else(|| project.branch.clone())
-        .unwrap_or_else(|| "detached".to_string());
+        .unwrap_or_else(|| app.t("detached").to_string());
     let base = status
         .and_then(|status| status.base.clone())
         .or_else(|| project.base.clone())
         .unwrap_or_else(|| "-".to_string());
     let text = match status {
-        Some(status) => format!("{} · base {} · {}", branch, base, string_status(status)),
-        None => format!("{branch} · base {base} · {} changes", project.changes),
+        Some(status) => app.tr(
+            "{branch} · base {base} · {status}",
+            &[
+                ("branch", &branch),
+                ("base", &base),
+                ("status", &string_status(app, status)),
+            ],
+        ),
+        None => {
+            let changes = project.changes.to_string();
+            app.tr(
+                "{branch} · base {base} · {changes} changes",
+                &[("branch", &branch), ("base", &base), ("changes", &changes)],
+            )
+        }
     };
     let warn = status.is_some_and(|status| {
         status.conflicts > 0 || status.error.is_some() || status.base_error.is_some()
@@ -283,17 +310,19 @@ fn render_detail(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
             if let Some(error) = status.error.as_ref().or(status.base_error.as_ref()) {
                 format!("! {error}")
             } else if let Some(commit) = &status.last_commit {
-                format!(
-                    "last {} {} · {}",
-                    &commit.hash[..commit.hash.len().min(7)],
-                    commit.subject,
-                    relative_time(commit.timestamp)
+                app.tr(
+                    "last {hash} {subject} · {when}",
+                    &[
+                        ("hash", &commit.hash[..commit.hash.len().min(7)]),
+                        ("subject", &commit.subject),
+                        ("when", &relative_time(app.lang, commit.timestamp)),
+                    ],
                 )
             } else {
-                "no commits".to_string()
+                app.t("no commits").to_string()
             }
         } else {
-            "inspecting workspace…".to_string()
+            app.t("inspecting workspace…").to_string()
         };
         widgets::put(
             buf,
@@ -316,31 +345,47 @@ fn render_detail(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
     }
 }
 
-fn string_status(status: &ProjectStatus) -> String {
+fn string_status(app: &App, status: &ProjectStatus) -> String {
     if !status.present {
-        return "worktree is missing".to_string();
+        return app.t("worktree is missing").to_string();
     }
     let mut parts = Vec::new();
     if status.dirty == 0 {
-        parts.push("clean".to_string());
+        parts.push(app.t("clean").to_string());
     } else {
-        parts.push(format!("{} changes", status.dirty));
-    }
-    if status.conflicts > 0 {
-        parts.push(format!(
-            "{} conflict{}",
-            status.conflicts,
-            if status.conflicts == 1 { "" } else { "s" }
+        let changes = status.dirty.to_string();
+        let staged = status.staged.to_string();
+        let unstaged = status.unstaged.to_string();
+        let untracked = status.untracked.to_string();
+        parts.push(app.tr(
+            "{changes} changes (staged {staged} · unstaged {unstaged} · untracked {untracked})",
+            &[
+                ("changes", &changes),
+                ("staged", &staged),
+                ("unstaged", &unstaged),
+                ("untracked", &untracked),
+            ],
         ));
     }
+    if status.conflicts > 0 {
+        let count = status.conflicts.to_string();
+        if status.conflicts == 1 {
+            parts.push(app.tr("1 conflict", &[("count", &count)]));
+        } else {
+            parts.push(app.tr("{count} conflicts", &[("count", &count)]));
+        }
+    }
     if status.ahead.unwrap_or(0) > 0 {
-        parts.push(format!("ahead {}", status.ahead.unwrap_or(0)));
+        let count = status.ahead.unwrap_or(0).to_string();
+        parts.push(app.tr("ahead {count}", &[("count", &count)]));
     }
     if status.behind.unwrap_or(0) > 0 {
-        parts.push(format!("pull {}", status.behind.unwrap_or(0)));
+        let count = status.behind.unwrap_or(0).to_string();
+        parts.push(app.tr("pull {count}", &[("count", &count)]));
     }
     if status.unpushed.unwrap_or(0) > 0 {
-        parts.push(format!("push {}", status.unpushed.unwrap_or(0)));
+        let count = status.unpushed.unwrap_or(0).to_string();
+        parts.push(app.tr("push {count}", &[("count", &count)]));
     }
     if let Some(error) = status.error.as_ref().or(status.base_error.as_ref()) {
         parts.push(format!("! {error}"));

@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 pub struct DiffData {
     pub files: Vec<FileEntry>,
     pub errors: Vec<(String, String)>,
+    pub untracked: usize,
 }
 
 #[allow(clippy::result_large_err)]
@@ -108,6 +109,7 @@ pub fn collect_diff(record: &WorkspaceRecord, mode: DiffMode) -> Result<DiffData
     let chunk_size = record.projects.len().div_ceil(workers);
     let mut files = Vec::new();
     let mut errors = Vec::new();
+    let mut untracked = 0usize;
     std::thread::scope(|scope| {
         let handles = record
             .projects
@@ -125,50 +127,94 @@ pub fn collect_diff(record: &WorkspaceRecord, mode: DiffMode) -> Result<DiffData
             let Ok(chunk) = handle.join() else {
                 continue;
             };
-            for (api_files, error) in chunk {
+            for (api_files, chunk_untracked, chunk_errors) in chunk {
                 files.extend(api_files);
-                if let Some(error) = error {
-                    errors.push(error);
-                }
+                untracked += chunk_untracked;
+                errors.extend(chunk_errors);
             }
         }
     });
-    Ok(DiffData { files, errors })
+    Ok(DiffData {
+        files,
+        errors,
+        untracked,
+    })
 }
 
 pub(super) fn diff_project(
     project: &registry::ProjectRecord,
     mode: DiffMode,
-) -> (Vec<FileEntry>, Option<(String, String)>) {
+) -> (Vec<FileEntry>, usize, Vec<(String, String)>) {
     if !project.worktree.join(".git").is_file() {
         return (
             Vec::new(),
-            Some((project.name.clone(), "worktree is missing".to_string())),
+            0,
+            vec![(project.name.clone(), "worktree is missing".to_string())],
         );
     }
     let args = match mode_args(mode, project.base.as_deref()) {
         Ok(args) => args,
-        Err(error) => return (Vec::new(), Some((project.name.clone(), error.to_string()))),
+        Err(error) => {
+            return (
+                Vec::new(),
+                0,
+                vec![(project.name.clone(), error.to_string())],
+            );
+        }
     };
     let refs = args.iter().map(String::as_str).collect::<Vec<_>>();
-    match git::diff_numstat(&project.worktree, &refs) {
-        Ok(diff) => (
-            diff.into_iter()
-                .map(|file| FileEntry {
-                    project: project.name.clone(),
-                    path: file.path,
-                    additions: file.additions,
-                    deletions: file.deletions,
-                    binary: file.binary,
-                })
-                .collect(),
-            None,
-        ),
-        Err(error) => (
-            Vec::new(),
-            Some((project.name.clone(), format!("{error:#}"))),
-        ),
+    let mut files = match git::diff_numstat(&project.worktree, &refs) {
+        Ok(diff) => diff,
+        Err(error) => {
+            return (
+                Vec::new(),
+                0,
+                vec![(project.name.clone(), format!("{error:#}"))],
+            );
+        }
+    };
+    let mut errors = Vec::new();
+    let scan = match git::untracked_scan(&project.worktree) {
+        Ok(scan) => scan,
+        Err(error) => {
+            errors.push((
+                project.name.clone(),
+                format!("cannot list untracked files: {error:#}"),
+            ));
+            git::UntrackedScan {
+                entries: Vec::new(),
+                warnings: Vec::new(),
+            }
+        }
+    };
+    for warning in scan.warnings {
+        errors.push((project.name.clone(), warning));
     }
+    let untracked = if mode == DiffMode::Base {
+        for entry in &scan.entries {
+            files.push(git::DiffFile {
+                path: entry.path.clone(),
+                additions: entry.additions,
+                deletions: entry.deletions,
+                binary: entry.binary,
+            });
+        }
+        files.sort_by(|left, right| left.path.cmp(&right.path));
+        0
+    } else {
+        scan.entries.len()
+    };
+    let entries = files
+        .into_iter()
+        .map(|file| FileEntry {
+            project: project.name.clone(),
+            path: file.path,
+            additions: file.additions,
+            deletions: file.deletions,
+            binary: file.binary,
+        })
+        .collect();
+    (entries, untracked, errors)
 }
 
 pub fn mode_args(mode: DiffMode, base: Option<&str>) -> Result<Vec<String>> {

@@ -191,6 +191,14 @@ fn classify(summary: &str, detail: &str, lower: &str) -> Report {
     if lower.contains("uncommitted change") {
         return Report::new("Worktree has changes").line(summary);
     }
+    if lower.contains("unpushed commit")
+        || lower.contains("not merged into base")
+        || lower.contains("cannot be compared with a base branch")
+    {
+        return Report::new("Branch has unsaved commits")
+            .line(summary)
+            .hint("Keep the branch, or pass --force-branch to delete it.");
+    }
     if lower.contains("current directory is not inside a registered workspace") {
         return Report::new("Not inside a workspace")
             .line("The current directory is not part of a grazing workspace.")

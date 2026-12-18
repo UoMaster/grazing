@@ -8,7 +8,9 @@ use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
 mod agents;
+pub(crate) mod confirm;
 mod dialog;
+mod settings;
 mod theme;
 
 pub fn render(app: &App, overlay: &Overlay, buf: &mut Buffer, hits: &mut Vec<Hit>) {
@@ -17,12 +19,13 @@ pub fn render(app: &App, overlay: &Overlay, buf: &mut Buffer, hits: &mut Vec<Hit
         Overlay::Help(help) => render_help(app, help.scroll, buf, hits),
         Overlay::Palette(palette) => render_palette(app, palette, buf, hits),
         Overlay::Context(context) => render_context(app, context, buf, hits),
-        Overlay::Confirm(confirm) => dialog::render_confirm(app, confirm, buf, hits),
-        Overlay::Input(input) => dialog::render_input(input, buf, hits, &theme),
-        Overlay::Picker(picker) => dialog::render_picker(picker, buf, hits, &theme),
+        Overlay::Confirm(confirm) => confirm::render(app, confirm, buf, hits),
+        Overlay::Input(input) => dialog::render_input(app, input, buf, hits, &theme),
+        Overlay::Picker(picker) => dialog::render_picker(app, picker, buf, hits, &theme),
         Overlay::Build(state) => build::render(app, state, buf, hits),
         Overlay::AgentTools(state) => agents::render(app, state, buf, hits),
         Overlay::Theme(overlay) => theme::render(app, overlay, buf, hits),
+        Overlay::Settings(overlay) => settings::render(app, overlay, buf, hits),
     }
 }
 
@@ -43,25 +46,38 @@ fn render_help(app: &App, scroll: usize, buf: &mut Buffer, hits: &mut Vec<Hit>) 
     widgets::panel_title(
         buf,
         rect,
-        "keys",
+        app.t("keys"),
         Style::new()
             .fg(theme.accent)
             .bg(theme.panel_bg)
             .add_modifier(Modifier::BOLD),
         Style::new().bg(theme.panel_bg),
     );
-    let close = Rect::new(inner.right().saturating_sub(11), inner.y, 11, 1);
+    let close_width = console::measure_text_width(&format!(
+        " {} ",
+        app.tr("esc {action}", &[("action", app.t("close"))])
+    )) as u16;
+    let close = Rect::new(
+        inner.right().saturating_sub(close_width),
+        inner.y,
+        close_width,
+        1,
+    );
+    let close_label = format!(
+        " {} ",
+        app.tr("esc {action}", &[("action", app.t("close"))])
+    );
     widgets::button(
         buf,
         close,
-        " esc close ",
+        &close_label,
         Style::new()
             .fg(theme.accent_foreground())
             .bg(theme.accent)
             .add_modifier(Modifier::BOLD),
     );
     hits.push(Hit::new(close, HitAction::HelpClose));
-    let lines = help_lines();
+    let lines = help_lines(app.lang);
     let body = Rect::new(
         inner.x,
         inner.y + 1,
@@ -113,7 +129,7 @@ fn render_help(app: &App, scroll: usize, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         inner.x,
         inner.bottom().saturating_sub(1),
         inner.width,
-        " j/k scroll · esc close",
+        &format!(" {}", app.t("j/k scroll · esc close")),
         Style::new().fg(theme.overlay0).bg(theme.panel_bg),
     );
     if max_scroll > 0 {
@@ -133,58 +149,77 @@ enum HelpLine {
     Blank,
 }
 
-fn help_lines() -> Vec<HelpLine> {
+fn help_lines(lang: crate::i18n::Language) -> Vec<HelpLine> {
+    use crate::i18n::t;
     use HelpLine::*;
     vec![
-        Section("navigation"),
-        Item("j/k  ↑/↓", "move selection"),
-        Item("h/l  ←/→", "sidebar / main"),
-        Item("[ / ]", "previous / next workspace"),
-        Item("g / G", "first / last"),
-        Item("tab", "next view"),
-        Item("1 / 2 / 3", "overview / changes / activity"),
-        Item("m", "context menu"),
-        Item("↵", "open, menu, or patch"),
-        Item("esc", "back"),
-        Item("z", "show or hide the sidebar"),
+        Section(t(lang, "navigation")),
+        Item("j/k  ↑/↓", t(lang, "move selection")),
+        Item("h/l  ←/→", t(lang, "sidebar / main")),
+        Item("[ / ]", t(lang, "previous / next workspace")),
+        Item("g / G", t(lang, "first / last")),
+        Item("tab", t(lang, "next view")),
+        Item("1 / 2 / 3", t(lang, "overview / changes / activity")),
+        Item("m", t(lang, "context menu")),
+        Item("↵", t(lang, "open, menu, or patch")),
+        Item("esc", t(lang, "back")),
+        Item("z", t(lang, "show or hide the sidebar")),
         Blank,
-        Section("mouse"),
-        Item("click", "open, focus, or run"),
-        Item("drag", "select and copy text"),
+        Section(t(lang, "mouse")),
+        Item(t(lang, "click"), t(lang, "open, focus, or run")),
+        Item(t(lang, "drag"), t(lang, "select and copy text")),
         Blank,
-        Section("workspaces"),
-        Item("n", "new workspace"),
-        Item("a", "add project"),
-        Item("x", "run command in every project"),
-        Item("d / D", "changes · all / project"),
-        Item("y / o", "copy / open path"),
-        Item("r", "refresh"),
-        Item("u", "upgrade or check for updates"),
-        Item("X", "remove workspace from its menu"),
+        Section(t(lang, "workspaces")),
+        Item("n", t(lang, "new workspace")),
+        Item("a", t(lang, "add project")),
+        Item("x", t(lang, "run command in every project")),
+        Item("d / D", t(lang, "changes · all / project")),
+        Item("y / o", t(lang, "copy / open path")),
+        Item("r", t(lang, "refresh")),
+        Item("F", t(lang, "fetch remotes and refresh status")),
+        Item("u", t(lang, "upgrade or check for updates")),
+        Item("X", t(lang, "remove workspace from its menu")),
         Blank,
-        Section("changes"),
-        Item("w / S / b", "working / staged / base"),
-        Item("A", "toggle all projects or one"),
-        Item("enter / space", "open directory or focus patch"),
-        Item("h / l", "fold tree / pan focused patch"),
-        Item("W", "wrap or unwrap long lines"),
-        Item("0", "reset the patch pan"),
-        Item("f", "fullscreen changes"),
+        Section(t(lang, "changes")),
+        Item("w / S / b", t(lang, "working / staged / base")),
+        Item("A", t(lang, "toggle all projects or one")),
+        Item("enter / space", t(lang, "open directory or focus patch")),
+        Item("h / l", t(lang, "fold tree / pan focused patch")),
+        Item("W", t(lang, "wrap or unwrap long lines")),
+        Item("0", t(lang, "reset the patch pan")),
+        Item("f", t(lang, "fullscreen changes")),
         Blank,
-        Section("git status"),
-        Item("changes", "files modified in the project"),
-        Item("ahead", "commits on top of the base branch"),
-        Item("sync", "yes when the base branch has commits to bring in"),
-        Item("pull", "commits you are behind the base branch"),
-        Item("push", "commits not pushed to the remote"),
-        Item("conflict", "files with merge conflicts"),
+        Section(t(lang, "git status")),
+        Item(t(lang, "changes"), t(lang, "files modified in the project")),
+        Item(
+            t(lang, "ahead"),
+            t(lang, "commits on top of the local base ref"),
+        ),
+        Item(
+            t(lang, "sync"),
+            t(lang, "yes when the local base ref has commits to bring in"),
+        ),
+        Item(
+            t(lang, "pull"),
+            t(lang, "commits behind the local base ref"),
+        ),
+        Item(t(lang, "push"), t(lang, "commits not pushed to the remote")),
+        Item(t(lang, "conflict"), t(lang, "files with merge conflicts")),
+        Item(
+            t(lang, "local refs"),
+            t(
+                lang,
+                "ahead/behind use local refs and do not fetch; press F to fetch",
+            ),
+        ),
         Blank,
-        Section("everywhere"),
-        Item("/", "filter workspaces"),
-        Item("^p  :", "command palette"),
-        Item("t", "theme"),
-        Item("?", "this help"),
-        Item("q  ^c", "quit"),
+        Section(t(lang, "everywhere")),
+        Item("/", t(lang, "filter workspaces")),
+        Item("^p  :", t(lang, "command palette")),
+        Item("t", t(lang, "theme")),
+        Item("s", t(lang, "settings")),
+        Item("?", t(lang, "this help")),
+        Item("q  ^c", t(lang, "quit")),
     ]
 }
 
@@ -202,7 +237,7 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
         widgets::panel_title(
             buf,
             rect,
-            "command",
+            app.t("command"),
             Style::new()
                 .fg(theme.accent)
                 .bg(theme.panel_bg)
@@ -225,7 +260,7 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
                 field.x + 1,
                 field.y,
                 field.width.saturating_sub(1),
-                "type to filter commands and workspaces",
+                app.t("type to filter commands and workspaces"),
                 Style::new().fg(theme.overlay0).bg(theme.surface1),
             );
         }
@@ -310,7 +345,7 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
                 body.x + 2,
                 body.y,
                 body.width.saturating_sub(2),
-                "no matches",
+                app.t("no matches"),
                 Style::new().fg(theme.overlay0).bg(theme.panel_bg),
             );
         }
@@ -320,7 +355,7 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
             footer.x,
             footer.y,
             footer.width,
-            " enter run · esc close · type to search",
+            &format!(" {}", app.t("enter run · esc close · type to search")),
             Style::new().fg(theme.overlay0).bg(theme.panel_bg),
         );
         if visible.len() > view {

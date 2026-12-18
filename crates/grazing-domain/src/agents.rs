@@ -1,5 +1,5 @@
 use anyhow::{Context, Result, anyhow, bail};
-use grazing_schema::{AgentActivation, AgentAttachment, AgentTool};
+use grazing_schema::{AgentActivation, AgentAttachment, AgentPreview, AgentTool};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -50,6 +50,43 @@ pub fn attach(tool: &str, path: &Path, name: &str) -> Result<AgentAttachment> {
         "orca" => attach_orca(&resolve("orca")?, &path, &name),
         other => bail!("unknown agent tool {other}"),
     }
+}
+
+pub fn preview(tool: &str, path: &Path, name: &str) -> Result<AgentPreview> {
+    let path = crate::util::ensure_absolute_dir(path)?;
+    let name = name.trim();
+    let name = if name.is_empty() {
+        folder_name(&path)?
+    } else {
+        name.to_string()
+    };
+    match tool {
+        "orca" => preview_orca(&resolve("orca")?, &path, &name),
+        other => bail!("unknown agent tool {other}"),
+    }
+}
+
+fn preview_orca(binary: &Path, path: &Path, name: &str) -> Result<AgentPreview> {
+    let path_text = path.display().to_string();
+    let existing = find_repo(binary, &path_text)?;
+    let (action, existing_id, existing_name) = match existing {
+        Some(repo) => (
+            "reuse",
+            repo.get("id").and_then(Value::as_str).map(str::to_string),
+            repo.get("displayName")
+                .and_then(Value::as_str)
+                .map(str::to_string),
+        ),
+        None => ("create", None, None),
+    };
+    Ok(AgentPreview {
+        tool: "orca".to_string(),
+        path: path_text,
+        name: name.to_string(),
+        action: action.to_string(),
+        existing_id,
+        existing_name,
+    })
 }
 
 pub fn open(tool: &str, path: &Path) -> Result<AgentActivation> {

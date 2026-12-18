@@ -22,12 +22,14 @@ export function paletteItems(state: TuiState): PaletteItem[] {
     { label: 'overview', hint: '1', command: { kind: 'overview' } },
     { label: 'activity', hint: '3', command: { kind: 'activity' } },
     { label: 'refresh', hint: 'r', command: { kind: 'refresh' } },
+    { label: 'fetch remotes', hint: 'F', command: { kind: 'fetch' } },
     { label: 'upgrade', hint: 'u', command: { kind: 'upgrade' } },
     { label: 'copy workspace path', hint: 'y', command: { kind: 'copyWorkspacePath' } },
     { label: 'open workspace path', hint: 'o', command: { kind: 'openWorkspacePath' } },
     { label: 'remove workspace', hint: 'X', command: { kind: 'removeWorkspace' } },
     { label: 'keys', hint: '?', command: { kind: 'help' } },
     { label: 'theme', hint: 't', command: { kind: 'theme' } },
+    { label: 'settings', hint: 's', command: { kind: 'settings' } },
     { label: 'quit', hint: 'q', command: { kind: 'quit' } }
   ];
   for (const workspace of state.workspaces) {
@@ -103,7 +105,8 @@ export function contextItems(state: TuiState, project?: string): { title: string
       { label: 'copy path', hint: 'y', command: { kind: 'copyWorkspacePath' } },
       { label: 'open path', hint: 'o', command: { kind: 'openWorkspacePath' } },
       { label: 'remove workspace', hint: 'X', command: { kind: 'removeWorkspace' } },
-      { label: 'refresh', hint: 'r', command: { kind: 'refresh' } }
+      { label: 'refresh', hint: 'r', command: { kind: 'refresh' } },
+      { label: 'fetch remotes', hint: 'F', command: { kind: 'fetch' } }
     ]
   };
 }
@@ -186,6 +189,15 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
       return { ...state, view: 'activity', focus: 'main', overlays: [] };
     case 'changes':
       return openChanges(state, command.project);
+    case 'settings':
+      return { ...state, filterActive: false, overlays: [{ kind: 'settings', selected: 0 }] };
+    case 'fetch':
+      return {
+        ...state,
+        refreshedAt: Date.now(),
+        toast: { id: state.seq + 1, text: `fetch remotes · ${workspace?.reference ?? 'workspace'} refreshed`, kind: 'success' },
+        seq: state.seq + 1
+      };
     case 'runAll': {
       if (!workspace) return toast(state, 'select a workspace first', 'error');
       if (state.job) return toast(state, 'a job is already running', 'error');
@@ -197,6 +209,10 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
             title: 'run command',
             label: 'command',
             hint: 'runs through sh -c or cmd /C in every project',
+            detail: [
+              `runs in all ${workspace.projects.length} projects: ${workspace.projects.map((item) => item.name).join(', ')}`,
+              `workspace: ${workspace.reference}`
+            ],
             value: state.lastCommand
           }
         ]
@@ -213,6 +229,7 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
             title: `run in ${command.project}`,
             label: 'command',
             hint: 'runs through sh -c or cmd /C in this project only',
+            detail: [`runs in project: ${command.project}`, `workspace: ${workspace.reference}`],
             value: state.lastCommand,
             project: command.project
           }

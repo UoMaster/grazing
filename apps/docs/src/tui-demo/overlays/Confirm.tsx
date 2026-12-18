@@ -27,6 +27,14 @@ export function ConfirmOverlay({ confirm, dispatch }: Props) {
             <button type="button" tabIndex={-1} className={confirm.keep ? 'is-on' : ''} onClick={() => dispatch({ type: 'confirmToggle', option: 'keep' })}>
               <kbd>b</kbd> keep branches <em>{confirm.keep ? '[x]' : '[ ]'}</em>
             </button>
+            <button
+              type="button"
+              tabIndex={-1}
+              className={confirm.forceBranch && !confirm.keep ? 'is-on' : ''}
+              onClick={() => dispatch({ type: 'confirmToggle', option: 'forceBranch' })}
+            >
+              <kbd>x</kbd> force-delete unpushed / unmerged branches <em>{confirm.forceBranch && !confirm.keep ? '[x]' : '[ ]'}</em>
+            </button>
           </div>
         ) : null}
       </div>
@@ -46,7 +54,7 @@ export function ConfirmOverlay({ confirm, dispatch }: Props) {
       <div className="tui-dialog-foot">
         <span>↵ confirm</span>
         <span>esc cancel</span>
-        {confirm.toggles ? <span>f force · b branches</span> : null}
+        {confirm.toggles ? <span>f force · b branches · x force branch</span> : null}
       </div>
     </div>
   );

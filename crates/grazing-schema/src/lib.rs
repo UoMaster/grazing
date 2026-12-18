@@ -1,5 +1,16 @@
 use serde::{Deserialize, Serialize};
 
+mod preview;
+mod removal;
+mod settings;
+
+pub use preview::{
+    AgentPreview, BuildConflict, BuildPreview, BuildPreviewProject, BuildPreviewProjectRequest,
+    BuildPreviewRequest,
+};
+pub use removal::{RemovalPlan, RemovalProject};
+pub use settings::{Language, Settings, SettingsPayload};
+
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct Registration {
     pub version: String,

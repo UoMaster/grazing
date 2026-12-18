@@ -2,6 +2,9 @@ use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+mod diff;
+pub use diff::*;
+
 pub fn is_repo(path: &Path) -> bool {
     path.join(".git").exists()
 }
@@ -242,13 +245,6 @@ pub struct Divergence {
     pub behind: usize,
 }
 
-pub struct DiffFile {
-    pub path: String,
-    pub additions: usize,
-    pub deletions: usize,
-    pub binary: bool,
-}
-
 pub fn status_porcelain_v2(path: &Path) -> Result<String> {
     run_read_checked(
         path,
@@ -283,10 +279,25 @@ pub fn divergence(path: &Path, base: &str) -> Result<Divergence> {
 }
 
 pub fn unpushed_count(path: &Path) -> Result<usize> {
+    unpushed_count_ref(path, "HEAD")
+}
+
+pub fn unpushed_count_ref(path: &Path, reference: &str) -> Result<usize> {
     if remotes(path)?.is_empty() {
         return Ok(0);
     }
-    let text = run_read_checked(path, &["rev-list", "--count", "HEAD", "--not", "--remotes"])?;
+    let text = run_read_checked(
+        path,
+        &["rev-list", "--count", reference, "--not", "--remotes"],
+    )?;
+    Ok(text.trim().parse().unwrap_or(0))
+}
+
+pub fn unmerged_count(path: &Path, base: &str, reference: &str) -> Result<usize> {
+    let text = run_read_checked(
+        path,
+        &["rev-list", "--count", &format!("{base}..{reference}")],
+    )?;
     Ok(text.trim().parse().unwrap_or(0))
 }
 
@@ -333,68 +344,6 @@ pub fn fetch(path: &Path, remote: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn diff_numstat(path: &Path, extra: &[&str]) -> Result<Vec<DiffFile>> {
-    let mut args = vec!["--numstat", "--no-color"];
-    args.extend_from_slice(extra);
-    let output = run_diff(path, &args)?;
-    Ok(parse_numstat(&diff_checked(output, path, &args)?))
-}
-
-pub fn diff_text(path: &Path, extra: &[&str], color: bool) -> Result<String> {
-    let color = if color {
-        "--color=always"
-    } else {
-        "--color=never"
-    };
-    let mut args = vec![color];
-    args.extend_from_slice(extra);
-    let output = run_diff(path, &args)?;
-    diff_checked(output, path, &args)
-}
-
-pub fn diff_stat(path: &Path, extra: &[&str], color: bool) -> Result<String> {
-    let color = if color {
-        "--color=always"
-    } else {
-        "--color=never"
-    };
-    let mut args = vec!["--stat", color];
-    args.extend_from_slice(extra);
-    let output = run_diff(path, &args)?;
-    diff_checked(output, path, &args)
-}
-
-fn run_diff(dir: &Path, args: &[&str]) -> Result<Output> {
-    let dir = crate::util::simplify_path(dir);
-    Command::new("git")
-        .arg("-C")
-        .arg(&dir)
-        .args(["-c", "core.quotePath=false", "diff", "--no-ext-diff"])
-        .args(args)
-        .env("GIT_OPTIONAL_LOCKS", "0")
-        .env("GIT_PAGER", "cat")
-        .output()
-        .with_context(|| format!("failed to run git diff in {}", dir.display()))
-}
-
-fn diff_checked(output: Output, dir: &Path, args: &[&str]) -> Result<String> {
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let message = stderr.trim();
-        if message.is_empty() {
-            bail!("git diff {} failed in {}", args.join(" "), dir.display());
-        }
-        bail!(
-            "git diff {} failed in {}: {message}",
-            args.join(" "),
-            dir.display()
-        );
-    }
-    Ok(String::from_utf8_lossy(&output.stdout)
-        .trim_end()
-        .to_string())
-}
-
 fn parse_commit(text: &str) -> Option<CommitInfo> {
     let mut fields = text.trim_end().split('\0');
     let hash = fields.next().unwrap_or("").to_string();
@@ -426,41 +375,9 @@ fn parse_divergence(text: &str) -> Divergence {
     Divergence { ahead, behind }
 }
 
-fn parse_numstat(text: &str) -> Vec<DiffFile> {
-    text.lines().filter_map(parse_numstat_line).collect()
-}
-
-fn parse_numstat_line(line: &str) -> Option<DiffFile> {
-    let mut fields = line.splitn(3, '\t');
-    let additions = fields.next()?;
-    let deletions = fields.next()?;
-    let path = fields.next()?.to_string();
-    if path.is_empty() {
-        return None;
-    }
-    let binary = additions == "-" || deletions == "-";
-    Some(DiffFile {
-        path,
-        additions: additions.parse().unwrap_or(0),
-        deletions: deletions.parse().unwrap_or(0),
-        binary,
-    })
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{parse_commit, parse_divergence, parse_numstat};
-
-    #[test]
-    fn parses_numstat_output() {
-        let files = parse_numstat("12\t3\tsrc/auth.ts\n-\t-\tassets/logo.png\n");
-        assert_eq!(files.len(), 2);
-        assert_eq!(files[0].path, "src/auth.ts");
-        assert_eq!(files[0].additions, 12);
-        assert_eq!(files[0].deletions, 3);
-        assert!(!files[0].binary);
-        assert!(files[1].binary);
-    }
+    use super::{parse_commit, parse_divergence};
 
     #[test]
     fn parses_divergence_counts() {

@@ -7,19 +7,23 @@ pub(super) fn render(app: &App, state: &AgentToolsOverlay, buf: &mut Buffer, hit
     let area = buf.area;
     let height = match state.step {
         AgentStep::Tools => (state.rows() as u16 + 6).min(area.height.saturating_sub(2)),
-        AgentStep::Name => 12,
+        AgentStep::Name => 14,
     };
-    let Some(rect) = rect_for(area, 68, height) else {
+    let Some(rect) = rect_for(area, 84, height) else {
         return;
     };
     let border = Style::new().fg(theme.accent).bg(theme.panel_bg);
     let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) else {
         return;
     };
+    let title = app.tr(
+        "agent tools · {workspace}",
+        &[("workspace", &state.workspace)],
+    );
     widgets::panel_title(
         buf,
         rect,
-        &format!("agent tools · {}", state.workspace),
+        &title,
         Style::new()
             .fg(theme.accent)
             .bg(theme.panel_bg)
@@ -27,12 +31,13 @@ pub(super) fn render(app: &App, state: &AgentToolsOverlay, buf: &mut Buffer, hit
         Style::new().bg(theme.panel_bg),
     );
     match state.step {
-        AgentStep::Tools => render_tools(state, inner, buf, hits, &theme),
-        AgentStep::Name => render_name(state, inner, buf, hits, &theme),
+        AgentStep::Tools => render_tools(app, state, inner, buf, hits, &theme),
+        AgentStep::Name => render_name(app, state, inner, buf, hits, &theme),
     }
 }
 
 fn render_tools(
+    app: &App,
     state: &AgentToolsOverlay,
     inner: Rect,
     buf: &mut Buffer,
@@ -44,7 +49,7 @@ fn render_tools(
         inner.x + 1,
         inner.y,
         inner.width.saturating_sub(1),
-        "attach this workspace to an agent tool",
+        app.t("attach this workspace to an agent tool"),
         Style::new().fg(theme.overlay1).bg(theme.panel_bg),
     );
     let rows = state.rows() as u16;
@@ -79,17 +84,22 @@ fn render_tools(
                     Style::new().fg(theme.overlay0).bg(bg)
                 };
                 let detail = if tool.available {
-                    tool.description.clone()
+                    if tool.id == "orca" {
+                        app.t("create an Orca project for this workspace")
+                            .to_string()
+                    } else {
+                        tool.description.clone()
+                    }
                 } else {
                     tool.reason
                         .clone()
-                        .unwrap_or_else(|| "not available".to_string())
+                        .unwrap_or_else(|| app.t("not available").to_string())
                 };
                 (tool.name.clone(), detail, style)
             }
             None => (
-                "Nothing".to_string(),
-                "skip".to_string(),
+                app.t("Nothing").to_string(),
+                app.t("skip").to_string(),
                 Style::new().fg(theme.overlay0).bg(bg),
             ),
         };
@@ -123,7 +133,10 @@ fn render_tools(
         hits.push(Hit::new(rect, HitAction::AgentTool(index as usize)));
     }
     let message = if state.loading {
-        Some(("fetching agent tools…".to_string(), theme.overlay0))
+        Some((
+            format!("{} {}", app.spinner(), app.t("fetching agent tools…")),
+            theme.overlay0,
+        ))
     } else {
         state.error.as_ref().map(|error| (error.clone(), theme.red))
     };
@@ -143,13 +156,14 @@ fn render_tools(
         footer.x,
         footer.y,
         footer.width,
-        " ↑↓ move · enter choose · esc skip",
+        app.t("↑↓ move · enter choose · esc skip"),
         Style::new().fg(theme.overlay0).bg(theme.panel_bg),
     );
     hits.push(Hit::new(footer, HitAction::OverlayClose));
 }
 
 fn render_name(
+    app: &App,
     state: &AgentToolsOverlay,
     inner: Rect,
     buf: &mut Buffer,
@@ -160,19 +174,36 @@ fn render_name(
         .current_tool()
         .map(|tool| tool.name.clone())
         .unwrap_or_default();
+    let label_style = Style::new().fg(theme.overlay1).bg(theme.panel_bg);
+    widgets::put(
+        buf,
+        inner.x + 1,
+        inner.y,
+        inner.width.saturating_sub(1),
+        app.t("workspace path"),
+        label_style,
+    );
+    widgets::put(
+        buf,
+        inner.x + 17,
+        inner.y,
+        inner.width.saturating_sub(17),
+        &state.path,
+        Style::new().fg(theme.subtext0).bg(theme.panel_bg),
+    );
     widgets::put(
         buf,
         inner.x + 1,
         inner.y + 1,
         inner.width.saturating_sub(1),
-        "tool",
-        Style::new().fg(theme.overlay1).bg(theme.panel_bg),
+        app.t("tool"),
+        label_style,
     );
     widgets::put(
         buf,
-        inner.x + 13,
+        inner.x + 17,
         inner.y + 1,
-        inner.width.saturating_sub(13),
+        inner.width.saturating_sub(17),
         &tool,
         Style::new().fg(theme.text).bg(theme.panel_bg),
     );
@@ -181,19 +212,74 @@ fn render_name(
         inner.x + 1,
         inner.y + 3,
         inner.width.saturating_sub(1),
-        "project name",
-        Style::new().fg(theme.overlay1).bg(theme.panel_bg),
+        app.t("project name"),
+        label_style,
     );
     let field = Rect::new(inner.x + 1, inner.y + 4, inner.width.saturating_sub(2), 1);
     widgets::field(buf, field, &state.input, !state.attaching, theme);
-    let message = state
-        .error
-        .as_deref()
-        .unwrap_or("the workspace path is added as a folder project");
+    let preview_text = if state.preview_loading {
+        format!(
+            "{} {}",
+            app.spinner(),
+            app.t("checking existing Orca projects…")
+        )
+    } else if let Some(error) = &state.preview_error {
+        app.tr(
+            "cannot check existing Orca projects: {error}",
+            &[("error", error)],
+        )
+    } else if let Some(preview) = &state.preview {
+        let name = state.input.value.trim().to_string();
+        if preview.action == "reuse" {
+            let existing = preview
+                .existing_name
+                .clone()
+                .unwrap_or_else(|| preview.name.clone());
+            if name != existing {
+                app.tr(
+                    "will reuse existing Orca project “{existing}” and rename it to “{name}”",
+                    &[("existing", &existing), ("name", &name)],
+                )
+            } else {
+                app.tr(
+                    "will reuse existing Orca project “{existing}”",
+                    &[("existing", &existing)],
+                )
+            }
+        } else {
+            app.tr(
+                "will create a new Orca project named “{name}”",
+                &[("name", &name)],
+            )
+        }
+    } else {
+        app.t("will check existing Orca projects before attaching")
+            .to_string()
+    };
     widgets::put(
         buf,
         inner.x + 1,
         inner.y + 6,
+        inner.width.saturating_sub(1),
+        &preview_text,
+        Style::new().fg(theme.accent).bg(theme.panel_bg),
+    );
+    widgets::put(
+        buf,
+        inner.x + 1,
+        inner.y + 7,
+        inner.width.saturating_sub(1),
+        app.t("confirming attaches the workspace folder and opens or switches to Orca"),
+        Style::new().fg(theme.overlay1).bg(theme.panel_bg),
+    );
+    let message = state
+        .error
+        .as_deref()
+        .unwrap_or(app.t("the workspace path is added as a folder project"));
+    widgets::put(
+        buf,
+        inner.x + 1,
+        inner.y + 9,
         inner.width.saturating_sub(1),
         message,
         Style::new()
@@ -208,18 +294,27 @@ fn render_name(
         widgets::put(
             buf,
             inner.x + 1,
-            inner.y + 7,
+            inner.y + 10,
             inner.width.saturating_sub(1),
-            "attaching…",
+            &format!("{} {}", app.spinner(), app.t("attaching…")),
             Style::new().fg(theme.yellow).bg(theme.panel_bg),
         );
     }
-    let primary = Rect::new(inner.x, inner.bottom().saturating_sub(1), 10, 1);
-    let back = Rect::new(inner.x + 12, inner.bottom().saturating_sub(1), 11, 1);
+    let primary_label = format!(" {} ", app.tr("↵ {action}", &[("action", app.t("attach"))]));
+    let back_label = format!(" {} ", app.tr("esc {action}", &[("action", app.t("back"))]));
+    let primary_width = console::measure_text_width(&primary_label) as u16 + 1;
+    let back_width = console::measure_text_width(&back_label) as u16 + 1;
+    let primary = Rect::new(inner.x, inner.bottom().saturating_sub(1), primary_width, 1);
+    let back = Rect::new(
+        inner.x + primary_width + 2,
+        inner.bottom().saturating_sub(1),
+        back_width,
+        1,
+    );
     widgets::button(
         buf,
         primary,
-        " ↵ attach ",
+        &primary_label,
         Style::new()
             .fg(theme.accent_foreground())
             .bg(theme.accent)
@@ -228,7 +323,7 @@ fn render_name(
     widgets::button(
         buf,
         back,
-        " esc back ",
+        &back_label,
         Style::new().fg(theme.text).bg(theme.surface0),
     );
     hits.push(Hit::new(primary, HitAction::AgentPrimary));

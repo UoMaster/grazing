@@ -4,14 +4,16 @@ use crate::core_data::{self as data, limit_patch};
 use crate::deepseek;
 use crate::git;
 use crate::model;
+use crate::preview;
 use crate::project;
 use crate::registry;
+use crate::removal;
 use crate::show;
 use crate::util;
 use anyhow::{Context, Result, anyhow};
 use clap::{Args, Subcommand};
 use dialoguer::theme::ColorfulTheme;
-use grazing_schema::DiffMode;
+use grazing_schema::{DiffMode, Language};
 use serde_json::json;
 use std::path::{Path, PathBuf};
 
@@ -69,7 +71,41 @@ pub enum ApiCommand {
         #[arg(long)]
         path: PathBuf,
     },
+    AgentPreview {
+        #[arg(long)]
+        tool: String,
+        #[arg(long)]
+        path: PathBuf,
+        #[arg(long)]
+        name: String,
+    },
     UpdateCheck,
+    Settings,
+    SettingsSet {
+        #[arg(long)]
+        language: Option<String>,
+    },
+    RemovalPlan {
+        workspace: String,
+        #[arg(long)]
+        project: Option<String>,
+    },
+    BuildPreview {
+        #[arg(long)]
+        mode: String,
+        #[arg(long)]
+        directory: PathBuf,
+        #[arg(long)]
+        workspace: Option<String>,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        intent: Option<String>,
+        #[arg(long)]
+        project: Vec<String>,
+        #[arg(long)]
+        base: Vec<String>,
+    },
 }
 
 pub fn run(args: ApiArgs) -> Result<()> {
@@ -92,7 +128,30 @@ pub fn run(args: ApiArgs) -> Result<()> {
         ApiCommand::AgentTools => agent_tools(),
         ApiCommand::AgentAttach { tool, path, name } => agent_attach(&tool, &path, &name),
         ApiCommand::AgentOpen { tool, path } => agent_open(&tool, &path),
+        ApiCommand::AgentPreview { tool, path, name } => agent_preview(&tool, &path, &name),
         ApiCommand::UpdateCheck => update_check(),
+        ApiCommand::Settings => settings(),
+        ApiCommand::SettingsSet { language } => settings_set(language.as_deref()),
+        ApiCommand::RemovalPlan { workspace, project } => {
+            removal_plan(&workspace, project.as_deref())
+        }
+        ApiCommand::BuildPreview {
+            mode,
+            directory,
+            workspace,
+            name,
+            intent,
+            project,
+            base,
+        } => build_preview(
+            &mode,
+            &directory,
+            workspace.as_deref(),
+            name.as_deref(),
+            intent.as_deref(),
+            &project,
+            &base,
+        ),
     }
 }
 
@@ -107,7 +166,11 @@ fn snapshot() -> Result<()> {
 fn diff(workspace: &str, mode: &str) -> Result<()> {
     let record = resolve(workspace)?;
     let snapshot = data::collect_diff(&record, parse_mode(mode)?)?;
-    print(&json!({ "files": snapshot.files, "errors": snapshot.errors }))
+    print(&json!({
+        "files": snapshot.files,
+        "errors": snapshot.errors,
+        "untracked": snapshot.untracked
+    }))
 }
 
 fn patch(workspace: &str, mode: &str, project: &str, path: &str) -> Result<()> {
@@ -117,7 +180,14 @@ fn patch(workspace: &str, mode: &str, project: &str, path: &str) -> Result<()> {
         .iter()
         .find(|entry| entry.name == project)
         .with_context(|| format!("project {project} is not in the workspace"))?;
-    let mut args = data::mode_args(parse_mode(mode)?, entry.base.as_deref())?;
+    let mode = parse_mode(mode)?;
+    if mode == DiffMode::Base
+        && let Some(text) = git::untracked_patch(&entry.worktree, path)?
+    {
+        print(&json!({ "text": limit_patch(text) }))?;
+        return Ok(());
+    }
+    let mut args = data::mode_args(mode, entry.base.as_deref())?;
     args.push("--".to_string());
     args.push(path.to_string());
     let refs = args.iter().map(String::as_str).collect::<Vec<_>>();
@@ -163,9 +233,80 @@ fn agent_open(tool: &str, path: &Path) -> Result<()> {
     print(&serde_json::to_value(activation)?)
 }
 
+fn agent_preview(tool: &str, path: &Path, name: &str) -> Result<()> {
+    let preview = agents::preview(tool, path, name)?;
+    print(&serde_json::to_value(preview)?)
+}
+
 fn update_check() -> Result<()> {
     let status = grazing_domain::update::check(env!("CARGO_PKG_VERSION"))?;
     print(&serde_json::to_value(status)?)
+}
+
+fn settings() -> Result<()> {
+    let payload = grazing_domain::settings::load();
+    print(&serde_json::to_value(payload)?)
+}
+
+fn settings_set(language: Option<&str>) -> Result<()> {
+    let language = match language {
+        Some(value) => {
+            let trimmed = value.trim();
+            if trimmed.eq_ignore_ascii_case("system") {
+                None
+            } else {
+                Some(
+                    Language::parse(trimmed)
+                        .with_context(|| format!("unknown language {value:?}"))?,
+                )
+            }
+        }
+        None => None,
+    };
+    let payload = grazing_domain::settings::save_language(language)?;
+    print(&serde_json::to_value(payload)?)
+}
+
+fn removal_plan(workspace: &str, project: Option<&str>) -> Result<()> {
+    let record = resolve(workspace)?;
+    let plan = removal::Plan::build(&record, &removal::Options { selection: project })?;
+    print(&serde_json::to_value(&plan.plan)?)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_preview(
+    mode: &str,
+    directory: &Path,
+    workspace: Option<&str>,
+    name: Option<&str>,
+    intent: Option<&str>,
+    projects: &[String],
+    bases: &[String],
+) -> Result<()> {
+    let mut base_map = std::collections::HashMap::new();
+    for value in bases {
+        let (project, branch) = value
+            .split_once('=')
+            .with_context(|| format!("invalid --base value {value:?}; expected PROJECT=BRANCH"))?;
+        base_map.insert(project.trim().to_string(), branch.trim().to_string());
+    }
+    let mut entries = Vec::new();
+    for project in projects {
+        let base = base_map
+            .get(project)
+            .cloned()
+            .with_context(|| format!("missing --base for {project}"))?;
+        entries.push((project.clone(), base));
+    }
+    let preview = preview::build(&preview::Request {
+        mode,
+        directory,
+        workspace,
+        name,
+        intent,
+        projects: &entries,
+    })?;
+    print(&serde_json::to_value(preview)?)
 }
 
 fn resolve(target: &str) -> Result<registry::WorkspaceRecord> {

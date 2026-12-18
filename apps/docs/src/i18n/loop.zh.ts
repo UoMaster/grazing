@@ -7,34 +7,35 @@ export const loopZh = {
     status: {
       tag: 'status',
       title: '一个工作区，一张体检表。',
-      body: '每个项目的分支、基础分支、改动、领先/落后、未推送提交、冲突和最近一次提交。',
+      body: '每个项目的分支、基础分支、改动（含 staged / unstaged / untracked 分项）、相对本地 base 引用的领先/落后（默认不 fetch）、未推送提交、冲突和最近一次提交。',
       command: 'grazing status --fetch',
       points: [
-        '按需 fetch；网络失败也保留本地状态。',
+        '按需 fetch；默认基于本地 base 引用，不自动联网。',
         '冲突、缺失工作树、失效基础分支都会单独报告。',
         'JSON 输出给脚本和智能体。'
       ],
       preview: [
-        'PROJECT  BASE  DIRTY  AHEAD  BEHIND  UNPUSHED',
-        'api      main  clean      3       1         2',
-        'web      main      2      1       0         1',
-        'db       main  clean      -       -         -'
+        'PROJECT  BASE  DIRTY  STAGED  UNSTAGED  UNTRACKED  AHEAD  BEHIND  UNPUSHED',
+        'api      main  clean       0         0          0      3       1         2',
+        'web      main      2       1         1          0      1       0         1',
+        'db       main  clean       0         0          0      -       -         -'
       ]
     },
     diff: {
       tag: 'diff',
       title: '一次审查所有仓库。',
-      body: '查看工作区改动、暂存区，或相对记录的基础分支的全部改动，按项目分组。',
+      body: '查看工作区改动、暂存区，或相对记录的基础分支的全部改动，按项目分组。base 模式会把未跟踪新文件作为新增文件纳入；working 模式会提示还有多少未跟踪文件未包含。',
       command: 'grazing diff --base -p api',
       points: [
         'patch、diffstat 或文件名。',
         '按项目过滤。',
-        '只包含 tracked 改动；未跟踪文件由 status 统计。'
+        'base diff 会把未跟踪新文件作为新增文件纳入。'
       ],
       preview: [
         '== api  checkout  base main ==',
         'src/auth.ts | 12 ++++++----',
-        '1 file changed, 8 insertions(+), 4 deletions(-)'
+        'src/passkey.ts | 9 +++++++++',
+        '2 files changed, 17 insertions(+), 4 deletions(-)'
       ]
     },
     exec: {

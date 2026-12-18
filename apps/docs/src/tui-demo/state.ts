@@ -23,6 +23,13 @@ export function initialState(): TuiState {
     pendingCopy: null,
     lastCommand: 'cargo test',
     theme: 'grazing',
+    language: (() => {
+      try {
+        return window.localStorage.getItem('grazing-tui-language') === '简体中文' ? '简体中文' : 'English';
+      } catch {
+        return 'English';
+      }
+    })(),
     history: ['cargo test', 'cargo clippy --all-targets', 'git status --short'],
     ended: false,
     refreshedAt: Date.now(),

@@ -1,5 +1,5 @@
 use crate::app::{App, SideRow};
-use crate::data::{ColorSet, workspace_badge, workspace_color};
+use crate::data::{BadgeKind, ColorSet, workspace_badge, workspace_color};
 use crate::format::format_bytes;
 use crate::hit::{Hit, HitAction, ScrollArea};
 use crate::theme::Theme;
@@ -20,21 +20,25 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             .set_symbol("│")
             .set_style(Style::new().fg(theme.surface1).bg(theme.sidebar()));
     }
+    let age = app.list_updated_ago();
+    let heading = app.tr("workspaces · {age}", &[("age", &age)]);
     widgets::put(
         buf,
         content.x + 1,
         content.y,
         content.width.saturating_sub(1),
-        "workspaces",
+        &heading,
         Style::new().fg(theme.overlay1).bg(theme.sidebar()),
     );
-    widgets::put_right(
-        buf,
-        Rect::new(content.x, content.y, content.width.saturating_sub(1), 1),
-        content.y,
-        &format!("v{}", env!("CARGO_PKG_VERSION")),
-        Style::new().fg(theme.overlay0).bg(theme.sidebar()),
-    );
+    if content.width >= 30 {
+        widgets::put_right(
+            buf,
+            Rect::new(content.x, content.y, content.width.saturating_sub(1), 1),
+            content.y,
+            &format!("v{}", env!("CARGO_PKG_VERSION")),
+            Style::new().fg(theme.overlay0).bg(theme.sidebar()),
+        );
+    }
     if content.height >= 2 {
         let filter = Rect::new(content.x, content.y + 1, content.width, 1);
         if app.filter_active {
@@ -45,7 +49,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
                 filter.x,
                 filter.y,
                 filter.width,
-                " / filter",
+                &format!(" / {}", app.t("filter")),
                 Style::new().fg(theme.overlay0).bg(theme.sidebar()),
             );
         } else {
@@ -111,8 +115,8 @@ fn render_foot(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
     } else {
         "…".to_string()
     };
-    let labeled = format!("mem {memory}");
-    let labeled_disk = format!("disk {disk}");
+    let labeled = app.tr("mem {value}", &[("value", &memory)]);
+    let labeled_disk = app.tr("disk {value}", &[("value", &disk)]);
     let labeled_width =
         console::measure_text_width(&labeled) + console::measure_text_width(&labeled_disk) + 3;
     let (left, right) = if labeled_width <= area.width as usize {
@@ -235,8 +239,10 @@ fn render_workspaces(
                 let Some(details) = app.workspace_by_id(id) else {
                     continue;
                 };
-                let snapshot = app.snapshots.get(id);
                 let selected = app.selected.as_deref() == Some(id.as_str());
+                let snapshot = app.snapshots.get(id).filter(|snapshot| {
+                    selected || snapshot.loaded_at.elapsed() <= std::time::Duration::from_secs(30)
+                });
                 let height = row_height.min(area.bottom().saturating_sub(y) as usize);
                 if height == 0 {
                     break;
@@ -262,22 +268,19 @@ fn render_workspaces(
                     char,
                     Style::new().fg(color).bg(bg),
                 );
-                let badge = workspace_badge(details, snapshot);
-                let badge_width = if badge.is_empty() {
-                    0
-                } else {
-                    console::measure_text_width(&badge) as u16 + 1
-                };
+                let badge = workspace_badge(app.lang, details, snapshot);
+                let badge_width = badge
+                    .as_ref()
+                    .map(|(text, _)| console::measure_text_width(text) as u16 + 1)
+                    .unwrap_or(0);
                 let name_width = rect.width.saturating_sub(4 + badge_width).max(6);
                 widgets::put(buf, rect.x + 3, y, name_width, &details.name, name_style);
-                if !badge.is_empty() {
+                if let Some((badge, kind)) = badge {
                     let badge_style = Style::new()
-                        .fg(if badge.contains("conflict") || badge.contains("missing") {
-                            theme.red
-                        } else if badge.contains("changes") || badge.contains("sync") {
-                            theme.yellow
-                        } else {
-                            theme.blue
+                        .fg(match kind {
+                            BadgeKind::Red => theme.red,
+                            BadgeKind::Yellow => theme.yellow,
+                            BadgeKind::Blue => theme.blue,
                         })
                         .bg(bg);
                     widgets::put_right(
@@ -289,7 +292,8 @@ fn render_workspaces(
                     );
                 }
                 if height >= 2 {
-                    let subtitle = sidebar_subtitle(details, rect.width.saturating_sub(3) as usize);
+                    let subtitle =
+                        sidebar_subtitle(app, details, rect.width.saturating_sub(3) as usize);
                     widgets::put(
                         buf,
                         rect.x + 3,
@@ -326,12 +330,12 @@ fn colors(theme: Theme) -> ColorSet {
     }
 }
 
-fn sidebar_subtitle(details: &grazing_schema::WorkspaceDetails, width: usize) -> String {
+fn sidebar_subtitle(app: &App, details: &grazing_schema::WorkspaceDetails, width: usize) -> String {
     if let Some(intent) = &details.intent {
         return crate::input::fit(&format!("↳ {intent}"), width);
     }
     if details.projects.is_empty() {
-        return "no projects".to_string();
+        return app.t("no projects").to_string();
     }
     let mut text = String::new();
     for (index, project) in details.projects.iter().enumerate() {

@@ -81,40 +81,46 @@ export const en = {
       upgrade: 'upgrade',
       help: 'keys',
       theme: 'theme',
+      settings: 'settings',
       palette: 'palette'
     },
     stageHint: 'Click the window, then use the real keys and mouse. Hover to preview buttons, drag across text to select and copy it, and press ? for the full map.',
-    themeNote: 'Themes live in ~/.grazing/config.toml. Press t, preview any of the 19 palettes, and Enter writes the choice.',
+    themeNote: 'Themes live in ~/.grazing/config.toml. Press t, preview any of the 19 palettes, and Enter writes the choice. Press s for settings: language switches between English and 简体中文 immediately and is saved in ~/.grazing/settings.json; until set it follows the system language.',
     features: [
       {
         tag: '01 · sidebar',
         title: 'Every workspace in reach.',
-        body: 'Health dot, change count, a sync or push hint, conflicts, and the intent you described. Rows compact to one line on short screens, the sidebar hides itself on narrow terminals and comes back with z, and / filters, h/l folds groups, and every row answers to a click or a right-click.'
+        body: 'Health dot, change count, a sync or push hint, conflicts, and the intent you described. Unselected rows never claim a clean green state from stale list data; the header shows when the list was refreshed, and F fetches remotes when you want fresh ahead/behind counts. Rows compact to one line on short screens, the sidebar hides itself on narrow terminals and comes back with z, and / filters, h/l folds groups, and every row answers to a click or a right-click.'
       },
       {
         tag: '02 · review',
         title: 'See the change, not a list.',
-        body: 'Working tree, staged, or everything since the recorded base. Changes form a collapsible file tree per project with single-child folders compacted into one path, drag the divider to resize it, h/l or space folds directories, Enter focuses the patch while the tree stays visible. The patch shows old and new line numbers, wraps long lines by default like an editor with W to toggle, h/l pans when unwrapped, f goes fullscreen, and w / S / b switches modes.'
+        body: 'Working tree, staged, or everything since the recorded base. Base mode includes untracked new files as added files in the file list, patch, stat, name-only, JSON, and API, with bounded handling for huge or binary files. Working and staged modes call out how many untracked files they leave out. The header shows when the diff was fetched and refreshes on re-entry, focus, and r. Changes form a collapsible file tree per project with single-child folders compacted into one path, drag the divider to resize it, h/l or space folds directories, Enter focuses the patch while the tree stays visible. The patch shows old and new line numbers, wraps long lines by default like an editor with W to toggle, h/l pans when unwrapped, f goes fullscreen, and w / S / b switches modes.'
       },
       {
         tag: '03 · jobs',
         title: 'Long jobs keep streaming.',
-        body: 'create, add, remove, and exec become a live log. Move around, inspect another workspace, and press e to stop the job after a confirmation.'
+        body: 'create, add, remove, and exec become a live log that records the job title plus its key parameters, workspace, and projects for later tracing. The run dialog lists the exact projects it will run in, or all of them. Move around, inspect another workspace, and press e to stop the job after a confirmation.'
       },
       {
         tag: '04 · safety',
         title: 'The sharp edges are guarded.',
-        body: 'Dirty worktrees, branch deletion, and quitting with a running job all ask first. f / b toggle the options before you confirm.'
+        body: 'Removal builds a live plan from the current state before asking: every affected project, worktree path, branch action, uncommitted changes, unpushed commits, and unmerged commits against base. The whole workspace directory and non-Git files are called out. Unpushed or unmerged commits block branch deletion unless you keep branches or turn on the separate force-branch toggle (x); dirty worktrees need f. If the state changes while the dialog is open, confirming revalidates and shows the updated plan. Create and add end with a preview of the workspace path, branch, intent, AGENTS.md source, bases, and worktrees, and preflight conflicts before running.'
       },
       {
         tag: '05 · agent tools',
         title: 'Create the workspace, then hand it off.',
-        body: 'A new workspace ends with one more question: where else should it live. Nothing is the default. Pick Orca and the core runs orca repo add on the workspace path as a folder project, named with what you confirm, prefilled from the intent you wrote. Attaching then switches to Orca, or opens a focused window when the running Orca cannot activate the workspace. Right-click any workspace to open the same handoff later.'
+        body: 'A new workspace ends with one more question: where else should it live. Nothing is the default. Pick Orca and the naming step shows the workspace path, the editable project name prefilled from the intent, and whether it will create or reuse an existing Orca project before you confirm. The core runs orca repo add on the workspace path as a folder project and attaches; then it switches to Orca, or opens a focused window when the running Orca cannot activate the workspace. Right-click any workspace to open the same handoff later.'
       },
       {
         tag: '06 · updates',
         title: 'New release? One key.',
         body: 'The core checks GitHub Releases and shows ↑ vX available · u upgrade in the top bar. Press u, confirm, and the binary is replaced after SHA256 verification; active jobs block the upgrade until they finish.'
+      },
+      {
+        tag: '07 · settings',
+        title: 'English or 简体中文, immediately.',
+        body: 'Press s or pick settings in the palette. Language is the first global setting, saved by the core in ~/.grazing/settings.json and shared with the CLI; choosing a language updates every view, dialog, hint, and toast without restarting. With no stored choice it follows the system language.'
       }
     ],
     noteBefore: 'Everything runs in memory. ',
@@ -287,7 +293,7 @@ export const en = {
     remove: {
       short: 'Take one project out without leaving a branch.',
       caption:
-        'Dirty worktrees stop the command. --dry-run previews, --keep-branches preserves, --force is explicit, and the last project cannot be removed this way.',
+        'A live plan lists changes, unpushed and unmerged commits. Dirty worktrees need --force; unpushed or unmerged branches need --keep-branches or --force-branch; --dry-run previews.',
       workspace: 'workspace',
       preflight: 'preflight',
       checks: '3 checks',
@@ -301,7 +307,7 @@ export const en = {
     wsrm: {
       short: 'Clear a whole workspace, with a dry run first.',
       caption:
-        'Remove the worktrees, branches, directory, and registry entry in one pass. Missing workspaces are cleaned up too; --dry-run shows the plan first.',
+        'A live plan lists every project, worktree path, branch action, changes, unpushed and unmerged commits, plus the whole directory and non-Git files. Unpushed or unmerged commits block branch deletion unless you keep branches or pass --force-branch.',
       workspace: 'workspace',
       projects: '3 projects',
       dryRun: 'dry run',

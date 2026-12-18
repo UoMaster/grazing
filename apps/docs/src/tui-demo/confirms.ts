@@ -1,14 +1,40 @@
 import type { ConfirmState, UpdateState, Workspace } from './types';
 
+export function removalBlockers(workspace: Workspace, project: string | undefined, force: boolean, keep: boolean, forceBranch: boolean): string[] {
+  const blockers: string[] = [];
+  const items = project ? workspace.projects.filter((item) => item.name === project) : workspace.projects;
+  for (const item of items) {
+    if (item.present && item.dirty > 0 && !force) {
+      blockers.push(`${item.name} has ${item.dirty} uncommitted change${item.dirty === 1 ? '' : 's'}; enable f to force removal`);
+    }
+    if (keep) continue;
+    if ((item.unpushed ?? 0) > 0 && !forceBranch) {
+      blockers.push(`${item.name} has ${item.unpushed} unpushed commit${item.unpushed === 1 ? '' : 's'} on branch ${workspace.branch}; keep branches or enable x`);
+    }
+    if ((item.ahead ?? 0) > 0 && !forceBranch) {
+      blockers.push(`${item.name} has ${item.ahead} commit${item.ahead === 1 ? '' : 's'} not merged into base ${item.base}; keep branches or enable x`);
+    }
+  }
+  return blockers;
+}
+
 export function removeProjectConfirm(workspace: Workspace, project: string): ConfirmState {
   const item = workspace.projects.find((entry) => entry.name === project);
   const lines: ConfirmState['lines'] = [
-    { text: workspace.reference, kind: 'text' },
-    { text: `remove ${project}`, kind: 'warning' },
-    { text: `branch ${workspace.branch} is kept unless b is turned off`, kind: 'muted' }
+    { text: `workspace ${workspace.reference}`, kind: 'text' },
+    { text: `path: ${workspace.path}`, kind: 'muted' },
+    { text: 'removes the project worktree, including non-Git files in it', kind: 'warning' },
+    { text: 'branches are kept in their source projects unless b is turned off', kind: 'muted' }
   ];
-  if (item && item.dirty > 0) {
-    lines.push({ text: `${item.dirty} changes block removal unless force is on`, kind: 'warning' });
+  if (item) {
+    lines.push(
+      { text: `${item.name} · branch ${workspace.branch}`, kind: 'text' },
+      { text: `  ${workspace.path}/${item.name}`, kind: 'muted' },
+      {
+        text: `  changes ${item.dirty} · unpushed ${item.unpushed ?? 0} · unmerged ${item.ahead ?? 0} (base ${item.base})`,
+        kind: 'muted'
+      }
+    );
   }
   return {
     title: `remove ${project}`,
@@ -17,26 +43,27 @@ export function removeProjectConfirm(workspace: Workspace, project: string): Con
     danger: true,
     force: false,
     keep: true,
+    forceBranch: false,
     toggles: true
   };
 }
 
 export function removeWorkspaceConfirm(workspace: Workspace): ConfirmState {
-  const dirty = workspace.projects.filter((item) => item.dirty > 0);
   const lines: ConfirmState['lines'] = [
-    { text: workspace.reference, kind: 'text' },
-    { text: `remove ${workspace.projects.length} project worktrees`, kind: 'warning' },
-    { text: `branch ${workspace.branch} is kept unless b is turned off`, kind: 'muted' },
-    ...workspace.projects.slice(0, 6).map<ConfirmState['lines'][number]>((item) => ({
-      text: `${item.name} · ${item.dirty > 0 ? `${item.dirty} changes` : 'clean'}`,
-      kind: item.dirty > 0 ? 'warning' : 'muted'
-    }))
+    { text: `workspace ${workspace.reference}`, kind: 'text' },
+    { text: `path: ${workspace.path}`, kind: 'muted' },
+    { text: 'deletes the entire workspace directory, including non-Git files (AGENTS.md, ignored files)', kind: 'warning' },
+    { text: 'branches are kept in their source projects unless b is turned off', kind: 'muted' }
   ];
-  if (workspace.projects.length > 6) {
-    lines.push({ text: `and ${workspace.projects.length - 6} more`, kind: 'muted' });
-  }
-  if (dirty.length > 0) {
-    lines.push({ text: 'dirty worktrees block removal unless force is on', kind: 'warning' });
+  for (const item of workspace.projects) {
+    lines.push(
+      { text: `${item.name} · branch ${workspace.branch}`, kind: 'text' },
+      { text: `  ${workspace.path}/${item.name}`, kind: 'muted' },
+      {
+        text: `  keep · changes ${item.dirty} · unpushed ${item.unpushed ?? 0} · unmerged ${item.ahead ?? 0} (base ${item.base})`,
+        kind: 'muted'
+      }
+    );
   }
   return {
     title: 'remove workspace',
@@ -45,6 +72,7 @@ export function removeWorkspaceConfirm(workspace: Workspace): ConfirmState {
     danger: true,
     force: false,
     keep: true,
+    forceBranch: false,
     toggles: true
   };
 }
@@ -60,6 +88,7 @@ export function cancelJobConfirm(title: string): ConfirmState {
     danger: true,
     force: false,
     keep: false,
+    forceBranch: false,
     toggles: false
   };
 }
@@ -75,6 +104,7 @@ export function quitConfirm(title: string): ConfirmState {
     danger: true,
     force: false,
     keep: false,
+    forceBranch: false,
     toggles: false
   };
 }
@@ -91,6 +121,7 @@ export function upgradeConfirm(update: UpdateState): ConfirmState {
     danger: false,
     force: false,
     keep: false,
+    forceBranch: false,
     toggles: false
   };
 }

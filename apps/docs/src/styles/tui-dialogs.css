@@ -119,3 +119,48 @@
   color: var(--tui-red);
   font-size: 8.5px;
 }
+
+.tui-confirm-line.is-error {
+  color: var(--tui-red, #f7768e);
+}
+
+.tui-settings-dialog {
+  width: min(520px, calc(100vw - 48px));
+}
+
+.tui-settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+.tui-settings-section {
+  color: var(--tui-muted, #7a7f93);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.tui-settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.tui-settings-row.is-selected {
+  border-color: var(--tui-accent, #7aa2f7);
+  background: var(--tui-active, rgba(122, 162, 247, 0.12));
+}
+
+.tui-settings-row em {
+  font-style: normal;
+  color: var(--tui-accent, #7aa2f7);
+}

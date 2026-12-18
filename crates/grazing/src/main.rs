@@ -17,6 +17,7 @@ mod model;
 mod name;
 mod path;
 mod picker;
+mod preview;
 mod project;
 mod projects;
 mod registry;
@@ -25,6 +26,7 @@ mod remove;
 mod report;
 mod serve;
 mod service;
+mod settings;
 mod show;
 mod status;
 mod upgrade;
@@ -69,6 +71,8 @@ enum Command {
     Path(path::PathArgs),
     #[command(about = "Configure the model used for AI branch names")]
     Model(model::ModelArgs),
+    #[command(about = "Show or change global platform settings")]
+    Settings(settings::SettingsArgs),
     #[command(about = "Start the local core service")]
     Serve(serve::ServeArgs),
     #[command(about = "Manage the local core service")]
@@ -136,6 +140,7 @@ fn main() -> ExitCode {
             grazing_tui::run()
         }
         Some(Command::Model(args)) => model::run(args),
+        Some(Command::Settings(args)) => settings::run(args),
         Some(Command::Serve(args)) => serve::run(args),
         Some(Command::Service(args)) => service::run(args),
         Some(Command::Upgrade(args)) => upgrade::run(args),

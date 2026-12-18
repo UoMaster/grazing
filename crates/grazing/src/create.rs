@@ -338,7 +338,7 @@ fn resolve_name(
     name::interactive(&context, theme)
 }
 
-fn workspace_group(parent: &Path) -> Result<String> {
+pub(crate) fn workspace_group(parent: &Path) -> Result<String> {
     parent
         .file_name()
         .map(|name| name.to_string_lossy().to_string())
@@ -351,7 +351,7 @@ fn workspace_group(parent: &Path) -> Result<String> {
         })
 }
 
-fn find_agents_file(parent: &Path) -> Result<Option<PathBuf>> {
+pub(crate) fn find_agents_file(parent: &Path) -> Result<Option<PathBuf>> {
     let mut fallback = None;
     for entry in fs::read_dir(parent)
         .with_context(|| format!("cannot read directory {}", parent.display()))?

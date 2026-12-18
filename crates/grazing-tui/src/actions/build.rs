@@ -17,7 +17,7 @@ impl App {
                     return;
                 }
                 let advanced = match self.overlays.last_mut() {
-                    Some(Overlay::Build(state)) => state.advance_projects(),
+                    Some(Overlay::Build(state)) => state.advance_projects(self.lang),
                     _ => false,
                 };
                 if advanced {
@@ -48,7 +48,7 @@ impl App {
             }
             BuildStep::Name => {
                 let result = match self.overlays.last_mut() {
-                    Some(Overlay::Build(state)) => state.confirm_name(),
+                    Some(Overlay::Build(state)) => state.confirm_name(self.lang),
                     _ => Ok(()),
                 };
                 match result {
@@ -61,6 +61,7 @@ impl App {
                 }
             }
             BuildStep::Bases => self.build_open_base_picker(),
+            BuildStep::Preview => self.build_create(),
         }
         self.dirty = true;
     }
@@ -127,6 +128,57 @@ impl App {
         self.dirty = true;
     }
 
+    pub fn build_open_preview(&mut self) {
+        let result = match self.overlays.last_mut() {
+            Some(Overlay::Build(state)) => state.begin_preview(self.lang),
+            _ => return,
+        };
+        match result {
+            Ok((token, request)) => {
+                task::load_build_preview(self.tx.clone(), self.client.clone(), token, request);
+            }
+            Err(error) => {
+                if let Some(Overlay::Build(state)) = self.overlays.last_mut() {
+                    state.error = Some(error);
+                }
+            }
+        }
+        self.dirty = true;
+    }
+
+    pub fn scroll_build_preview(&mut self, delta: isize) {
+        let (lines, scroll) = match self.overlays.last() {
+            Some(Overlay::Build(state)) => {
+                let lines = match &state.preview {
+                    Some(preview) => {
+                        let conflicts = if preview.conflicts.is_empty() {
+                            0
+                        } else {
+                            2 + preview.conflicts.len()
+                        };
+                        6 + preview.projects.len() + conflicts
+                    }
+                    None => 0,
+                };
+                (lines, state.preview_scroll)
+            }
+            _ => return,
+        };
+        let dialog_height = self.screen.1.saturating_sub(4).clamp(14, 30);
+        let body_height = dialog_height.saturating_sub(2).saturating_sub(4).max(2) as usize;
+        let max_scroll = lines.saturating_sub(body_height);
+        let current = scroll.min(max_scroll);
+        let next = if delta >= 0 {
+            current.saturating_add(delta as usize)
+        } else {
+            current.saturating_sub((-delta) as usize)
+        };
+        if let Some(Overlay::Build(state)) = self.overlays.last_mut() {
+            state.preview_scroll = next.min(max_scroll);
+        }
+        self.dirty = true;
+    }
+
     pub fn build_open_base_picker(&mut self) {
         let Some(Overlay::Build(state)) = self.overlays.last() else {
             return;
@@ -135,15 +187,20 @@ impl App {
             return;
         };
         if state.branches_loading {
+            let text = self.t("branches are still loading").to_string();
             if let Some(Overlay::Build(state)) = self.overlays.last_mut() {
-                state.error = Some("branches are still loading".to_string());
+                state.error = Some(text);
             }
             return;
         }
         let items = state.branch_items(&project);
         if items.is_empty() {
+            let text = self.tr(
+                "no branches found in {project}",
+                &[("project", &project.name)],
+            );
             if let Some(Overlay::Build(state)) = self.overlays.last_mut() {
-                state.error = Some(format!("no branches found in {}", project.name));
+                state.error = Some(text);
             }
             return;
         }
@@ -152,8 +209,9 @@ impl App {
             .as_ref()
             .and_then(|base| items.iter().position(|item| item == base))
             .unwrap_or(0);
+        let title = self.tr("base · {project}", &[("project", &project.name)]);
         self.overlays.push(Overlay::Picker(PickerOverlay {
-            title: format!("base · {}", project.name),
+            title,
             input: TextInput::default(),
             selected,
             scroll: 0,
@@ -162,7 +220,9 @@ impl App {
             kind: PickerKind::BaseBranch {
                 project: project.name,
             },
-            hint: "enter choose · type to filter · esc back".to_string(),
+            hint: self
+                .t("enter choose · type to filter · esc back")
+                .to_string(),
         }));
         self.dirty = true;
     }
@@ -172,8 +232,29 @@ impl App {
             return;
         }
         if self.activity.running() {
+            let text = self.t("a job is already running").to_string();
             if let Some(Overlay::Build(state)) = self.overlays.last_mut() {
-                state.error = Some("a job is already running".to_string());
+                state.error = Some(text);
+            }
+            return;
+        }
+        let not_ready = self.t("preview is not ready").to_string();
+        let conflicts = match self.overlays.last() {
+            Some(Overlay::Build(state)) => match &state.preview {
+                Some(preview) => !preview.conflicts.is_empty(),
+                None => {
+                    if let Some(Overlay::Build(state)) = self.overlays.last_mut() {
+                        state.error = Some(not_ready);
+                    }
+                    return;
+                }
+            },
+            _ => return,
+        };
+        if conflicts {
+            let text = self.t("resolve conflicts before continuing").to_string();
+            if let Some(Overlay::Build(state)) = self.overlays.last_mut() {
+                state.error = Some(text);
             }
             return;
         }
@@ -181,10 +262,11 @@ impl App {
             return;
         };
         let id = self.job_seq + 1;
-        match state.job(id) {
+        let mode = state.mode;
+        match state.job(id, self.lang) {
             Ok(spec) => {
                 self.job_seq = id;
-                if state.mode == BuildMode::Create {
+                if mode == BuildMode::Create {
                     self.pending_handoff = spec.select_ref.clone();
                 }
                 self.start_job(spec);

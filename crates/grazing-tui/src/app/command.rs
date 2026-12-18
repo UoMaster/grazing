@@ -21,6 +21,8 @@ pub enum Command {
     Help,
     Palette,
     Theme,
+    Settings,
+    Fetch,
     Quit,
     SelectWorkspace(String),
     SelectProject { workspace: String, project: String },

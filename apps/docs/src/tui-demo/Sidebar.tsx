@@ -42,7 +42,7 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
   return (
     <aside className="tui-side">
       <div className="tui-side-head">
-        <b>workspaces</b>
+        <b>{state.language === '简体中文' ? '工作区' : 'workspaces'} · just now</b>
         <span>v0.9.0</span>
       </div>
       {state.filterActive ? (
@@ -65,7 +65,7 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
           onClick={() => dispatch({ type: 'startFilter' })}
         >
           <span>/</span>
-          <span>{state.filter || 'filter'}</span>
+          <span>{state.filter || (state.language === '简体中文' ? '筛选' : 'filter')}</span>
         </button>
       )}
       <div className="tui-rule" />

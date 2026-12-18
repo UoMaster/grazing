@@ -63,6 +63,14 @@ export function handleTuiKey(
       event.preventDefault();
       return;
     }
+    if (top.kind === 'settings') {
+      if (key === 'Escape') dispatch({ type: 'closeOverlay' });
+      else if (key === 'Enter' || key === ' ' || key === 'ArrowRight' || key === 'l' || key === 'ArrowLeft' || key === 'h') {
+        dispatch({ type: 'settingsToggle' });
+      } else return;
+      event.preventDefault();
+      return;
+    }
     if (top.kind === 'theme') {
       if (key === 'ArrowDown' || key === 'j') dispatch({ type: 'themeMove', delta: 1 });
       else if (key === 'ArrowUp' || key === 'k') dispatch({ type: 'themeMove', delta: -1 });
@@ -99,6 +107,7 @@ export function handleTuiKey(
       else if (key === 'Escape') dispatch({ type: 'closeOverlay' });
       else if (key === 'f' && top.confirm.toggles) dispatch({ type: 'confirmToggle', option: 'force' });
       else if (key === 'b' && top.confirm.toggles) dispatch({ type: 'confirmToggle', option: 'keep' });
+      else if (key === 'x' && top.confirm.toggles) dispatch({ type: 'confirmToggle', option: 'forceBranch' });
       else return;
       event.preventDefault();
       return;
@@ -164,13 +173,19 @@ export function handleTuiKey(
         event.preventDefault();
         return;
       }
+      if (build.step === 'preview') {
+        if (key === 'Enter' || key === 'c') dispatch({ type: 'buildNext' });
+        else return;
+        event.preventDefault();
+        return;
+      }
       if (key === 'ArrowDown' || key === 'j') dispatch({ type: 'baseMove', delta: 1 });
       else if (key === 'ArrowUp' || key === 'k') dispatch({ type: 'baseMove', delta: -1 });
       else if (key === 'Enter') {
         const index = visibleBuildProjects(build)[build.cursor];
         const project = build.projects[index ?? -1];
         if (project) dispatch({ type: 'pickerOpen', project: project.name });
-      } else if (key === 'c') dispatch({ type: 'buildCreate' });
+      } else if (key === 'c') dispatch({ type: 'buildNext' });
       else return;
       event.preventDefault();
       return;
@@ -204,6 +219,16 @@ export function handleTuiKey(
   if (key === 't') {
     event.preventDefault();
     dispatch({ type: 'openTheme' });
+    return;
+  }
+  if (key === 's') {
+    event.preventDefault();
+    dispatch({ type: 'openSettings' });
+    return;
+  }
+  if (key === 'F') {
+    event.preventDefault();
+    dispatch({ type: 'fetchRemotes' });
     return;
   }
   if (key === ':') {

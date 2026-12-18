@@ -45,16 +45,29 @@ pub fn print_human(output: &Output) {
         .max()
         .unwrap_or(0);
     println!(
-        "{:<name_width$}  {:<branch_width$}  {:<base_width$}  {:>5}  {:>5}  {:>6}  {:>8}  {:>8}  LAST",
-        "PROJECT", "BRANCH", "BASE", "DIRTY", "AHEAD", "BEHIND", "UNPUSHED", "CONFLICT"
+        "{:<name_width$}  {:<branch_width$}  {:<base_width$}  {:>5}  {:>7}  {:>8}  {:>9}  {:>5}  {:>5}  {:>6}  {:>8}  LAST",
+        "PROJECT",
+        "BRANCH",
+        "BASE",
+        "DIRTY",
+        "STAGED",
+        "UNSTAGED",
+        "UNTRACKED",
+        "AHEAD",
+        "BEHIND",
+        "UNPUSHED",
+        "CONFLICT"
     );
     for project in &output.projects {
         println!(
-            "{:<name_width$}  {:<branch_width$}  {:<base_width$}  {:>5}  {:>5}  {:>6}  {:>8}  {:>8}  {}",
+            "{:<name_width$}  {:<branch_width$}  {:<base_width$}  {:>5}  {:>7}  {:>8}  {:>9}  {:>5}  {:>5}  {:>6}  {:>8}  {}",
             project.name,
             branch_label(project),
             base_label(project),
             dirty_label(project),
+            staged_label(project),
+            unstaged_label(project),
+            untracked_label(project),
             ahead_label(project),
             behind_label(project),
             unpushed_label(project),
@@ -64,6 +77,9 @@ pub fn print_human(output: &Output) {
     }
     println!();
     println!("{}", summary_line(&output.summary));
+    println!(
+        "ahead/behind compare against the local base ref (no fetch); run `grazing status --fetch` to update from remotes"
+    );
 }
 
 fn summary_line(summary: &Summary) -> String {
@@ -124,6 +140,30 @@ fn dirty_label(project: &ProjectStatus) -> String {
         return "clean".to_string();
     }
     project.dirty.to_string()
+}
+
+fn staged_label(project: &ProjectStatus) -> String {
+    if !project.present || project.error.is_some() {
+        "-".to_string()
+    } else {
+        project.staged.to_string()
+    }
+}
+
+fn unstaged_label(project: &ProjectStatus) -> String {
+    if !project.present || project.error.is_some() {
+        "-".to_string()
+    } else {
+        project.unstaged.to_string()
+    }
+}
+
+fn untracked_label(project: &ProjectStatus) -> String {
+    if !project.present || project.error.is_some() {
+        "-".to_string()
+    } else {
+        project.untracked.to_string()
+    }
 }
 
 fn ahead_label(project: &ProjectStatus) -> String {

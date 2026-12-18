@@ -25,6 +25,7 @@ fn app_with_diff(files: Vec<FileEntry>) -> App {
     app.changes.snapshot = Some(DiffSnapshot {
         files,
         errors: Vec::new(),
+        untracked: 0,
         loaded_at: std::time::Instant::now(),
     });
     app.changes.rebuild();
@@ -229,6 +230,7 @@ fn changes_from(rows: Vec<FileEntry>) -> Changes {
     changes.snapshot = Some(DiffSnapshot {
         files: rows,
         errors: Vec::new(),
+        untracked: 0,
         loaded_at: Instant::now(),
     });
     changes.rebuild();

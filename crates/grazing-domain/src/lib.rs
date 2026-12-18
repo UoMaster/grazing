@@ -5,6 +5,7 @@ pub mod diff;
 pub mod git;
 pub mod project;
 pub mod registry;
+pub mod settings;
 pub mod status;
 pub mod update;
 pub mod usage;
