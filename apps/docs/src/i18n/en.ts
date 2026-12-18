@@ -3,7 +3,7 @@ export const en = {
   meta: {
     title: 'grazing — one branch, every project, one dashboard',
     description:
-      'grazing turns a directory of Git repositories into one workspace, with the same branch checked out in every project. Inspect status, diff across repos, run commands in parallel, sync every branch with its base, and ship a linked pull request set. AI branch names, one JSON registry, a daemonless CLI, and one local core service for the dashboard. The interactive TUI dashboard is playable in the browser.'
+      'grazing turns a directory of Git repositories into one workspace, with the same branch checked out in every project. Inspect status, diff across repos, run commands in parallel, and hand the workspace to your tools or agent. AI branch names, one JSON registry, a daemonless CLI, and one local core service for the dashboard. The interactive TUI dashboard is playable in the browser.'
   },
   common: {
     skip: 'Skip to content',
@@ -64,7 +64,7 @@ export const en = {
     title: 'Not a screenshot.',
     titleAccent: 'The real dashboard, in your browser.',
     body:
-      'The same screen you get from grazing with no arguments, rebuilt as a live DOM. Click it, type the real keys, open menus, create a workspace, run a sync. Every action runs against an in-memory registry, so nothing touches your machine.',
+      'The same screen you get from grazing with no arguments, rebuilt as a live DOM. Click it, type the real keys, open menus, create a workspace, run a command. Every action runs against an in-memory registry, so nothing touches your machine.',
     badges: ['keyboard-first', 'mouse ready', 'in-memory'],
     chrome: {
       expand: 'expand',
@@ -77,7 +77,6 @@ export const en = {
     try: {
       newWorkspace: 'new workspace',
       agentTools: 'agent tools',
-      sync: 'sync',
       run: 'run command',
       upgrade: 'upgrade',
       help: 'keys',
@@ -100,12 +99,12 @@ export const en = {
       {
         tag: '03 · jobs',
         title: 'Long jobs keep streaming.',
-        body: 'create, add, remove, sync, and exec become a live log. Move around, inspect another workspace, and press e to stop the job after a confirmation.'
+        body: 'create, add, remove, and exec become a live log. Move around, inspect another workspace, and press e to stop the job after a confirmation.'
       },
       {
         tag: '04 · safety',
         title: 'The sharp edges are guarded.',
-        body: 'Dirty worktrees, branch deletion, autostash, and quitting with a running job all ask first. f / b / a toggle the options before you confirm.'
+        body: 'Dirty worktrees, branch deletion, and quitting with a running job all ask first. f / b toggle the options before you confirm.'
       },
       {
         tag: '05 · agent tools',
@@ -378,11 +377,11 @@ export const en = {
     coreBody: 'jobs · events · cache · service discovery',
     bridge: 'executes domain commands',
     domainTitle: 'grazing domain',
-    domainBody: 'registry · worktrees · status · diff · usage · ship',
+    domainBody: 'registry · worktrees · status · diff · usage',
     notes: [
       {
         title: 'Jobs survive the window.',
-        body: 'Close the dashboard and a sync, ship, or exec keeps running in the core. Reopen it and reconnect.'
+        body: 'Close the dashboard and a create, add, remove, or exec job keeps running in the core. Reopen it and reconnect.'
       },
       {
         title: 'The CLI stays daemonless.',

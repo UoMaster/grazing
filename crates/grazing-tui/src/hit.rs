@@ -34,7 +34,6 @@ pub enum HitAction {
     ConfirmCancel,
     ConfirmToggleForce,
     ConfirmToggleKeep,
-    ConfirmToggleAutostash,
     ContextItem(usize),
     ThemeSelect(usize),
     ThemeApply,
@@ -53,7 +52,6 @@ pub enum HitAction {
 pub enum ScrollArea {
     Sidebar,
     Overview,
-    Ship,
     Files,
     Patch,
     Activity,

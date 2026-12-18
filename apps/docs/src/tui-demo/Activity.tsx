@@ -73,7 +73,7 @@ export function Activity({ state, activityRef }: Props) {
         {state.lines.length === 0 ? (
           <div className="tui-empty">
             <b>operations appear here</b>
-            <span>s sync · x run command · n new workspace</span>
+            <span>x run command · n new workspace</span>
           </div>
         ) : (
           <div className="tui-log" ref={innerRef}>

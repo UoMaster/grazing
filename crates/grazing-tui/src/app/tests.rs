@@ -1,6 +1,6 @@
 use super::{App, SideRow, nav::workspace_matches};
 use crate::app::{Command, View};
-use crate::overlay::{ConfirmAction, Overlay};
+use crate::overlay::Overlay;
 use crossterm::event::KeyCode;
 
 mod agents;
@@ -80,48 +80,43 @@ fn matches_intent_and_projects() {
 }
 
 #[test]
-fn palette_lists_the_ship_commands() {
+fn palette_lists_workspace_commands() {
     let app = app_with(Some("parent"));
     let items = app.palette_items();
-    assert!(items.iter().any(|item| item.label == "ship workspace"));
-    assert!(items.iter().any(|item| item.label == "check pull requests"));
-    assert!(items.iter().any(|item| item.label == "land pull requests"));
+    assert!(items.iter().any(|item| item.label == "new workspace"));
+    assert!(
+        items
+            .iter()
+            .any(|item| item.label == "attach to agent tool")
+    );
+    assert!(items.iter().any(|item| item.label == "run command"));
+    assert!(!items.iter().any(|item| item.label.contains("ship")
+        || item.label.contains("sync")
+        || item.label.contains("pull request")));
 }
 
 #[test]
-fn ship_command_opens_a_prefilled_input() {
+fn views_cycle_through_overview_changes_and_activity() {
+    assert_eq!(View::Overview.index(), 0);
+    assert_eq!(View::Changes.index(), 1);
+    assert_eq!(View::Activity.index(), 2);
+    assert_eq!(View::Activity.label(), "activity");
+    assert_eq!(View::Activity.next(), View::Overview);
+    assert_eq!(View::Overview.previous(), View::Activity);
+    assert_eq!(View::Changes.previous(), View::Overview);
+}
+
+#[test]
+fn run_command_opens_an_input() {
     let mut app = app_with(Some("parent"));
-    app.execute(Command::ShipWorkspace);
+    app.execute(Command::Run);
     match app.overlays.last() {
         Some(Overlay::Input(input)) => {
-            assert_eq!(input.action.primary(), "ship");
-            assert_eq!(input.input.value, "try the dashboard");
-            assert_eq!(input.label, "commit message");
+            assert_eq!(input.action.primary(), "run");
+            assert_eq!(input.label, "command");
         }
-        _ => panic!("expected a ship input overlay"),
+        _ => panic!("expected a run input overlay"),
     }
-}
-
-#[test]
-fn land_command_opens_a_confirmation() {
-    let mut app = app_with(Some("parent"));
-    app.execute(Command::LandWorkspace);
-    match app.overlays.last() {
-        Some(Overlay::Confirm(confirm)) => {
-            assert!(matches!(confirm.action, ConfirmAction::Land { .. }));
-            assert!(!confirm.danger);
-        }
-        _ => panic!("expected a land confirmation overlay"),
-    }
-}
-
-#[test]
-fn ship_view_is_in_the_tab_cycle() {
-    assert_eq!(View::Ship.index(), 3);
-    assert_eq!(View::Ship.label(), "ship");
-    assert_eq!(View::Activity.next(), View::Ship);
-    assert_eq!(View::Ship.next(), View::Overview);
-    assert_eq!(View::Overview.previous(), View::Ship);
 }
 
 #[test]
@@ -192,7 +187,6 @@ fn app_with_snapshot() -> App {
         branch: Some("demo".to_string()),
         changes: 4,
         present: true,
-        pull_request: None,
     };
     app.workspaces[0].projects.push(project.clone());
     app.project = Some(project.name.clone());
@@ -233,7 +227,7 @@ fn app_with_snapshot() -> App {
 }
 
 #[test]
-fn keeps_sync_and_changes_visible_on_a_narrow_terminal() {
+fn keeps_git_status_columns_visible_on_a_narrow_terminal() {
     let mut app = app_with_snapshot();
     for (width, height) in [(60, 20), (80, 24), (120, 40)] {
         let backend = TestBackend::new(width, height);
@@ -263,7 +257,7 @@ fn keeps_sync_and_changes_visible_on_a_narrow_terminal() {
 #[test]
 fn renders_every_view_on_the_smallest_terminal() {
     let mut app = app_with_snapshot();
-    for view in [View::Overview, View::Changes, View::Activity, View::Ship] {
+    for view in [View::Overview, View::Changes, View::Activity] {
         app.view = view;
         for (width, height) in [(40, 10), (44, 12), (64, 16)] {
             let backend = TestBackend::new(width, height);

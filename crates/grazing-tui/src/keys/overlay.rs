@@ -130,13 +130,6 @@ pub(super) fn confirm_key(app: &mut App, key: KeyEvent) {
                 confirm.keep_branches = !confirm.keep_branches;
             }
         }
-        KeyCode::Char('a') => {
-            if let Some(Overlay::Confirm(confirm)) = app.overlays.last_mut()
-                && confirm.sync_toggle
-            {
-                confirm.autostash = !confirm.autostash;
-            }
-        }
         _ => {}
     }
     app.dirty = true;

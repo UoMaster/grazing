@@ -1,30 +1,4 @@
-import { workspaceSummary } from './data';
 import type { ConfirmState, UpdateState, Workspace } from './types';
-
-export function syncConfirm(workspace: Workspace, project?: string): ConfirmState {
-  const lines: ConfirmState['lines'] = [
-    { text: workspace.reference, kind: 'text' },
-    {
-      text: `fetch remotes, then rebase ${project ? `project ${project}` : 'every project'} onto its recorded base`,
-      kind: 'muted'
-    },
-    { text: workspaceSummary(workspace), kind: 'muted' }
-  ];
-  if (workspace.projects.some((item) => item.dirty > 0)) {
-    lines.push({ text: 'dirty projects are blocked unless autostash is on', kind: 'warning' });
-  }
-  return {
-    title: project ? `sync ${project}` : 'sync workspace',
-    lines,
-    action: { kind: 'sync', workspaceId: workspace.id, project },
-    danger: false,
-    force: false,
-    keep: false,
-    autostash: false,
-    toggles: false,
-    syncToggle: true
-  };
-}
 
 export function removeProjectConfirm(workspace: Workspace, project: string): ConfirmState {
   const item = workspace.projects.find((entry) => entry.name === project);
@@ -43,9 +17,7 @@ export function removeProjectConfirm(workspace: Workspace, project: string): Con
     danger: true,
     force: false,
     keep: true,
-    autostash: false,
-    toggles: true,
-    syncToggle: false
+    toggles: true
   };
 }
 
@@ -73,26 +45,7 @@ export function removeWorkspaceConfirm(workspace: Workspace): ConfirmState {
     danger: true,
     force: false,
     keep: true,
-    autostash: false,
-    toggles: true,
-    syncToggle: false
-  };
-}
-
-export function abortConfirm(workspace: Workspace): ConfirmState {
-  return {
-    title: 'abort sync',
-    lines: [
-      { text: workspace.reference, kind: 'text' },
-      { text: 'discard every paused rebase or merge in this workspace', kind: 'warning' }
-    ],
-    action: { kind: 'syncAbort', workspaceId: workspace.id },
-    danger: true,
-    force: false,
-    keep: false,
-    autostash: false,
-    toggles: false,
-    syncToggle: false
+    toggles: true
   };
 }
 
@@ -107,9 +60,7 @@ export function cancelJobConfirm(title: string): ConfirmState {
     danger: true,
     force: false,
     keep: false,
-    autostash: false,
-    toggles: false,
-    syncToggle: false
+    toggles: false
   };
 }
 
@@ -124,9 +75,7 @@ export function quitConfirm(title: string): ConfirmState {
     danger: true,
     force: false,
     keep: false,
-    autostash: false,
-    toggles: false,
-    syncToggle: false
+    toggles: false
   };
 }
 
@@ -142,27 +91,6 @@ export function upgradeConfirm(update: UpdateState): ConfirmState {
     danger: false,
     force: false,
     keep: false,
-    autostash: false,
-    toggles: false,
-    syncToggle: false
-  };
-}
-
-export function landConfirm(workspace: Workspace): ConfirmState {
-  const lines: ConfirmState['lines'] = [
-    { text: workspace.reference, kind: 'text' },
-    { text: 'wait for checks, then merge every ready pull request', kind: 'muted' }
-  ];
-  if (workspace.intent) lines.push({ text: workspace.intent, kind: 'muted' });
-  return {
-    title: 'land pull requests',
-    lines,
-    action: { kind: 'land', workspaceId: workspace.id },
-    danger: false,
-    force: false,
-    keep: false,
-    autostash: false,
-    toggles: false,
-    syncToggle: false
+    toggles: false
   };
 }

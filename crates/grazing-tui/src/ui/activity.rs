@@ -68,7 +68,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             buf,
             body,
             "operations appear here",
-            "s sync · x run command · n new workspace",
+            "x run command · n new workspace",
             &theme,
         );
         return;

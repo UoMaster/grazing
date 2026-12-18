@@ -30,14 +30,6 @@ impl App {
                     .retain(|id| known.iter().any(|known| known == id));
                 self.snapshot_pending
                     .retain(|id| known.iter().any(|known| known == id));
-                self.ships
-                    .retain(|id, _| known.iter().any(|known| known == id));
-                self.ship_errors
-                    .retain(|id, _| known.iter().any(|known| known == id));
-                self.ship_loading
-                    .retain(|id| known.iter().any(|known| known == id));
-                self.ship_pending
-                    .retain(|id| known.iter().any(|known| known == id));
                 let pending = self.pending_select_ref.take();
                 if let Some(reference) = pending {
                     if let Some(found) = self
@@ -181,26 +173,6 @@ impl App {
                 self.snapshot_errors.insert(workspace, error);
                 if pending {
                     self.request_snapshot(true);
-                }
-            }
-            Msg::ShipLoaded {
-                workspace,
-                snapshot,
-            } => {
-                self.ship_loading.remove(&workspace);
-                let pending = self.ship_pending.remove(&workspace);
-                self.ship_errors.remove(&workspace);
-                self.ships.insert(workspace, snapshot);
-                if pending {
-                    self.request_ship(true);
-                }
-            }
-            Msg::ShipFailed { workspace, error } => {
-                self.ship_loading.remove(&workspace);
-                let pending = self.ship_pending.remove(&workspace);
-                self.ship_errors.insert(workspace, error);
-                if pending {
-                    self.request_ship(true);
                 }
             }
             Msg::DiffLoaded {
@@ -375,9 +347,6 @@ impl App {
                 } else {
                     self.changes.reset();
                 }
-                if self.view == View::Ship {
-                    self.request_ship(true);
-                }
             }
             Msg::JobRejected { id, error } => {
                 if self.activity.job.as_ref().is_some_and(|job| job.id == id) {
@@ -465,9 +434,6 @@ impl App {
                     if self.view == View::Changes {
                         self.request_diff(true);
                     }
-                    if self.view == View::Ship {
-                        self.request_ship(true);
-                    }
                 }
             }
             Msg::CoreDisconnected(error) => {
@@ -483,9 +449,6 @@ impl App {
                 }
                 if self.view == View::Changes {
                     self.request_diff(true);
-                }
-                if self.view == View::Ship {
-                    self.request_ship(true);
                 }
             }
         }

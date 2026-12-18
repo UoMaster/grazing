@@ -19,28 +19,14 @@ export function ConfirmOverlay({ confirm, dispatch }: Props) {
             {line.text}
           </div>
         ))}
-        {confirm.toggles || confirm.syncToggle ? (
+        {confirm.toggles ? (
           <div className="tui-toggles">
-            {confirm.toggles ? (
-              <>
-                <button type="button" tabIndex={-1} className={confirm.force ? 'is-on' : ''} onClick={() => dispatch({ type: 'confirmToggle', option: 'force' })}>
-                  <kbd>f</kbd> force dirty worktrees <em>{confirm.force ? '[x]' : '[ ]'}</em>
-                </button>
-                <button type="button" tabIndex={-1} className={confirm.keep ? 'is-on' : ''} onClick={() => dispatch({ type: 'confirmToggle', option: 'keep' })}>
-                  <kbd>b</kbd> keep branches <em>{confirm.keep ? '[x]' : '[ ]'}</em>
-                </button>
-              </>
-            ) : null}
-            {confirm.syncToggle ? (
-              <button
-                type="button"
-                tabIndex={-1}
-                className={confirm.autostash ? 'is-on' : ''}
-                onClick={() => dispatch({ type: 'confirmToggle', option: 'autostash' })}
-              >
-                <kbd>a</kbd> autostash dirty worktrees <em>{confirm.autostash ? '[x]' : '[ ]'}</em>
-              </button>
-            ) : null}
+            <button type="button" tabIndex={-1} className={confirm.force ? 'is-on' : ''} onClick={() => dispatch({ type: 'confirmToggle', option: 'force' })}>
+              <kbd>f</kbd> force dirty worktrees <em>{confirm.force ? '[x]' : '[ ]'}</em>
+            </button>
+            <button type="button" tabIndex={-1} className={confirm.keep ? 'is-on' : ''} onClick={() => dispatch({ type: 'confirmToggle', option: 'keep' })}>
+              <kbd>b</kbd> keep branches <em>{confirm.keep ? '[x]' : '[ ]'}</em>
+            </button>
           </div>
         ) : null}
       </div>
@@ -61,7 +47,6 @@ export function ConfirmOverlay({ confirm, dispatch }: Props) {
         <span>↵ confirm</span>
         <span>esc cancel</span>
         {confirm.toggles ? <span>f force · b branches</span> : null}
-        {confirm.syncToggle ? <span>a autostash</span> : null}
       </div>
     </div>
   );

@@ -1,7 +1,6 @@
 import { emptyBuild } from './data';
-import { abortConfirm, landConfirm, quitConfirm, removeProjectConfirm, removeWorkspaceConfirm, syncConfirm, upgradeConfirm } from './confirms';
-import { checkJob } from './jobs';
-import { agentsOverlay, startJob } from './state';
+import { quitConfirm, removeProjectConfirm, removeWorkspaceConfirm, upgradeConfirm } from './confirms';
+import { agentsOverlay } from './state';
 import { themeIndex } from './themes';
 import type { ContextItem, DemoCommand, PaletteItem, TuiState, Workspace } from './types';
 
@@ -18,12 +17,6 @@ export function paletteItems(state: TuiState): PaletteItem[] {
     { label: 'new workspace', hint: 'n', command: { kind: 'newWorkspace' } },
     { label: 'add project', hint: 'a', command: { kind: 'addProject' } },
     { label: 'attach to agent tool', hint: '', command: { kind: 'agentTools' } },
-    { label: 'sync workspace', hint: 's', command: { kind: 'syncWorkspace' } },
-    { label: 'continue sync', hint: '', command: { kind: 'syncContinue' } },
-    { label: 'abort sync', hint: '', command: { kind: 'syncAbort' } },
-    { label: 'ship workspace', hint: 'S', command: { kind: 'shipWorkspace' } },
-    { label: 'check pull requests', hint: 'C', command: { kind: 'checkWorkspace' } },
-    { label: 'land pull requests', hint: 'L', command: { kind: 'landWorkspace' } },
     { label: 'run command', hint: 'x', command: { kind: 'runAll' } },
     { label: 'changes', hint: 'd', command: { kind: 'changes' } },
     { label: 'overview', hint: '1', command: { kind: 'overview' } },
@@ -90,7 +83,6 @@ export function contextItems(state: TuiState, project?: string): { title: string
       items: [
         { label: 'open overview', hint: '↵', command: { kind: 'selectProject', workspaceId: workspace.id, project } },
         { label: 'diff this project', hint: 'd', command: { kind: 'changes', project } },
-        { label: 'sync this project', hint: 's', command: { kind: 'syncProject', project } },
         { label: 'run in this project', hint: 'x', command: { kind: 'runIn', project } },
         { label: 'copy project path', hint: 'y', command: { kind: 'copyProjectPath', project } },
         { label: 'open project path', hint: 'o', command: { kind: 'openProjectPath', project } },
@@ -105,10 +97,6 @@ export function contextItems(state: TuiState, project?: string): { title: string
       { label: 'overview', hint: '1', command: { kind: 'overview' } },
       { label: 'changes', hint: 'd', command: { kind: 'changes' } },
       { label: 'activity', hint: '3', command: { kind: 'activity' } },
-      { label: 'sync workspace', hint: 's', command: { kind: 'syncWorkspace' } },
-      { label: 'ship workspace', hint: 'S', command: { kind: 'shipWorkspace' } },
-      { label: 'check pull requests', hint: 'C', command: { kind: 'checkWorkspace' } },
-      { label: 'land pull requests', hint: 'L', command: { kind: 'landWorkspace' } },
       { label: 'run command', hint: 'x', command: { kind: 'runAll' } },
       { label: 'add project', hint: 'a', command: { kind: 'addProject' } },
       { label: 'attach to agent tool', hint: '', command: { kind: 'agentTools' } },
@@ -198,82 +186,6 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
       return { ...state, view: 'activity', focus: 'main', overlays: [] };
     case 'changes':
       return openChanges(state, command.project);
-    case 'syncWorkspace': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
-      if (state.job) return toast(state, 'a job is already running', 'error');
-      return { ...state, overlays: [{ kind: 'confirm', confirm: syncConfirm(workspace) }] };
-    }
-    case 'syncProject': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
-      if (state.job) return toast(state, 'a job is already running', 'error');
-      if (!workspace.projects.some((item) => item.name === command.project)) {
-        return toast(state, `project ${command.project} is missing`, 'error');
-      }
-      return {
-        ...state,
-        project: command.project,
-        overlays: [{ kind: 'confirm', confirm: syncConfirm(workspace, command.project) }]
-      };
-    }
-    case 'syncContinue': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
-      const conflicts = workspace.projects.filter((item) => item.conflicts > 0);
-      if (conflicts.length === 0) return toast(state, 'no paused sync in this workspace');
-      return {
-        ...state,
-        view: 'activity',
-        focus: 'main',
-        overlays: [],
-        workspaces: state.workspaces.map((entry) =>
-          entry.id === workspace.id
-            ? {
-                ...entry,
-                projects: entry.projects.map((item) =>
-                  item.conflicts > 0 ? { ...item, conflicts: 0, behind: 0, dirty: Math.max(0, item.dirty - item.conflicts) } : item
-                )
-              }
-            : entry
-        ),
-        lines: [
-          ...state.lines,
-          { text: '$ grazing sync --continue', kind: 'command' },
-          { text: `✓ resumed ${conflicts.map((item) => item.name).join(', ')} · rebase complete`, kind: 'success' }
-        ],
-        toast: { id: state.seq + 1, text: 'rebase resumed and finished', kind: 'success' },
-        seq: state.seq + 1
-      };
-    }
-    case 'syncAbort': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
-      return { ...state, overlays: [{ kind: 'confirm', confirm: abortConfirm(workspace) }] };
-    }
-    case 'shipWorkspace': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
-      if (state.job) return toast(state, 'a job is already running', 'error');
-      return {
-        ...state,
-        overlays: [
-          {
-            kind: 'input',
-            title: `ship ${workspace.reference}`,
-            label: 'commit message',
-            hint: 'stages every project · pushes · opens pull requests',
-            value: workspace.intent ?? '',
-            purpose: 'ship'
-          }
-        ]
-      };
-    }
-    case 'checkWorkspace': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
-      if (state.job) return toast(state, 'a job is already running', 'error');
-      return startJob(state, checkJob(workspace));
-    }
-    case 'landWorkspace': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
-      if (state.job) return toast(state, 'a job is already running', 'error');
-      return { ...state, overlays: [{ kind: 'confirm', confirm: landConfirm(workspace) }] };
-    }
     case 'runAll': {
       if (!workspace) return toast(state, 'select a workspace first', 'error');
       if (state.job) return toast(state, 'a job is already running', 'error');

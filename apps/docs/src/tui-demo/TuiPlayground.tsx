@@ -24,7 +24,6 @@ export function TuiPlayground() {
   const actions: { key: string; label: string; command: DemoCommand }[] = [
     { key: 'n', label: copy.try.newWorkspace, command: { kind: 'newWorkspace' } },
     { key: '', label: copy.try.agentTools, command: { kind: 'agentTools' } },
-    { key: 's', label: copy.try.sync, command: { kind: 'syncWorkspace' } },
     { key: 'x', label: copy.try.run, command: { kind: 'runAll' } },
     { key: 'u', label: copy.try.upgrade, command: { kind: 'upgrade' } },
     { key: '?', label: copy.try.help, command: { kind: 'help' } },

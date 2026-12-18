@@ -7,7 +7,7 @@
 
 ## Core 架构
 
-1. `grazing-domain` 拥有 registry、Git/worktree、status、diff、usage、ship 领域行为；`grazing-core` 拥有 job 执行、事件和 CLI bridge；`grazing-server` 只做 HTTP/SSE/鉴权/服务生命周期。现有 CLI 命令通过 `grazing api` 把领域行为暴露给 Core；客户端不得依赖 domain/core/server。Web、Desktop、TUI 都是客户端。
+1. `grazing-domain` 拥有 registry、Git/worktree、status、diff、usage 领域行为；`grazing-core` 拥有 job 执行、事件和 CLI bridge；`grazing-server` 只做 HTTP/SSE/鉴权/服务生命周期。现有 CLI 命令通过 `grazing api` 把领域行为暴露给 Core；客户端不得依赖 domain/core/server。Web、Desktop、TUI 都是客户端。
 2. 所有客户端不可引用 Core、Server 或 Domain 的代码。客户端不得依赖 `grazing-core`、`grazing-server`、`grazing-domain`，不得直接读写 registry、Git、workspace 文件，也不得直接执行 `grazing` 业务子命令；只能通过 HTTP/SSE 使用 Core。客户端只允许通过 `grazing-client` 的 service ensure 启动 `grazing serve --service`。
 3. 依赖方向固定为 `grazing-schema → grazing-protocol → grazing-core → grazing-server` 和 `grazing-schema → grazing-domain`；`grazing-client` 只依赖 schema/protocol，`grazing-tui` 只依赖 client/schema，`crates/grazing` 是唯一组装入口。
 4. `crates/grazing-tui` 和 `crates/grazing-client` 不得出现 `grazing_core`、`grazing_server`、`grazing_domain` 或 domain 模块引用；`grazing-domain` 不得依赖上层；`grazing-core` 不得依赖 transport；`grazing-server` 不得依赖 client/tui。该约束由 `scripts/check-core-boundary.sh` 在 CI 中检查。

@@ -5,7 +5,7 @@ export const zh: Dictionary = {
   meta: {
     title: 'grazing — 一个分支，所有项目，一块面板',
     description:
-      'grazing 把一个包含多个 Git 仓库的目录变成一个工作区，每个项目都检出同一个分支。查看状态、跨仓 diff、并行执行命令、把每个分支同步到基础分支，并交付一组互链 PR；AI 分支命名，一个 JSON 注册表，CLI 无需守护进程，面板共享一个本地 Core 服务。交互式 TUI 面板现在可以直接在浏览器里体验。'
+      'grazing 把一个包含多个 Git 仓库的目录变成一个工作区，每个项目都检出同一个分支。查看状态、跨仓 diff、并行执行命令，把工作区交给工具或智能体；AI 分支命名，一个 JSON 注册表，CLI 无需守护进程，面板共享一个本地 Core 服务。交互式 TUI 面板现在可以直接在浏览器里体验。'
   },
   common: {
     skip: '跳到正文',
@@ -78,7 +78,6 @@ export const zh: Dictionary = {
     try: {
       newWorkspace: '新建工作区',
       agentTools: 'agent 工具',
-      sync: '同步',
       run: '执行命令',
       upgrade: '升级',
       help: '快捷键',
@@ -101,12 +100,12 @@ export const zh: Dictionary = {
       {
         tag: '03 · 任务',
         title: '长任务持续输出。',
-        body: 'create、add、remove、sync、exec 都会变成实时日志。你可以继续浏览、查看别的工作区；按 e 并在确认后停止任务。'
+        body: 'create、add、remove、exec 都会变成实时日志。你可以继续浏览、查看别的工作区；按 e 并在确认后停止任务。'
       },
       {
         tag: '04 · 安全',
         title: '锋利边缘都有护栏。',
-        body: '有改动的工作树、删除分支、autostash，以及任务运行时退出，都会先询问。f / b / a 可以在确认前切换选项。'
+        body: '有改动的工作树、删除分支，以及任务运行时退出，都会先询问。f / b 可以在确认前切换选项。'
       },
       {
         tag: '05 · agent 工具',
@@ -375,11 +374,11 @@ export const zh: Dictionary = {
     coreBody: '任务 · 事件 · 缓存 · 服务发现',
     bridge: '执行领域命令',
     domainTitle: 'grazing domain',
-    domainBody: 'registry · worktree · status · diff · usage · ship',
+    domainBody: 'registry · worktree · status · diff · usage',
     notes: [
       {
         title: '关掉窗口，任务还在跑。',
-        body: '关闭面板后，sync、ship 或 exec 仍然在 Core 中运行；重新打开会重新连接。'
+        body: '关闭面板后，create、add、remove 或 exec 任务仍然在 Core 中运行；重新打开会重新连接。'
       },
       {
         title: 'CLI 仍然无守护进程。',

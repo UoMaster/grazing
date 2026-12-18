@@ -1,7 +1,5 @@
 use grazing_schema::WorkspaceDetails;
-use grazing_schema::{
-    ProjectCheck, ProjectStatus, ShipSummary as CheckSummary, StatusSummary as Summary,
-};
+use grazing_schema::{ProjectStatus, StatusSummary as Summary};
 use ratatui::style::Color;
 use std::time::Instant;
 
@@ -16,19 +14,6 @@ pub struct Snapshot {
 impl Snapshot {
     pub fn project(&self, name: &str) -> Option<&ProjectStatus> {
         self.projects.iter().find(|project| project.name == name)
-    }
-}
-
-#[derive(Clone)]
-pub struct ShipSnapshot {
-    pub projects: Vec<ProjectCheck>,
-    pub summary: CheckSummary,
-    pub loaded_at: Instant,
-}
-
-impl ShipSnapshot {
-    pub fn project(&self, name: &str) -> Option<&ProjectCheck> {
-        self.projects.iter().find(|project| project.project == name)
     }
 }
 

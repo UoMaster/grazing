@@ -98,7 +98,7 @@
   <text x="882" y="470" fill="#b6beb7" font-family="Menlo, monospace" font-size="7">clean · 3 ahead · 1 behind · 2 unpushed</text>
   <rect x="870" y="478" width="270" height="22" fill="#151a17"/>
   <text x="878" y="492" fill="#a8d98b" font-family="Menlo, monospace" font-size="7">j/k</text>
-  <text x="899" y="492" fill="#737d74" font-family="Menlo, monospace" font-size="7">project  ↵ menu  d changes  s sync  x run</text>
+  <text x="899" y="492" fill="#737d74" font-family="Menlo, monospace" font-size="7">project  ↵ menu  d changes  x run</text>
   <text x="1082" y="492" fill="#a8d98b" font-family="Menlo, monospace" font-size="7">?</text>
   <text x="1090" y="492" fill="#737d74" font-family="Menlo, monospace" font-size="7">keys</text>
   <text x="62" y="590" fill="#737b6d" font-family="Menlo, monospace" font-size="15" letter-spacing="1">one registry · no daemon · playable dashboard in the browser</text>

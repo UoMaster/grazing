@@ -76,26 +76,9 @@ impl PaletteOverlay {
 }
 
 pub enum ConfirmAction {
-    Sync {
-        workspace: String,
-        project: Option<String>,
-    },
-    RemoveWorkspace {
-        reference: String,
-    },
-    RemoveProject {
-        reference: String,
-        project: String,
-    },
-    SyncAbort {
-        workspace: String,
-    },
-    Land {
-        workspace: String,
-    },
-    Upgrade {
-        version: String,
-    },
+    RemoveWorkspace { reference: String },
+    RemoveProject { reference: String, project: String },
+    Upgrade { version: String },
     CancelJob,
     Quit,
 }
@@ -107,9 +90,7 @@ pub struct ConfirmOverlay {
     pub danger: bool,
     pub force: bool,
     pub keep_branches: bool,
-    pub autostash: bool,
     pub toggles: bool,
-    pub sync_toggle: bool,
 }
 
 pub struct ConfirmLine {
@@ -136,14 +117,12 @@ pub struct InputOverlay {
 
 pub enum InputAction {
     Run { project: Option<String> },
-    Ship { workspace: String },
 }
 
 impl InputAction {
     pub fn primary(&self) -> &'static str {
         match self {
             InputAction::Run { .. } => "run",
-            InputAction::Ship { .. } => "ship",
         }
     }
 }

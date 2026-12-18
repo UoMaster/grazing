@@ -1,4 +1,4 @@
-use crate::data::{DiffMode, DiffSnapshot, PatchKey, ShipSnapshot, Snapshot};
+use crate::data::{DiffMode, DiffSnapshot, PatchKey, Snapshot};
 use anyhow::{Context, Result};
 use grazing_client::{Client, Event};
 use grazing_schema::{JobRequest, JobStatus, Project, WorkspaceDetails};
@@ -46,14 +46,6 @@ pub enum Msg {
         snapshot: Snapshot,
     },
     SnapshotFailed {
-        workspace: String,
-        error: String,
-    },
-    ShipLoaded {
-        workspace: String,
-        snapshot: ShipSnapshot,
-    },
-    ShipFailed {
         workspace: String,
         error: String,
     },
@@ -182,27 +174,6 @@ pub fn load_snapshot(tx: Sender<Msg>, client: Client, details: WorkspaceDetails,
                 },
             },
             Err(error) => Msg::SnapshotFailed {
-                workspace,
-                error: format!("{error:#}"),
-            },
-        };
-        let _ = tx.send(message);
-    });
-}
-
-pub fn load_ship(tx: Sender<Msg>, client: Client, details: WorkspaceDetails) {
-    std::thread::spawn(move || {
-        let workspace = details.id.clone();
-        let message = match client.checks(&workspace) {
-            Ok(output) => Msg::ShipLoaded {
-                workspace,
-                snapshot: ShipSnapshot {
-                    projects: output.projects,
-                    summary: output.summary,
-                    loaded_at: Instant::now(),
-                },
-            },
-            Err(error) => Msg::ShipFailed {
                 workspace,
                 error: format!("{error:#}"),
             },

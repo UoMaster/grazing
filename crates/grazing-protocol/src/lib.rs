@@ -1,6 +1,4 @@
-use grazing_schema::{
-    AgentTool, JobSnapshot, Project, ProjectCheck, ShipSummary, WorkspaceDetails,
-};
+use grazing_schema::{AgentTool, JobSnapshot, Project, WorkspaceDetails};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -24,7 +22,6 @@ pub const WORKSPACE: &str = "/api/workspaces/{id}";
 pub const WORKSPACE_STATUS: &str = "/api/workspaces/{id}/status";
 pub const WORKSPACE_DIFF: &str = "/api/workspaces/{id}/diff";
 pub const WORKSPACE_PATCH: &str = "/api/workspaces/{id}/diff/patch";
-pub const WORKSPACE_CHECKS: &str = "/api/workspaces/{id}/checks";
 pub const JOB: &str = "/api/jobs/{id}";
 pub const JOB_LOG: &str = "/api/jobs/{id}/log";
 pub const JOB_CANCEL: &str = "/api/jobs/{id}/cancel";
@@ -43,10 +40,6 @@ pub fn workspace_diff(id: &str) -> String {
 
 pub fn workspace_patch(id: &str) -> String {
     format!("/api/workspaces/{id}/diff/patch")
-}
-
-pub fn workspace_checks(id: &str) -> String {
-    format!("/api/workspaces/{id}/checks")
 }
 
 pub fn job(id: &str) -> String {
@@ -93,12 +86,6 @@ pub struct DiffPayload {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct PatchPayload {
     pub text: String,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-pub struct ChecksPayload {
-    pub projects: Vec<ProjectCheck>,
-    pub summary: ShipSummary,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

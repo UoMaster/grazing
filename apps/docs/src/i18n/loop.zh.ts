@@ -3,7 +3,7 @@ export const loopZh = {
     title: '创建只是开始。',
     titleAccent: '之后每天都在用。',
     body:
-      '工作区不是一次性脚手架。一眼看清每个项目、审查跨仓库改动、跑测试、让分支保持最新，都不用离开工作区。',
+      '工作区不是一次性脚手架。一眼看清每个项目、审查跨仓库改动、跑测试、把工作区交出去，都不用离开工作区。',
     status: {
       tag: 'status',
       title: '一个工作区，一张体检表。',
@@ -54,39 +54,6 @@ export const loopZh = {
         '3 projects  ·  2 ok  ·  1 failed'
       ]
     },
-    sync: {
-      tag: 'sync',
-      title: '让长期分支保持最新。',
-      body: 'fetch 后把每个 workspace 分支 rebase 或 merge 到它的基础分支，内置冲突处理流程。',
-      command: 'grazing sync --dry-run',
-      points: [
-        '本地基础分支自动解析 upstream。',
-        '冲突只停住一个项目，其他项目继续。',
-        '用 sync --continue 继续，或安全地 --abort。'
-      ],
-      preview: [
-        'api  main -> origin/main  rebased',
-        'web  main -> origin/main  conflict (1 file)',
-        'db   main -> origin/main  up to date',
-        'web is paused in a rebase → grazing sync --continue'
-      ]
-    },
-    ship: {
-      tag: 'ship',
-      title: '一次功能，交付一组 PR。',
-      body: 'commit、push、开互链 PR、等 CI、合入；跨仓库的收尾动作合成一条链路。',
-      command: 'grazing ship -a -m "feat: passkey" --land --cleanup',
-      points: [
-        '每个项目一个互链 PR，共享工作区意图。',
-        'checks --wait 聚合 CI；land 只合入已就绪的 PR。',
-        'PR 编号写入注册表，重复执行不会重复开 PR。'
-      ],
-      preview: [
-        'api  #12  passing  ready',
-        'web  #13  passing  ready',
-        '2 PRs merged  ·  workspace removed'
-      ]
-    },
     path: {
       tag: 'path',
       title: '和 shell 组合使用。',
@@ -108,7 +75,7 @@ export const loopZh = {
       points: [
         '需要时提供 JSON 和 JSONL。',
         '退出码区分失败和冲突。',
-        'status、diff、exec、sync 都支持非交互。'
+        'status、diff、exec 都支持非交互。'
       ],
       preview: [
         '{"project":"api","exit_code":0,"timed_out":false}',
@@ -116,5 +83,5 @@ export const loopZh = {
         '{"project":"db","exit_code":0,"timed_out":false}'
       ]
     },
-    foot: 'create 负责创建工作区；status、diff、exec、sync、ship、path 让它在每一天都好用。'
+    foot: 'create 负责创建工作区；status、diff、exec、path 让它在每一天都好用。'
 };

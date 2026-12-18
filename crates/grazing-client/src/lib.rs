@@ -1,7 +1,7 @@
 use anyhow::{Context, Result, bail};
 use grazing_protocol::{
-    AgentToolsPayload, BranchesPayload, ChecksPayload, DiffPayload, JobsPayload, PatchPayload,
-    ScanPayload, SnapshotPayload, SuggestPayload,
+    AgentToolsPayload, BranchesPayload, DiffPayload, JobsPayload, PatchPayload, ScanPayload,
+    SnapshotPayload, SuggestPayload,
 };
 use grazing_schema::{
     AgentActivation, AgentAttachment, AgentTool, DiffMode, JobRequest, JobSnapshot, Registration,
@@ -79,10 +79,6 @@ impl Client {
             &grazing_protocol::workspace_status(workspace),
             &[("fetch", fetch)],
         )
-    }
-
-    pub fn checks(&self, workspace: &str) -> Result<ChecksPayload> {
-        self.get_json(&grazing_protocol::workspace_checks(workspace), &[])
     }
 
     pub fn diff(&self, workspace: &str, mode: DiffMode) -> Result<DiffPayload> {
