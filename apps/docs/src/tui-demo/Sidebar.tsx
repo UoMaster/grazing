@@ -43,7 +43,7 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
     <aside className="tui-side">
       <div className="tui-side-head">
         <b>{state.language === '简体中文' ? '工作区' : 'workspaces'} · just now</b>
-        <span>v0.9.0</span>
+        <span>v0.10.0</span>
       </div>
       {state.filterActive ? (
         <div className="tui-filter is-active">
