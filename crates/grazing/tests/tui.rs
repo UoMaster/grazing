@@ -21,5 +21,14 @@ fn help_still_lists_commands() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("create"));
     assert!(stdout.contains("status"));
-    assert!(stdout.contains("sync"));
+    assert!(stdout.contains("diff"));
+    assert!(stdout.contains("exec"));
+    for removed in ["sync", "commit", "push", "pr", "checks", "land", "ship"] {
+        assert!(
+            !stdout
+                .lines()
+                .any(|line| line.trim_start().starts_with(&format!("{removed} "))),
+            "{stdout}"
+        );
+    }
 }

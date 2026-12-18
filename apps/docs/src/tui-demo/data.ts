@@ -153,7 +153,7 @@ export const helpSections = [
       ['z', 'show or hide the sidebar'],
       ['g / G', 'first / last'],
       ['tab', 'next view'],
-      ['1 / 2 / 3 / 4', 'overview / changes / activity / ship'],
+      ['1 / 2 / 3', 'overview / changes / activity'],
       ['m', 'context menu'],
       ['↵', 'open, menu, or patch'],
       ['esc', 'back']
@@ -171,8 +171,6 @@ export const helpSections = [
     items: [
       ['n', 'new workspace'],
       ['a', 'add project'],
-      ['s', 'sync workspace'],
-      ['S / C / L', 'ship / check / land'],
       ['x', 'run command in every project'],
       ['d / D', 'changes · all / project'],
       ['y / o', 'copy / open path'],

@@ -139,9 +139,7 @@ impl App {
             danger: false,
             force: false,
             keep_branches: false,
-            autostash: false,
             toggles: false,
-            sync_toggle: false,
         }));
         self.dirty = true;
     }

@@ -1,143 +1,6 @@
 use super::*;
 
 impl App {
-    pub fn confirm_sync(&mut self, project: Option<String>) {
-        let Some(details) = self.selected_details().cloned() else {
-            self.toast(ToastKind::Error, "select a workspace first");
-            return;
-        };
-        if self.activity.running() {
-            self.toast(ToastKind::Error, "a job is already running");
-            return;
-        }
-        let scope = project
-            .as_ref()
-            .map(|project| format!("project {project}"))
-            .unwrap_or_else(|| "every project".to_string());
-        let mut lines = vec![
-            line(details.reference.clone(), ConfirmLineKind::Text),
-            line(
-                format!("fetch remotes, then rebase {scope} onto its recorded base"),
-                ConfirmLineKind::Muted,
-            ),
-        ];
-        if let Some(snapshot) = self.selected_snapshot() {
-            lines.push(line(
-                format!(
-                    "{} projects · {} behind · {} dirty · {} unpushed",
-                    snapshot.summary.projects,
-                    snapshot.summary.behind,
-                    snapshot.summary.dirty,
-                    snapshot.summary.unpushed
-                ),
-                ConfirmLineKind::Muted,
-            ));
-            if snapshot.summary.dirty > 0 {
-                lines.push(line(
-                    "dirty projects are blocked unless autostash is on",
-                    ConfirmLineKind::Warning,
-                ));
-            }
-        }
-        self.overlays.push(Overlay::Confirm(ConfirmOverlay {
-            title: project
-                .as_ref()
-                .map(|project| format!("sync {project}"))
-                .unwrap_or_else(|| "sync workspace".to_string()),
-            lines,
-            action: ConfirmAction::Sync {
-                workspace: details.id,
-                project,
-            },
-            danger: false,
-            force: false,
-            keep_branches: false,
-            autostash: false,
-            toggles: false,
-            sync_toggle: true,
-        }));
-        self.dirty = true;
-    }
-
-    pub fn sync_continue(&mut self) {
-        let Some(details) = self.selected_details().cloned() else {
-            self.toast(ToastKind::Error, "select a workspace first");
-            return;
-        };
-        self.launch(
-            format!("continue sync {}", details.reference),
-            vec![
-                "sync".to_string(),
-                "--workspace".to_string(),
-                details.reference.clone(),
-                "--continue".to_string(),
-            ],
-            Some(details.reference),
-        );
-    }
-
-    pub fn confirm_sync_abort(&mut self) {
-        let Some(details) = self.selected_details().cloned() else {
-            self.toast(ToastKind::Error, "select a workspace first");
-            return;
-        };
-        self.overlays.push(Overlay::Confirm(ConfirmOverlay {
-            title: "abort sync".to_string(),
-            lines: vec![
-                line(details.reference, ConfirmLineKind::Text),
-                line(
-                    "discard every paused rebase or merge in this workspace",
-                    ConfirmLineKind::Warning,
-                ),
-            ],
-            action: ConfirmAction::SyncAbort {
-                workspace: details.id.clone(),
-            },
-            danger: true,
-            force: false,
-            keep_branches: false,
-            autostash: false,
-            toggles: false,
-            sync_toggle: false,
-        }));
-        self.dirty = true;
-    }
-
-    pub fn confirm_land(&mut self) {
-        let Some(details) = self.selected_details().cloned() else {
-            self.toast(ToastKind::Error, "select a workspace first");
-            return;
-        };
-        if self.activity.running() {
-            self.toast(ToastKind::Error, "a job is already running");
-            return;
-        }
-        let mut lines = vec![
-            line(details.reference, ConfirmLineKind::Text),
-            line(
-                "wait for checks, then merge every ready pull request",
-                ConfirmLineKind::Muted,
-            ),
-        ];
-        if let Some(intent) = &details.intent {
-            lines.push(line(intent.clone(), ConfirmLineKind::Muted));
-        }
-        self.overlays.push(Overlay::Confirm(ConfirmOverlay {
-            title: "land pull requests".to_string(),
-            lines,
-            action: ConfirmAction::Land {
-                workspace: details.id.clone(),
-            },
-            danger: false,
-            force: false,
-            keep_branches: false,
-            autostash: false,
-            toggles: false,
-            sync_toggle: false,
-        }));
-        self.dirty = true;
-    }
-
     pub fn confirm_remove_workspace(&mut self) {
         let Some(details) = self.selected_details().cloned() else {
             self.toast(ToastKind::Error, "select a workspace first");
@@ -194,9 +57,7 @@ impl App {
             danger: true,
             force: false,
             keep_branches: true,
-            autostash: false,
             toggles: true,
-            sync_toggle: false,
         }));
         self.dirty = true;
     }
@@ -241,9 +102,7 @@ impl App {
             danger: true,
             force: false,
             keep_branches: true,
-            autostash: false,
             toggles: true,
-            sync_toggle: false,
         }));
         self.dirty = true;
     }
@@ -272,9 +131,7 @@ impl App {
             danger: true,
             force: false,
             keep_branches: false,
-            autostash: false,
             toggles: false,
-            sync_toggle: false,
         }));
         self.dirty = true;
     }
@@ -304,9 +161,7 @@ impl App {
             danger: true,
             force: false,
             keep_branches: false,
-            autostash: false,
             toggles: false,
-            sync_toggle: false,
         }));
         self.dirty = true;
     }
@@ -316,60 +171,6 @@ impl App {
             return;
         };
         match confirm.action {
-            ConfirmAction::Sync { workspace, project } => {
-                let Some(details) = self.workspace_by_id(&workspace).cloned() else {
-                    self.toast(ToastKind::Error, "workspace is missing");
-                    return;
-                };
-                let mut args = vec![
-                    "sync".to_string(),
-                    "--workspace".to_string(),
-                    details.reference.clone(),
-                ];
-                if let Some(project) = &project {
-                    args.extend(["--project".to_string(), project.clone()]);
-                }
-                if confirm.autostash {
-                    args.push("--autostash".to_string());
-                }
-                let scope = project
-                    .map(|project| format!(" {project}"))
-                    .unwrap_or_default();
-                self.launch(format!("sync {}{scope}", details.reference), args, None);
-            }
-            ConfirmAction::SyncAbort { workspace } => {
-                let Some(details) = self.workspace_by_id(&workspace).cloned() else {
-                    self.toast(ToastKind::Error, "workspace is missing");
-                    return;
-                };
-                self.launch(
-                    format!("abort sync {}", details.reference),
-                    vec![
-                        "sync".to_string(),
-                        "--workspace".to_string(),
-                        details.reference.clone(),
-                        "--abort".to_string(),
-                    ],
-                    None,
-                );
-            }
-            ConfirmAction::Land { workspace } => {
-                let Some(details) = self.workspace_by_id(&workspace).cloned() else {
-                    self.toast(ToastKind::Error, "workspace is missing");
-                    return;
-                };
-                self.launch(
-                    format!("land {}", details.reference),
-                    vec![
-                        "land".to_string(),
-                        "--workspace".to_string(),
-                        details.reference.clone(),
-                        "--wait".to_string(),
-                        "--yes".to_string(),
-                    ],
-                    Some(details.reference),
-                );
-            }
             ConfirmAction::RemoveWorkspace { reference } => {
                 let mut args = vec![
                     "ws".to_string(),

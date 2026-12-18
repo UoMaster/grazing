@@ -13,9 +13,6 @@ pub(super) fn render_confirm(
     if confirm.toggles {
         extra += 2;
     }
-    if confirm.sync_toggle {
-        extra += 1;
-    }
     let height = (confirm.lines.len() as u16 + extra + 7).clamp(9, area.height.saturating_sub(2));
     let Some(rect) = rect_for(area, 68, height) else {
         return;
@@ -77,19 +74,6 @@ pub(super) fn render_confirm(
                 "force removal of dirty worktrees",
                 confirm.force,
                 HitAction::ConfirmToggleForce,
-                &theme,
-            );
-            y += 1;
-        }
-        if confirm.sync_toggle {
-            render_toggle(
-                buf,
-                hits,
-                Rect::new(inner.x, y, inner.width, 1),
-                "a",
-                "autostash dirty changes",
-                confirm.autostash,
-                HitAction::ConfirmToggleAutostash,
                 &theme,
             );
         }

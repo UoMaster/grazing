@@ -15,8 +15,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 const ALLOWED: &[&str] = &[
-    "add", "checks", "commit", "create", "diff", "exec", "land", "pr", "push", "remove", "ship",
-    "status", "sync", "upgrade", "usage", "ws",
+    "add", "create", "diff", "exec", "remove", "status", "upgrade", "usage", "ws",
 ];
 
 #[derive(Clone)]

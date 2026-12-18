@@ -91,7 +91,6 @@ pub(super) fn fallback(record: &WorkspaceRecord) -> WorkspaceDetails {
                 branch: None,
                 changes: 0,
                 present: false,
-                pull_request: project.pull_request.clone(),
             })
             .collect(),
     }

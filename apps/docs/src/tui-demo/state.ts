@@ -1,5 +1,5 @@
 import { fuzzy, initialLines, initialWorkspaces } from './data';
-import type { BuildState, JobSpec, LogLine, Overlay, Pull, TuiState, Workspace } from './types';
+import type { BuildState, JobSpec, LogLine, Overlay, TuiState, Workspace } from './types';
 
 export function initialState(): TuiState {
   const workspaces = initialWorkspaces();
@@ -147,22 +147,6 @@ export function startJob(state: TuiState, spec: JobSpec): TuiState {
 
 export function applyJobEffect(state: TuiState, spec: JobSpec): TuiState {
   const effect = spec.effect;
-  if (effect.kind === 'sync') {
-    return {
-      ...state,
-      workspaces: state.workspaces.map((workspace) => {
-        if (workspace.id !== effect.workspaceId) return workspace;
-        return {
-          ...workspace,
-          projects: workspace.projects.map((project) => {
-            if (effect.project && project.name !== effect.project) return project;
-            if (project.conflicts > 0) return project;
-            return { ...project, ahead: 0, behind: 0 };
-          })
-        };
-      })
-    };
-  }
   if (effect.kind === 'create') {
     if (state.workspaces.some((workspace) => workspace.id === effect.workspace.id)) return state;
     return {
@@ -196,7 +180,7 @@ export function applyJobEffect(state: TuiState, spec: JobSpec): TuiState {
       workspaces: state.workspaces.map((workspace) => {
         if (workspace.id !== effect.workspaceId) return workspace;
         const projects = workspace.projects.filter((item) => item.name !== effect.project);
-        return { ...workspace, projects, pulls: workspace.pulls?.filter((pull) => pull.project !== effect.project) };
+        return { ...workspace, projects };
       }),
       project:
         state.project === effect.project
@@ -217,56 +201,10 @@ export function applyJobEffect(state: TuiState, spec: JobSpec): TuiState {
       view: 'overview'
     };
   }
-  if (effect.kind === 'ship') {
-    return {
-      ...state,
-      workspaces: state.workspaces.map((workspace) => {
-        if (workspace.id !== effect.workspaceId) return workspace;
-        const changed = workspace.projects.filter(
-          (project) => project.dirty > 0 || (project.ahead ?? 0) > 0 || (project.unpushed ?? 0) > 0
-        );
-        const shipped = changed.length > 0 ? changed : workspace.projects;
-        const pulls: Pull[] = shipped.map((project, index) => ({
-          project: project.name,
-          number: 41 + index,
-          url: `https://github.com/acme/${project.name}/pull/${41 + index}`,
-          checks: 'passing',
-          merge: 'clean',
-          ready: true
-        }));
-        return {
-          ...workspace,
-          pulls,
-          projects: workspace.projects.map((project) => ({
-            ...project,
-            dirty: 0,
-            staged: 0,
-            unstaged: 0,
-            untracked: 0,
-            unpushed: 0
-          }))
-        };
-      })
-    };
-  }
   if (effect.kind === 'upgrade') {
     return {
       ...state,
       update: { ...state.update, current: effect.version, latest: effect.version, available: false, installed: effect.version }
-    };
-  }
-  if (effect.kind === 'land') {
-    return {
-      ...state,
-      workspaces: state.workspaces.map((workspace) =>
-        workspace.id === effect.workspaceId
-          ? {
-              ...workspace,
-              pulls: [],
-              projects: workspace.projects.map((project) => ({ ...project, ahead: 0, unpushed: 0 }))
-            }
-          : workspace
-      )
     };
   }
   return state;

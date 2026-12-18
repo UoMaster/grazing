@@ -48,14 +48,10 @@ impl App {
         self.project = project;
         self.changes.reset_workspace();
         self.overview_scroll = 0;
-        self.ship_scroll = 0;
         self.dirty = true;
         self.request_snapshot(false);
         if self.view == View::Changes {
             self.request_diff(true);
-        }
-        if self.view == View::Ship {
-            self.request_ship(false);
         }
     }
 
@@ -196,7 +192,7 @@ impl App {
 
     pub fn move_main(&mut self, delta: isize) {
         match self.view {
-            View::Overview | View::Ship => {
+            View::Overview => {
                 let names = self
                     .selected_snapshot()
                     .map(|snapshot| {
@@ -241,7 +237,7 @@ impl App {
 
     pub fn first_main(&mut self) {
         match self.view {
-            View::Overview | View::Ship => {
+            View::Overview => {
                 if let Some(name) = self
                     .selected_snapshot()
                     .and_then(|snapshot| snapshot.projects.first())
@@ -272,7 +268,7 @@ impl App {
 
     pub fn last_main(&mut self) {
         match self.view {
-            View::Overview | View::Ship => {
+            View::Overview => {
                 if let Some(name) = self
                     .selected_snapshot()
                     .and_then(|snapshot| snapshot.projects.last())
@@ -328,9 +324,6 @@ impl App {
         self.changes.fullscreen = false;
         if view == View::Changes {
             self.load_changes_scope();
-        }
-        if view == View::Ship {
-            self.request_ship(false);
         }
         self.dirty = true;
     }

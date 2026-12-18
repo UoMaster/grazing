@@ -43,11 +43,7 @@ pub struct ProjectRecord {
     pub worktree: PathBuf,
     #[serde(default)]
     pub base: Option<String>,
-    #[serde(default)]
-    pub pull_request: Option<PullRequestRecord>,
 }
-
-pub use grazing_schema::PullRequestRecord;
 
 impl WorkspaceRecord {
     pub fn reference(&self) -> String {
@@ -330,7 +326,6 @@ fn record_from_entry(entry: &workspace::Entry) -> Result<WorkspaceRecord> {
                         .find(|project| &project.name == name)
                 })
                 .and_then(|project| project.base.clone()),
-            pull_request: None,
         })
         .collect();
     let timestamp = now();

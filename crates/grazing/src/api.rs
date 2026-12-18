@@ -6,7 +6,6 @@ use crate::git;
 use crate::model;
 use crate::project;
 use crate::registry;
-use crate::ship;
 use crate::show;
 use crate::util;
 use anyhow::{Context, Result, anyhow};
@@ -38,9 +37,6 @@ pub enum ApiCommand {
         project: String,
         #[arg(long)]
         path: String,
-    },
-    Ship {
-        workspace: String,
     },
     Scan {
         directory: PathBuf,
@@ -86,7 +82,6 @@ pub fn run(args: ApiArgs) -> Result<()> {
             project,
             path,
         } => patch(&workspace, &mode, &project, &path),
-        ApiCommand::Ship { workspace } => ship(&workspace),
         ApiCommand::Scan { directory } => scan(&directory),
         ApiCommand::Branches { directory, project } => branches(&directory, &project),
         ApiCommand::Suggest {
@@ -128,18 +123,6 @@ fn patch(workspace: &str, mode: &str, project: &str, path: &str) -> Result<()> {
     let refs = args.iter().map(String::as_str).collect::<Vec<_>>();
     let text = git::diff_text(&entry.worktree, &refs, false)?;
     print(&json!({ "text": limit_patch(text) }))
-}
-
-fn ship(workspace: &str) -> Result<()> {
-    let record = resolve(workspace)?;
-    let selection = ship::Selection {
-        record: record.clone(),
-        projects: record.projects.clone(),
-    };
-    ship::ensure_gh(&selection)?;
-    let projects = ship::checks::snapshot(&selection)?;
-    let summary = ship::checks::summarize(&projects);
-    print(&json!({ "projects": projects, "summary": summary }))
 }
 
 fn scan(directory: &Path) -> Result<()> {

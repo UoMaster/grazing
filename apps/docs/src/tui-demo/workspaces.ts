@@ -28,11 +28,6 @@ export function initialWorkspaces(): Workspace[] {
       source: '~/Code/apps',
       path: '~/.grazing/workspace/apps/checkout',
       agents: true,
-      pulls: [
-        { project: 'api', number: 41, url: 'https://github.com/acme/api/pull/41', checks: 'passing', merge: 'clean', ready: true },
-        { project: 'web', number: 42, url: 'https://github.com/acme/web/pull/42', checks: 'pending', merge: 'unstable', ready: false },
-        { project: 'docs', number: 43, url: 'https://github.com/acme/docs/pull/43', checks: 'failing', merge: 'blocked', ready: false }
-      ],
       projects: [
         project({
           name: 'api',
@@ -78,10 +73,6 @@ export function initialWorkspaces(): Workspace[] {
       source: '~/Code/apps',
       path: '~/.grazing/workspace/apps/hotfix',
       agents: true,
-      pulls: [
-        { project: 'api', number: 44, url: 'https://github.com/acme/api/pull/44', checks: 'passing', merge: 'clean', ready: true },
-        { project: 'web', number: 45, url: 'https://github.com/acme/web/pull/45', checks: 'passing', merge: 'clean', ready: true }
-      ],
       projects: [
         project({
           name: 'api',
@@ -243,14 +234,13 @@ export function initialWorkspaces(): Workspace[] {
 
 export function initialLines(): LogLine[] {
   return [
-    { text: '$ grazing sync --workspace apps/checkout', kind: 'command' },
-    { text: 'fetch origin', kind: 'dim' },
-    { text: 'api    checkout -> main        up to date', kind: 'output' },
-    { text: 'web    checkout -> dev         rebased (2 commits)', kind: 'output' },
-    { text: 'db     checkout -> main        up to date', kind: 'output' },
-    { text: 'worker checkout -> main        up to date', kind: 'output' },
-    { text: 'docs   checkout -> main        up to date', kind: 'output' },
-    { text: '✓ sync complete · 5 projects · 2.1s', kind: 'success' }
+    { text: '$ grazing exec --workspace apps/checkout -- cargo test', kind: 'command' },
+    { text: 'api    ok       1.2s', kind: 'output' },
+    { text: 'web    ok       1.3s', kind: 'output' },
+    { text: 'db     ok       1.1s', kind: 'output' },
+    { text: 'worker ok       1.4s', kind: 'output' },
+    { text: 'docs   ok       1.0s', kind: 'output' },
+    { text: '✓ 5 projects passed · 1.4s', kind: 'success' }
   ];
 }
 

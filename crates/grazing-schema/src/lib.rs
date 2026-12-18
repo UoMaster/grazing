@@ -90,16 +90,6 @@ pub struct FileEntry {
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
-pub struct PullRequestRecord {
-    pub number: u64,
-    pub url: String,
-    #[serde(default)]
-    pub branch: Option<String>,
-    #[serde(default)]
-    pub created_at: u64,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Project {
     pub name: String,
     pub path: std::path::PathBuf,
@@ -151,8 +141,6 @@ pub struct ProjectDetails {
     pub branch: Option<String>,
     pub changes: usize,
     pub present: bool,
-    #[serde(default)]
-    pub pull_request: Option<PullRequestRecord>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -204,51 +192,6 @@ pub struct StatusOutput {
     pub path: String,
     pub summary: StatusSummary,
     pub projects: Vec<ProjectStatus>,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-pub struct Check {
-    pub name: String,
-    pub state: String,
-    pub link: Option<String>,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-pub struct ProjectCheck {
-    pub project: String,
-    pub number: Option<u64>,
-    pub url: Option<String>,
-    pub state: String,
-    pub is_draft: bool,
-    pub mergeable: String,
-    pub merge_state: String,
-    pub review_decision: Option<String>,
-    pub check_state: String,
-    pub checks: Vec<Check>,
-    pub ready: bool,
-    pub error: Option<String>,
-}
-
-#[derive(Clone, Debug, Default, Deserialize, Serialize)]
-pub struct ShipSummary {
-    pub projects: usize,
-    pub passing: usize,
-    pub pending: usize,
-    pub failing: usize,
-    pub none: usize,
-    pub ready: usize,
-    pub errors: usize,
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-pub struct ShipReport {
-    pub workspace: String,
-    pub id: String,
-    pub branch: String,
-    pub waited: bool,
-    pub timed_out: bool,
-    pub projects: Vec<ProjectCheck>,
-    pub summary: ShipSummary,
 }
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -327,16 +270,6 @@ pub struct AgentActivation {
     pub tool: String,
     pub path: String,
     pub method: String,
-}
-
-impl ShipReport {
-    pub fn failed(&self) -> bool {
-        self.timed_out
-            || self.summary.errors > 0
-            || self.summary.failing > 0
-            || self.summary.pending > 0
-            || self.summary.ready < self.summary.projects
-    }
 }
 
 impl ProjectDetails {

@@ -1,7 +1,7 @@
 import { applyCommand, contextItems, paletteItems, visiblePalette } from './commands';
 import { cancelJobConfirm } from './confirms';
 import { agentTools } from './data';
-import { landJob, removeProjectJob, removeWorkspaceJob, runJob, shipJob, syncJob, upgradeJob } from './jobs';
+import { removeProjectJob, removeWorkspaceJob, runJob, upgradeJob } from './jobs';
 import { choosePicker, pickerBranches, reduceBuild } from './reduceBuild';
 import { selectedWorkspace, startJob, toastState, topOverlay } from './state';
 import { TUI_THEMES, themeAt, themeIndex } from './themes';
@@ -134,8 +134,7 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
       const confirm = top.confirm;
       const flags = {
         force: action.option === 'force' ? !confirm.force : confirm.force,
-        keep: action.option === 'keep' ? !confirm.keep : confirm.keep,
-        autostash: action.option === 'autostash' ? !confirm.autostash : confirm.autostash
+        keep: action.option === 'keep' ? !confirm.keep : confirm.keep
       };
       return {
         ...state,
@@ -154,14 +153,6 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
         action.kind === 'cancelJob' || action.kind === 'quit' || action.kind === 'upgrade'
           ? undefined
           : state.workspaces.find((entry) => entry.id === action.workspaceId);
-      if (action.kind === 'sync') {
-        if (!workspace) return toastState(state, 'workspace is missing', 'error');
-        const scoped = action.project ? workspace.projects.filter((item) => item.name === action.project) : workspace.projects;
-        if (!confirm.autostash && scoped.some((project) => project.dirty > 0)) {
-          return toastState(state, 'dirty projects block sync · press a to autostash', 'error');
-        }
-        return startJob({ ...state, overlays: [] }, syncJob(workspace, action.project, confirm.autostash));
-      }
       if (action.kind === 'removeProject') {
         if (!workspace) return toastState(state, 'workspace is missing', 'error');
         const item = workspace.projects.find((project) => project.name === action.project);
@@ -179,38 +170,6 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
           return toastState(state, 'dirty worktrees block removal · press f to force', 'error');
         }
         return startJob({ ...state, overlays: [] }, removeWorkspaceJob(workspace, confirm.force, confirm.keep));
-      }
-      if (action.kind === 'syncAbort') {
-        if (!workspace) return toastState(state, 'workspace is missing', 'error');
-        return {
-          ...state,
-          overlays: [],
-          view: 'activity',
-          focus: 'main',
-          workspaces: state.workspaces.map((entry) =>
-            entry.id === workspace.id
-              ? {
-                  ...entry,
-                  projects: entry.projects.map((project) =>
-                    project.conflicts > 0
-                      ? { ...project, conflicts: 0, behind: 0, dirty: Math.max(0, project.dirty - project.conflicts) }
-                      : project
-                  )
-                }
-              : entry
-          ),
-          lines: [
-            ...state.lines,
-            { text: '$ grazing sync --abort', kind: 'command' },
-            { text: '✓ paused rebases discarded · worktrees restored', kind: 'success' }
-          ],
-          toast: { id: state.seq + 1, text: 'sync aborted · worktrees restored', kind: 'info' },
-          seq: state.seq + 1
-        };
-      }
-      if (action.kind === 'land') {
-        if (!workspace) return toastState(state, 'workspace is missing', 'error');
-        return startJob({ ...state, overlays: [] }, landJob(workspace));
       }
       if (action.kind === 'upgrade') {
         return startJob({ ...state, overlays: [] }, upgradeJob(state.update.current, action.version));
@@ -273,10 +232,7 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
             ...state,
             overlays: state.overlays.map((overlay, index) =>
               index === state.overlays.length - 1 && overlay.kind === 'input'
-                ? {
-                    ...overlay,
-                    error: overlay.purpose === 'ship' ? 'commit message cannot be empty' : 'command cannot be empty'
-                  }
+                ? { ...overlay, error: 'command cannot be empty' }
                 : overlay
             )
           };
@@ -284,9 +240,6 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
         const workspace = selectedWorkspace(state);
         if (!workspace) return toastState(state, 'select a workspace first', 'error');
         if (state.job) return toastState(state, 'a job is already running', 'error');
-        if (top.purpose === 'ship') {
-          return startJob({ ...state, overlays: [] }, shipJob(workspace, value));
-        }
         const history = [value, ...state.history.filter((item) => item !== value)].slice(0, 30);
         return startJob({ ...state, lastCommand: value, history, overlays: [] }, runJob(workspace, top.project, value));
       }
@@ -301,7 +254,6 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
     }
     case 'history': {
       if (!top || top.kind !== 'input') return null;
-      if (top.purpose === 'ship') return state;
       if (state.history.length === 0) return state;
       const index = state.history.indexOf(top.value);
       let next: string;

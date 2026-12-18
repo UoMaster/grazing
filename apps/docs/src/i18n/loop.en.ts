@@ -3,7 +3,7 @@ export const loopEn = {
     title: 'Create is the start.',
     titleAccent: 'Then run the workspace.',
     body:
-      'The workspace is not a one-shot scaffold. See every project at a glance, review changes, run tests, and keep branches current without leaving it.',
+      'The workspace is not a one-shot scaffold. See every project at a glance, review changes, run tests, and hand it off without leaving it.',
     status: {
       tag: 'status',
       title: 'One workspace, one health view.',
@@ -54,40 +54,6 @@ export const loopEn = {
         '3 projects  ·  2 ok  ·  1 failed'
       ]
     },
-    sync: {
-      tag: 'sync',
-      title: 'Keep long-lived branches current.',
-      body: 'Fetch and rebase or merge every workspace branch onto its base, with a conflict workflow built in.',
-      command: 'grazing sync --dry-run',
-      points: [
-        'Local bases resolve to their upstream.',
-        'Conflicts pause one project; the rest continue.',
-        'Resume with sync --continue or abort safely.'
-      ],
-      preview: [
-        'api  main -> origin/main  rebased',
-        'web  main -> origin/main  conflict (1 file)',
-        'db   main -> origin/main  up to date',
-        'web is paused in a rebase → grazing sync --continue'
-      ]
-    },
-    ship: {
-      tag: 'ship',
-      title: 'One feature, one pull request set.',
-      body:
-        'Commit, push, open linked pull requests, wait for CI, and merge as one flow across the whole stack.',
-      command: 'grazing ship -a -m "feat: passkey" --land --cleanup',
-      points: [
-        'One linked PR per project, sharing the workspace intent.',
-        'checks --wait aggregates CI; land merges what is ready.',
-        'PR numbers live in the registry, so reruns are idempotent.'
-      ],
-      preview: [
-        'api  #12  passing  ready',
-        'web  #13  passing  ready',
-        '2 PRs merged  ·  workspace removed'
-      ]
-    },
     path: {
       tag: 'path',
       title: 'Compose with the shell.',
@@ -113,7 +79,7 @@ export const loopEn = {
       points: [
         'JSON and JSONL where it matters.',
         'Exit codes distinguish failures and conflicts.',
-        'Status, diff, exec, and sync are non-interactive.'
+        'Status, diff, and exec are non-interactive.'
       ],
       preview: [
         '{"project":"api","exit_code":0,"timed_out":false}',
@@ -121,5 +87,5 @@ export const loopEn = {
         '{"project":"db","exit_code":0,"timed_out":false}'
       ]
     },
-    foot: 'Create builds the workspace. Status, diff, exec, sync, ship, and path keep it useful every day.'
+    foot: 'Create builds the workspace. Status, diff, exec, and path keep it useful every day.'
 };

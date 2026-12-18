@@ -11,22 +11,19 @@ parent directory is copied to the workspace root. Later, `grazing add` puts more
 an existing workspace, `grazing remove` takes one out, `grazing projects` shows every project
 across workspaces, `grazing status` shows the state of one workspace, `grazing usage` reports
 runtime memory and workspace disk space, `grazing diff` shows its changes, `grazing exec` runs a
-command in every project, `grazing sync` updates every workspace
-branch from its base, `grazing path` prints workspace or project paths, and `grazing ws` lists
-the workspaces you have. The ship commands close the loop: `grazing commit` commits every
-project, `grazing push` pushes every branch, `grazing pr` opens a linked pull request per
-project, `grazing checks` reports CI and merge readiness, `grazing land` merges the pull request
-set, and `grazing ship` runs the whole flow with one confirmation. All workspace metadata is
-kept in a single `~/.grazing/workspace.json` registry, created automatically by the first
-command.
+command in every project, `grazing path` prints workspace or project paths, and `grazing ws` lists
+the workspaces you have. grazing focuses on creating workspaces and making them visible; Git
+operations such as committing, pushing, or opening pull requests stay with `git`, lazygit, `gh`, or
+your agent. All workspace metadata is kept in a single `~/.grazing/workspace.json` registry, created
+automatically by the first command.
 
 ## Demo
 
 https://github.com/user-attachments/assets/bcd985de-8e18-4d77-bca5-6f9014aa4fa5
 
 Three minutes, one feature across three repositories: the branch-by-branch ritual, `grazing
-create`, one workspace, status and cross-repo diffs, the dashboard, parallel tests, and a linked
-pull request set through CI and merge. Chinese voice-over with bilingual subtitles.
+create`, one workspace, status and cross-repo diffs, the dashboard, and parallel tests. Chinese
+voice-over with bilingual subtitles.
 
 ```
 ~/Code/apps
@@ -95,7 +92,7 @@ hidden, `[` / `]` or the `▥` switcher in the tab bar move between workspaces. 
 sidebar shows the memory used by every running `grazing` process on the left and the disk space
 used by all workspaces on the right. A slim logo bar with the `grazing` wordmark separates the
 content from the terminal edge. The status data refreshes in the background without blocking the
-dashboard. The main area has four views:
+dashboard. The main area has three views:
 
 - `overview` — workspace metadata and a project table with changes, ahead, sync, pull, push,
   conflict counts, and the latest commit. The selected project's path, branch, base, and status stay
@@ -105,19 +102,13 @@ dashboard. The main area has four views:
 - `changes` — a file list for the workspace, grouped by project, with a patch preview. Switch
   between working tree, staged, and base diff modes. `Enter` expands the patch to the full width,
   `h` / `l` pan long lines, and `Esc` returns to the split view.
-- `activity` — a live log of `create`, `add`, `remove`, `sync`, and `exec` runs, with streamed
+- `activity` — a live log of `create`, `add`, `remove`, and `exec` runs, with streamed
   output and the exit status of each job.
-- `ship` — pull request checks and merge readiness for every project, with the PR number, check
-  state, merge state, and a ready flag. The view refreshes from GitHub while it is open; press
-  `r` to refresh immediately, `S` to ship the workspace, `C` to run checks, and `L` to land the
-  pull request set.
 
 Every action maps to an existing command, but confirmation is required before anything destructive:
 create and add use the same project scan, base-branch selection, and AI/manual branch naming as
-the CLI; remove keeps branches by default and can force dirty worktrees; sync can opt into
-autostash; exec asks for the command and runs it through `sh -c` in every project. Ship asks for a
-commit message, stages every project, pushes the branches, and opens the pull request set. Check
-waits for the workspace checks, and land merges the ready pull requests after confirming.
+the CLI; remove keeps branches by default and can force dirty worktrees; exec asks for the command
+and runs it through `sh -c` in every project.
 
 Creating a workspace ends with an agent tools dialog. `Nothing` is the default; pick `Orca` to have
 the core call the Orca CLI, register the workspace folder as a project, and name it after the intent
@@ -134,23 +125,19 @@ existing workspace.
 | `z` | Show or hide the sidebar |
 | `g` / `G` | First / last item |
 | `Tab` / `Shift+Tab` | Next / previous view |
-| `1` / `2` / `3` / `4` | Overview / changes / activity / ship |
+| `1` / `2` / `3` | Overview / changes / activity |
 | `m` | Context menu for the selected workspace or project |
 | `Enter` | Open the selection, show a menu, or focus the patch |
 | `Esc` | Go back |
 | `n` | New workspace |
 | `a` | Add a project to the selected workspace |
-| `s` | Sync the selected workspace |
-| `S` | Ship the selected workspace: commit, push, and open pull requests (outside the changes view) |
-| `C` | Check the workspace pull requests and wait for CI |
-| `L` | Land the workspace pull requests after checks pass |
 | `x` | Run a command in every project |
 | `d` / `D` | Changes for all projects / for the selected project |
 | `w` / `S` / `b` | Changes view: working tree / staged / base |
 | `A` | Changes view: toggle all projects and the selected project |
 | `h` / `l` / `0` | Changes view, focused patch: pan left or right, reset the pan |
 | `e` | Activity view: stop the running job |
-| `r` | Refresh the workspace list, status, and ship checks |
+| `r` | Refresh the workspace list and status |
 | `u` | Upgrade to the latest release, or check for updates |
 | `y` / `o` | Copy / open the selected path |
 | `/` | Filter workspaces (opens the switcher when the sidebar is hidden) |
@@ -159,7 +146,7 @@ existing workspace.
 | `?` | Keyboard help |
 | `q` or `Ctrl+C` | Quit |
 
-Inside the changes view, `S` selects the staged diff instead of shipping.
+Inside the changes view, `S` selects the staged diff.
 
 Press `t` to preview and save a theme. The picker starts on the active theme and applies each
 selection live; `Enter` writes it to `~/.grazing/config.toml` and `Esc` restores the previous one.
@@ -194,7 +181,7 @@ choose the palette for the terminal's reported appearance at startup (`COLORFGBG
 mode-specific overrides on top of `[theme.custom]`.
 
 The git columns are explicit: `ahead` counts the commits on top of the base branch, `sync yes`
-means the base branch has commits to bring in (`s` syncs them), `pull` counts the commits you are
+means the base branch has commits to bring in, `pull` counts the commits you are
 behind the base branch, `push` counts commits that are not pushed to the remote yet, and `conflict`
 counts files with merge conflicts. The project detail line repeats them in words.
 
@@ -216,7 +203,7 @@ keyboard, expand it to full screen, and press `Esc` from the sidebar to release 
 The dashboard is a client of a local core service. The first `grazing` run, or the first
 `grazing service start`, starts the core and records it in `~/.grazing/service.json` with a
 private token. The core owns the registry, Git worktrees, jobs, caches, and events. Closing the
-dashboard does not stop it; a running `sync`, `ship`, or `exec` continues in the background.
+dashboard does not stop it; a running job continues in the background.
 
 ```bash
 grazing serve                  # run the core in the foreground
@@ -234,7 +221,7 @@ that restart just like they block an upgrade.
 
 The core listens on `127.0.0.1` only, requires its token for `/api`, and rejects cross-site
 requests. The HTTP API exposes the same data the dashboard renders: workspaces, status, diffs,
-pull request checks, usage, jobs, and a Server-Sent Events feed for job output.
+usage, jobs, and a Server-Sent Events feed for job output.
 
 Agent tool handoff is a core capability rather than a client script: `GET /api/agent-tools` lists
 the available targets, `POST /api/agent-tools/attach` registers a workspace path with the chosen
@@ -609,262 +596,6 @@ without an extra error panel.
 | `--json` | Print one JSON result with captured stdout and stderr. |
 | `--jsonl` | Stream one JSON object per project as it finishes. |
 
-### sync
-
-Bring each project's workspace branch up to date with its recorded base branch. Each project
-fetches the remote behind its base when there is one, then rebases the workspace branch onto the
-base; `--merge` uses a merge commit instead. When the recorded base is a local branch with an
-upstream, the upstream is used, so a workspace based on `main` follows `origin/main`.
-
-```bash
-grazing sync
-grazing sync --dry-run
-grazing sync --merge
-grazing sync -p api -p web
-grazing sync --autostash
-grazing sync --continue
-grazing sync --abort
-```
-
-`--dry-run` reports what would happen without touching a branch. `--no-fetch` skips the remote
-fetch, and `--local-base` uses the recorded base literally instead of resolving its upstream.
-Uncommitted tracked changes block a project that needs syncing unless `--autostash` is given.
-If the local base has commits that are not on its upstream, use `--local-base` so those commits
-stay in the base.
-
-A conflict stops only that project; other projects keep syncing. The command keeps a
-`.grazing/sync.json` state file and prints the worktree to enter. Resolve the files with normal
-Git, then either continue:
-
-```bash
-cd ~/.grazing/workspace/apps/checkout/web
-git status
-git add <files>
-grazing sync --continue
-```
-
-`grazing sync --continue` runs `git rebase --continue` or `git merge --continue` for every
-paused project, stopping again if a new conflict appears. You can also run the Git command
-yourself and then use `grazing sync --continue` to clear the state. To give up, abort the paused
-rebases or merges:
-
-```bash
-grazing sync --abort
-```
-
-`--stop-on-conflict` stops after the first conflict instead of continuing with other projects.
-A sync never pushes branches or merges a workspace branch back into its base.
-
-| Option | Description |
-| --- | --- |
-| `-w, --workspace <ID\|GROUP/NAME\|PATH>` | Workspace to sync; inferred from the current directory when omitted. |
-| `-p, --project <NAME>` | Only sync this project; repeatable. |
-| `--merge` | Merge the base instead of rebasing. |
-| `--autostash` | Stash tracked changes and reapply them after the sync. |
-| `--local-base` | Use the recorded base branch literally instead of its upstream. |
-| `--no-fetch` | Do not fetch remotes before syncing. |
-| `--dry-run` | Show what would happen without changing any branch. |
-| `--stop-on-conflict` | Stop after the first conflict. |
-| `--continue` | Continue syncs left in a conflicted state. |
-| `--abort` | Abort syncs left in a conflicted state. |
-| `--json` | Print the result as JSON. |
-
-### commit
-
-Commit changes in every project of a workspace. By default only staged changes are committed,
-like `git commit`; `-a` stages tracked and untracked changes first.
-
-```bash
-grazing commit -a -m "feat: add passkey login"
-grazing commit -p api -m "fix: handle expired tokens"
-grazing commit -a --ai
-grazing commit -a -m "feat: add passkey login" --dry-run --json
-```
-
-`--ai` asks the configured model for one conventional commit message per project, using the
-staged diff, the project name, and the workspace intent. Keep `-m` as a fallback: if the model
-fails, the shared message is used. Without `--ai`, a terminal prompts for the message; scripts
-must pass `-m` or `--ai`. The staged diff is sent to the configured endpoint, so do not use
-`--ai` on changes that contain secrets; large diffs are truncated before they are sent. Each
-project reports `committed`, `clean`,
-`nothing-staged`, or `error`, with the short commit hash.
-
-| Option | Description |
-| --- | --- |
-| `-w, --workspace <ID\|GROUP/NAME\|PATH>` | Workspace to commit; inferred from the current directory. |
-| `-p, --project <NAME>` | Only commit this project; repeatable. |
-| `-m, --message <TEXT>` | Commit message for every project. |
-| `-a, --all` | Stage all changes, including untracked files. |
-| `--ai` | Generate a message per project with the configured model. |
-| `--dry-run` | Show what would be committed without staging or committing. |
-| `--json` | Print the result as JSON. |
-
-### push
-
-Push the workspace branch in every project. Each project's remote is chosen from its current
-upstream, the remote of its recorded base branch, `origin`, then the first remote. A branch
-without an upstream is pushed with `--set-upstream`.
-
-```bash
-grazing push
-grazing push -p api -p web
-grazing push --dry-run --json
-grazing push --force-with-lease
-```
-
-Force pushing is never implied. `--force-with-lease` is the only way to force a push.
-
-| Option | Description |
-| --- | --- |
-| `-w, --workspace <ID\|GROUP/NAME\|PATH>` | Workspace to push; inferred from the current directory. |
-| `-p, --project <NAME>` | Only push this project; repeatable. |
-| `--force-with-lease` | Use `--force-with-lease`; explicit and never automatic. |
-| `--dry-run` | Show what would be pushed without changing any remote. |
-| `--json` | Print the result as JSON. |
-
-### pr
-
-Open one pull request per project with the GitHub CLI. The branch must already be pushed.
-`grazing pr` needs `gh` on `PATH`, or set `GRAZING_GH` to its path. Authenticate once with
-`gh auth login`; `GH_TOKEN` works through `gh`.
-
-```bash
-grazing pr --draft --label feature
-grazing pr --title "feat: add passkey login" --body-file .grazing/pr.md
-grazing pr -p api --reviewer octocat --json
-```
-
-The default title is the workspace intent, then the branch. The default body lists the
-workspace, branch, intent, and projects. The base is each project's recorded base branch with
-any remote prefix removed (`origin/main` becomes `main`). After all pull requests exist,
-`grazing pr` adds a **Workspace pull requests** section to every body with links to the whole
-set. Pull request numbers and URLs are stored in the workspace registry, so rerunning the
-command reports the existing pull requests instead of creating duplicates. Projects with no
-commits ahead of their recorded base are reported as `no-commits` and skipped, so a workspace can
-include repositories this change does not touch.
-
-| Option | Description |
-| --- | --- |
-| `-w, --workspace <ID\|GROUP/NAME\|PATH>` | Workspace to open pull requests for; inferred from the current directory. |
-| `-p, --project <NAME>` | Only open a pull request for this project; repeatable. |
-| `--title <TEXT>` | Title for every pull request. |
-| `--body <TEXT>` | Body shared by every pull request. |
-| `--body-file <FILE>` | Read the shared body from a file. |
-| `--draft` | Open the pull requests as drafts. |
-| `--label <NAME>` | Label to add; repeatable. |
-| `--reviewer <LOGIN>` | Reviewer to request; repeatable. |
-| `--dry-run` | Show what would be created without calling `gh`. |
-| `--json` | Print the result as JSON. |
-
-### checks
-
-Show the CI checks and merge readiness of the workspace pull requests. A pull request is ready
-when it is open, not a draft, has no conflicts, has no changes requested, and every check passes.
-A pull request with no checks is considered ready. A project with no commits ahead of its
-recorded base is treated as having nothing to land and does not block the set.
-
-```bash
-grazing checks
-grazing checks --wait
-grazing checks --wait --timeout 1800 --interval 10 --json
-grazing checks -p api
-```
-
-`--wait` polls until every pull request is ready, a check fails, or the timeout expires (900
-seconds by default). The command exits 0 only when every selected pull request is ready; a
-failure, pending check, conflict, draft, or missing pull request exits 1. Each project reports
-the pull request number, URL, state, check state, merge state, review decision, and each check.
-
-| Option | Description |
-| --- | --- |
-| `-w, --workspace <ID\|GROUP/NAME\|PATH>` | Workspace to inspect; inferred from the current directory. |
-| `-p, --project <NAME>` | Only check this project; repeatable. |
-| `--wait` | Wait until every pull request is ready or a check fails. |
-| `--timeout <SECONDS>` | Timeout for `--wait`; default 900. |
-| `--interval <SECONDS>` | Polling interval for `--wait`; default 5. |
-| `--json` | Print the result as JSON. |
-
-### land
-
-Merge the workspace pull request set. Every selected pull request is checked first; if any is
-blocked, nothing merges unless `--force` is given. Merges run one project at a time and stop on
-the first error.
-
-```bash
-grazing land --yes
-grazing land --wait --method squash --yes
-grazing land --cleanup --yes
-grazing land --dry-run --json
-```
-
-`--wait` waits for checks before merging. `--force` bypasses the readiness check, but GitHub
-still enforces branch protection. `--cleanup` removes the workspace after every selected pull
-request is merged: remote branches, worktrees, local branches, the workspace directory, and the
-registry entry. Cleanup requires the whole workspace, so it cannot be combined with `-p`;
-`--keep-branches` keeps local branches and skips remote branch deletion. `--yes` is required in
-a non-interactive session. The default merge method is `squash`.
-
-| Option | Description |
-| --- | --- |
-| `-w, --workspace <ID\|GROUP/NAME\|PATH>` | Workspace to land; inferred from the current directory. |
-| `-p, --project <NAME>` | Only land this project; repeatable. |
-| `--method <squash\|merge\|rebase>` | Merge method passed to `gh pr merge`; default `squash`. |
-| `--wait` | Wait for checks before merging. |
-| `--timeout <SECONDS>` | Timeout for `--wait`; default 900. |
-| `--interval <SECONDS>` | Polling interval for `--wait`; default 5. |
-| `--cleanup` | Remove the workspace after every selected pull request merges. |
-| `--keep-branches` | Keep local branches during `--cleanup`. |
-| `--force` | Merge even when checks or reviews are not ready. |
-| `--dry-run` | Show what would be merged without changing anything. |
-| `-y, --yes` | Skip the confirmation prompt; required without a terminal. |
-| `--json` | Print the result as JSON. |
-
-### ship
-
-Run the delivery flow in one command: commit, push, and open pull requests. By default it stops
-after opening the pull requests; `--wait` waits for checks and `--land` waits and merges.
-
-```bash
-grazing ship -a -m "feat: add passkey login" --yes
-grazing ship -a -m "feat: add passkey login" --land --yes
-grazing ship -a -m "feat: add passkey login" --land --cleanup --yes
-grazing ship -a -m "feat: add passkey login" --dry-run --json
-```
-
-`ship` prints the plan and asks once before changing anything. In a non-interactive session,
-pass `--yes` unless `--dry-run` is used. Commit, push, and pull request failures stop the flow;
-pull requests already created are kept and reported. `--json` returns the results of every
-phase in one object. `--cleanup` requires `--land` and the whole workspace.
-
-| Option | Description |
-| --- | --- |
-| `-w, --workspace <ID\|GROUP/NAME\|PATH>` | Workspace to ship; inferred from the current directory. |
-| `-p, --project <NAME>` | Only ship this project; repeatable. |
-| `-m, --message <TEXT>` | Commit message for every project. |
-| `-a, --all` | Stage all changes, including untracked files. |
-| `--ai` | Generate a commit message per project with the configured model. |
-| `--title <TEXT>` | Title for every pull request. |
-| `--body <TEXT>` | Body shared by every pull request. |
-| `--body-file <FILE>` | Read the shared body from a file. |
-| `--draft` | Open the pull requests as drafts. |
-| `--label <NAME>` | Label to add; repeatable. |
-| `--reviewer <LOGIN>` | Reviewer to request; repeatable. |
-| `--method <squash\|merge\|rebase>` | Merge method used by `--land`; default `squash`. |
-| `--wait` | Wait for checks after opening the pull requests. |
-| `--timeout <SECONDS>` | Timeout for `--wait` and `--land`; default 900. |
-| `--interval <SECONDS>` | Polling interval for `--wait` and `--land`; default 5. |
-| `--land` | Merge every pull request after checks pass. |
-| `--cleanup` | Remove the workspace after every pull request merges; requires `--land`. |
-| `--keep-branches` | Keep local branches during `--cleanup`; requires `--land`. |
-| `--force` | Merge even when checks or reviews are not ready; requires `--land`. |
-| `--dry-run` | Show the full plan without changing anything. |
-| `-y, --yes` | Skip the confirmation prompt; required without a terminal. |
-| `--json` | Print the result as JSON. |
-
-`--ai` sends the staged diff, the project name, and the workspace intent to the configured
-model; use `-m` to avoid network calls. Pull request bodies stay local except for the `gh`
-calls that create and edit the pull requests.
-
 ### upgrade
 
 Replace the current `grazing` executable with the latest GitHub release.
@@ -980,7 +711,7 @@ are marked `present: false` in JSON and produce a warning in human output.
 ```text
 crates/grazing-schema    shared domain and wire types
 crates/grazing-protocol  API paths, event names, and request/response payloads
-crates/grazing-domain    registry, Git, status, diff, usage, and ship behavior
+crates/grazing-domain    registry, Git, status, diff, and usage behavior
 crates/grazing-core      jobs, events, and the CLI bridge
 crates/grazing-server    HTTP/SSE transport, auth, and service lifecycle
 crates/grazing-client    HTTP/SSE client and service discovery

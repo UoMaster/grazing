@@ -11,10 +11,8 @@ export function WorkspaceLoop() {
     { id: 'status', index: '01', copy: copy.status },
     { id: 'diff', index: '02', copy: copy.diff },
     { id: 'exec', index: '03', copy: copy.exec },
-    { id: 'sync', index: '04', copy: copy.sync },
-    { id: 'ship', index: '05', copy: copy.ship },
-    { id: 'path', index: '06', copy: copy.path },
-    { id: 'automation', index: '07', copy: copy.automation }
+    { id: 'path', index: '04', copy: copy.path },
+    { id: 'automation', index: '05', copy: copy.automation }
   ];
 
   return (

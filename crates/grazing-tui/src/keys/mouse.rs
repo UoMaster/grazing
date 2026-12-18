@@ -160,11 +160,6 @@ fn dispatch_hit(app: &mut App, action: HitAction) {
                 confirm.keep_branches = !confirm.keep_branches;
             }
         }
-        HitAction::ConfirmToggleAutostash => {
-            if let Some(Overlay::Confirm(confirm)) = app.overlays.last_mut() {
-                confirm.autostash = !confirm.autostash;
-            }
-        }
         HitAction::ThemeSelect(index) => app.theme_select(index),
         HitAction::ThemeApply => app.theme_apply(),
         HitAction::ThemeCancel => app.theme_cancel(),
@@ -219,10 +214,6 @@ fn scroll(app: &mut App, x: u16, y: u16, delta: isize) {
     match area {
         ScrollArea::Sidebar => app.move_workspace(delta.signum()),
         ScrollArea::Overview => {
-            app.focus = Focus::Main;
-            app.move_main(delta.signum());
-        }
-        ScrollArea::Ship => {
             app.focus = Focus::Main;
             app.move_main(delta.signum());
         }

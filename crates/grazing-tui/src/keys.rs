@@ -36,7 +36,6 @@ fn main_key(app: &mut App, key: KeyEvent) {
         KeyCode::Char('q') => app.quit(),
         KeyCode::Char('n') => app.open_build_create(),
         KeyCode::Char('a') => app.open_build_add(),
-        KeyCode::Char('s') => app.execute(Command::SyncWorkspace),
         KeyCode::Char('x') => app.execute(Command::Run),
         KeyCode::Char('m') => {
             if app.focus == Focus::Sidebar {
@@ -57,7 +56,6 @@ fn main_key(app: &mut App, key: KeyEvent) {
         KeyCode::Char('1') => app.switch_view(View::Overview),
         KeyCode::Char('2') => app.switch_view(View::Changes),
         KeyCode::Char('3') => app.switch_view(View::Activity),
-        KeyCode::Char('4') => app.switch_view(View::Ship),
         KeyCode::Tab => app.switch_view(app.view.next()),
         KeyCode::BackTab => app.switch_view(app.view.previous()),
         KeyCode::Char('r') => app.refresh(),
@@ -166,9 +164,6 @@ fn main_key(app: &mut App, key: KeyEvent) {
         KeyCode::Char('S') if app.view == View::Changes => {
             app.execute(Command::SetDiffMode(crate::data::DiffMode::Staged))
         }
-        KeyCode::Char('S') => app.execute(Command::ShipWorkspace),
-        KeyCode::Char('C') => app.execute(Command::CheckWorkspace),
-        KeyCode::Char('L') => app.execute(Command::LandWorkspace),
         KeyCode::Char('b') if app.view == View::Changes => {
             app.execute(Command::SetDiffMode(crate::data::DiffMode::Base))
         }
@@ -227,7 +222,7 @@ fn enter(app: &mut App) {
         return;
     }
     match app.view {
-        View::Overview | View::Ship => {
+        View::Overview => {
             let project = app.project.clone();
             app.open_context(project, None);
         }

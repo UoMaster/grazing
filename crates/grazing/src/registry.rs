@@ -2,8 +2,7 @@ use crate::report;
 use anyhow::Result;
 
 pub use grazing_domain::registry::{
-    ProjectRecord, PullRequestRecord, Registry, WorkspaceRecord, find, lock, now, save,
-    upsert_projects,
+    ProjectRecord, Registry, WorkspaceRecord, find, lock, now, save, upsert_projects,
 };
 
 pub fn ensure() -> Result<Registry> {

@@ -24,22 +24,6 @@ impl Cli {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        self.run_json(args, false).await
-    }
-
-    pub async fn json_allow_failure<I, S>(&self, args: I) -> Result<Value>
-    where
-        I: IntoIterator<Item = S>,
-        S: AsRef<OsStr>,
-    {
-        self.run_json(args, true).await
-    }
-
-    async fn run_json<I, S>(&self, args: I, allow_failure: bool) -> Result<Value>
-    where
-        I: IntoIterator<Item = S>,
-        S: AsRef<OsStr>,
-    {
         let args = args
             .into_iter()
             .map(|arg| arg.as_ref().to_os_string())
@@ -59,9 +43,6 @@ impl Cli {
             .with_context(|| format!("cannot run {} {display}", self.path.display()))?;
         let value = serde_json::from_slice(&output.stdout).ok();
         if !output.status.success() {
-            if allow_failure && let Some(value) = value {
-                return Ok(value);
-            }
             let stderr = String::from_utf8_lossy(&output.stderr);
             let stdout = String::from_utf8_lossy(&output.stdout);
             let detail = if stderr.trim().is_empty() {

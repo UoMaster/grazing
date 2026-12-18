@@ -41,7 +41,6 @@ pub fn build(record: &WorkspaceRecord) -> Result<WorkspaceDetails> {
                 branch: info.branch,
                 changes: git::change_count(&worktree),
                 present: true,
-                pull_request: project.and_then(|project| project.pull_request.clone()),
             });
         }
     }
@@ -57,7 +56,6 @@ pub fn build(record: &WorkspaceRecord) -> Result<WorkspaceDetails> {
             branch: None,
             changes: 0,
             present: false,
-            pull_request: project.pull_request.clone(),
         });
     }
     projects.sort_by_cached_key(|project| project.name.to_lowercase());

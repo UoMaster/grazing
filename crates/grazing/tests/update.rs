@@ -1,6 +1,7 @@
 mod common;
 
 use serde_json::{Value, json};
+#[cfg(unix)]
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -122,6 +123,7 @@ fn release_json(url: &str, tag: &str, archive: &str) -> String {
     .to_string()
 }
 
+#[cfg(unix)]
 fn sha256_hex(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);
     digest.iter().map(|byte| format!("{byte:02x}")).collect()

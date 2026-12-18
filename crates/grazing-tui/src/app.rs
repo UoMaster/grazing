@@ -1,6 +1,6 @@
 pub use crate::app::changes::Changes;
 pub use crate::app::state::{Activity, LogKind, Toast, ToastKind};
-use crate::data::{ShipSnapshot, Snapshot};
+use crate::data::Snapshot;
 use crate::input::TextInput;
 use crate::overlay::Overlay;
 use crate::task::{self, Msg};
@@ -28,7 +28,6 @@ pub enum View {
     Overview,
     Changes,
     Activity,
-    Ship,
 }
 
 impl View {
@@ -37,7 +36,6 @@ impl View {
             View::Overview => 0,
             View::Changes => 1,
             View::Activity => 2,
-            View::Ship => 3,
         }
     }
 
@@ -46,7 +44,6 @@ impl View {
             View::Overview => "overview",
             View::Changes => "changes",
             View::Activity => "activity",
-            View::Ship => "ship",
         }
     }
 
@@ -54,17 +51,15 @@ impl View {
         match self {
             View::Overview => View::Changes,
             View::Changes => View::Activity,
-            View::Activity => View::Ship,
-            View::Ship => View::Overview,
+            View::Activity => View::Overview,
         }
     }
 
     pub fn previous(self) -> Self {
         match self {
-            View::Overview => View::Ship,
+            View::Overview => View::Activity,
             View::Changes => View::Overview,
             View::Activity => View::Changes,
-            View::Ship => View::Activity,
         }
     }
 }
@@ -98,10 +93,6 @@ pub struct App {
     pub snapshot_loading: HashSet<String>,
     pub snapshot_pending: HashSet<String>,
     pub snapshot_errors: HashMap<String, String>,
-    pub ships: HashMap<String, ShipSnapshot>,
-    pub ship_loading: HashSet<String>,
-    pub ship_pending: HashSet<String>,
-    pub ship_errors: HashMap<String, String>,
     pub selected: Option<String>,
     pub project: Option<String>,
     pub focus: Focus,
@@ -110,7 +101,6 @@ pub struct App {
     pub sidebar_collapsed: HashSet<String>,
     pub sidebar_scroll: usize,
     pub overview_scroll: usize,
-    pub ship_scroll: usize,
     pub sidebar_filter: TextInput,
     pub filter_active: bool,
     pub sidebar_visible: bool,
@@ -133,7 +123,6 @@ pub struct App {
     pub disk_loading: bool,
     pub last_disk: Instant,
     pub last_snapshot_try: Instant,
-    pub last_ship_try: Instant,
     pub pending_select_ref: Option<String>,
     pub pending_handoff: Option<String>,
     pub spinner: usize,
@@ -194,10 +183,6 @@ impl App {
             snapshot_loading: HashSet::new(),
             snapshot_pending: HashSet::new(),
             snapshot_errors: HashMap::new(),
-            ships: HashMap::new(),
-            ship_loading: HashSet::new(),
-            ship_pending: HashSet::new(),
-            ship_errors: HashMap::new(),
             selected,
             project,
             focus: Focus::Sidebar,
@@ -206,7 +191,6 @@ impl App {
             sidebar_collapsed: HashSet::new(),
             sidebar_scroll: 0,
             overview_scroll: 0,
-            ship_scroll: 0,
             sidebar_filter: TextInput::default(),
             filter_active: false,
             sidebar_visible: true,
@@ -232,7 +216,6 @@ impl App {
             disk_loading: false,
             last_disk: Instant::now(),
             last_snapshot_try: Instant::now(),
-            last_ship_try: Instant::now(),
             pending_select_ref: None,
             pending_handoff: None,
             spinner: 0,
@@ -270,11 +253,6 @@ impl App {
     pub fn selected_snapshot(&self) -> Option<&Snapshot> {
         let id = self.selected.as_deref()?;
         self.snapshots.get(id)
-    }
-
-    pub fn selected_ship(&self) -> Option<&ShipSnapshot> {
-        let id = self.selected.as_deref()?;
-        self.ships.get(id)
     }
 
     pub fn selected_project(&self) -> Option<&ProjectDetails> {
@@ -345,30 +323,6 @@ impl App {
         task::load_snapshot(self.tx.clone(), self.client.clone(), details, false);
     }
 
-    pub fn request_ship(&mut self, force: bool) {
-        let Some(details) = self.selected_details().cloned() else {
-            return;
-        };
-        if self.ship_loading.contains(&details.id) {
-            if force {
-                self.ship_pending.insert(details.id);
-            }
-            return;
-        }
-        if !force
-            && self
-                .ships
-                .get(&details.id)
-                .is_some_and(|snapshot| snapshot.loaded_at.elapsed() < Duration::from_secs(20))
-        {
-            return;
-        }
-        self.ship_loading.insert(details.id.clone());
-        self.last_ship_try = Instant::now();
-        self.dirty = true;
-        task::load_ship(self.tx.clone(), self.client.clone(), details);
-    }
-
     pub fn request_diff(&mut self, reset: bool) {
         let Some(details) = self.selected_details().cloned() else {
             self.toast(ToastKind::Error, "no workspace selected");
@@ -410,9 +364,6 @@ impl App {
         if self.view == View::Changes {
             self.request_diff(true);
         }
-        if self.view == View::Ship {
-            self.request_ship(true);
-        }
         self.toast(ToastKind::Info, "refreshing");
     }
 
@@ -444,16 +395,6 @@ impl App {
         }
         if self.last_stats.elapsed() > Duration::from_secs(5) {
             self.request_stats(false);
-        }
-        if self.view == View::Ship
-            && self.overlays.is_empty()
-            && !self.activity.running()
-            && self.last_ship_try.elapsed() > Duration::from_secs(30)
-            && self
-                .selected_ship()
-                .is_none_or(|snapshot| snapshot.loaded_at.elapsed() > Duration::from_secs(60))
-        {
-            self.request_ship(false);
         }
         if let Some((key, due)) = self.changes.patch_due.clone()
             && Instant::now() >= due

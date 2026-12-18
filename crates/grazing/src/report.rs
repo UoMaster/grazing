@@ -257,14 +257,6 @@ fn classify(summary: &str, detail: &str, lower: &str) -> Report {
     if lower.contains("could not be diffed") {
         return Report::new("Diff incomplete").line(summary);
     }
-    if lower.contains("previous sync is still in progress") {
-        return Report::new("Sync in progress")
-            .line(summary)
-            .hint("Resolve the conflicts and run `grazing sync --continue`, or run `grazing sync --abort`.");
-    }
-    if lower.contains("no sync in progress") {
-        return Report::new("No sync in progress").line(summary);
-    }
     if lower.contains("not a valid git branch name") || lower.contains("workspace name cannot") {
         return Report::new("Invalid workspace name")
             .line(summary)

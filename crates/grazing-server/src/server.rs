@@ -14,8 +14,8 @@ use axum::routing::{get, post};
 use futures_util::StreamExt;
 use grazing_core::{Cli, CoreError, EventBus, JobManager, UpdateManager};
 use grazing_protocol::{
-    self as protocol, BranchesPayload, ChecksPayload, DiffPayload, JobsPayload, PatchPayload,
-    ScanPayload, SnapshotPayload, SuggestPayload,
+    self as protocol, BranchesPayload, DiffPayload, JobsPayload, PatchPayload, ScanPayload,
+    SnapshotPayload, SuggestPayload,
 };
 use grazing_schema::{JobRequest, JobSnapshot, Registration};
 use serde::Deserialize;
@@ -114,7 +114,6 @@ fn router(state: AppState) -> Router {
         .route(protocol::WORKSPACE_STATUS, get(status))
         .route(protocol::WORKSPACE_DIFF, get(diff))
         .route(protocol::WORKSPACE_PATCH, get(patch))
-        .route(protocol::WORKSPACE_CHECKS, get(checks))
         .route(protocol::USAGE, get(usage))
         .route(protocol::SCAN, post(scan))
         .route(protocol::BRANCHES, post(branches))
@@ -243,21 +242,6 @@ async fn patch(
         ])
         .await?;
     Ok(Json(serde_json::from_value(value)?))
-}
-
-async fn checks(
-    State(state): State<AppState>,
-    Path(id): Path<String>,
-) -> ApiResult<Json<ChecksPayload>> {
-    let value = state
-        .cli
-        .json_allow_failure(["checks", "--workspace", id.as_str(), "--json"])
-        .await?;
-    let report: grazing_schema::ShipReport = serde_json::from_value(value)?;
-    Ok(Json(ChecksPayload {
-        projects: report.projects,
-        summary: report.summary,
-    }))
 }
 
 #[derive(Deserialize)]
