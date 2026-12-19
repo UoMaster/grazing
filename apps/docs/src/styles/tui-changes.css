@@ -308,3 +308,114 @@
   color: var(--tui-muted, #7a7f93);
   font-size: 12px;
 }
+
+.tui-mode.is-active {
+  background: var(--tui-accent);
+  color: var(--tui-accent-ink);
+  font-weight: 600;
+}
+
+.tui-mode:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, var(--tui-surface));
+  color: var(--tui-text);
+}
+
+.tui-full,
+.tui-scope {
+  height: 20px;
+  padding: 0 7px;
+  border: 0;
+  background: var(--tui-surface);
+  color: var(--tui-muted);
+  font-size: 8.5px;
+}
+
+.tui-full:hover,
+.tui-scope:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, var(--tui-surface));
+  color: var(--tui-text);
+}
+
+.tui-ch-totals {
+  gap: 10px;
+  color: var(--tui-dim);
+  font-size: 8.5px;
+}
+
+.tui-ch-age {
+  color: var(--tui-dim);
+  font-size: 8.5px;
+}
+
+.tui-ch-notice {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--tui-line);
+  color: var(--tui-yellow);
+  font-size: 8.5px;
+}
+
+.tui-file {
+  gap: 6px;
+  min-height: 21px;
+  padding: 0 4px;
+  color: var(--tui-muted);
+  font-size: 9px;
+}
+
+.tui-row-mark {
+  flex: 0 0 1ch;
+  width: 1ch;
+  color: var(--tui-faint);
+}
+
+.tui-file:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, transparent);
+}
+
+.tui-file.is-selected {
+  background: color-mix(in srgb, var(--tui-selection) 40%, var(--tui-bg));
+  color: var(--tui-text);
+  font-weight: 600;
+}
+
+.tui-window[data-focus='main'] .tui-changes:not(:has(.tui-patch.is-focused)) .tui-file.is-selected {
+  background: var(--tui-selection);
+}
+
+.tui-file.is-selected:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, var(--tui-selection));
+}
+
+.tui-file.is-selected .tui-row-mark,
+.tui-file.is-selected em {
+  color: var(--tui-text);
+}
+
+.tui-patch {
+  padding-left: 8px;
+}
+
+.tui-patch.is-focused {
+  outline: 0;
+  padding-left: 8px;
+}
+
+.tui-patch.is-focused .tui-patch-head b {
+  color: var(--tui-accent);
+  font-weight: 600;
+}
+
+.tui-patch.is-focused::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+}
+
+.tui-splitter::before {
+  background: var(--tui-line);
+}
+
+.tui-splitter:hover::before,
+.tui-splitter.is-dragging::before {
+  background: var(--tui-accent);
+}

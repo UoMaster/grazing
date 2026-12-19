@@ -133,7 +133,7 @@ impl BuildState {
                 .unwrap_or_default()
         };
         if name.is_empty() {
-            return Err(i18n::t(lang, "type a branch name").to_string());
+            return Err(i18n::t(lang, "Type a branch name").to_string());
         }
         branch::validate(&name, lang).map_err(|error| error.to_string())?;
         for project in self.selected_projects() {
@@ -142,7 +142,7 @@ impl BuildState {
             {
                 return Err(i18n::tr(
                     lang,
-                    "branch {branch} already exists in {project}",
+                    "Branch {branch} already exists in {project}",
                     &[("branch", &name), ("project", &project.name)],
                 ));
             }
@@ -162,7 +162,7 @@ impl BuildState {
         }
         let projects = self.selected_projects();
         if projects.is_empty() {
-            self.error = Some(i18n::t(lang, "select at least one project").to_string());
+            self.error = Some(i18n::t(lang, "Select at least one project").to_string());
             return None;
         }
         self.branch_token += 1;
@@ -278,14 +278,14 @@ impl BuildState {
 
     pub fn job(&self, id: u64, lang: Language) -> Result<JobSpec, String> {
         if !self.dir_matches_scan() {
-            return Err(i18n::t(lang, "scan the directory first").to_string());
+            return Err(i18n::t(lang, "Scan the directory first").to_string());
         }
         let projects = self.selected_projects();
         if projects.is_empty() {
-            return Err(i18n::t(lang, "select at least one project").to_string());
+            return Err(i18n::t(lang, "Select at least one project").to_string());
         }
         if self.branches_loading {
-            return Err(i18n::t(lang, "branches are still loading").to_string());
+            return Err(i18n::t(lang, "Branches are still loading").to_string());
         }
         let mut args = Vec::new();
         let project_names = projects
@@ -298,17 +298,17 @@ impl BuildState {
                 let name = self
                     .chosen_name
                     .clone()
-                    .ok_or_else(|| i18n::t(lang, "branch name is missing").to_string())?;
+                    .ok_or_else(|| i18n::t(lang, "Branch name is missing").to_string())?;
                 let dir = self
                     .scanned_dir
                     .clone()
-                    .ok_or_else(|| i18n::t(lang, "scan the source directory first").to_string())?;
+                    .ok_or_else(|| i18n::t(lang, "Scan the source directory first").to_string())?;
                 let group = dir
                     .file_name()
                     .map(|name| name.to_string_lossy().to_string())
                     .filter(|name| !name.is_empty())
                     .ok_or_else(|| {
-                        i18n::t(lang, "cannot determine the workspace group").to_string()
+                        i18n::t(lang, "Cannot determine the workspace group").to_string()
                     })?;
                 let reference = format!("{group}/{name}");
                 args.extend(["create".to_string(), name.clone()]);
@@ -326,7 +326,7 @@ impl BuildState {
                     .join(", ");
                 let mut detail = i18n::tr(
                     lang,
-                    "workspace {reference} · branch {branch} · projects {projects} · bases {bases}",
+                    "Workspace {reference} · branch {branch} · projects {projects} · bases {bases}",
                     &[
                         ("reference", &reference),
                         ("branch", &name),
@@ -338,18 +338,18 @@ impl BuildState {
                     detail.push_str(" · ");
                     detail.push_str(&i18n::tr(
                         lang,
-                        "intent {intent}",
+                        "Intent {intent}",
                         &[("intent", description)],
                     ));
                 }
-                let title = i18n::tr(lang, "create {reference}", &[("reference", &reference)]);
+                let title = i18n::tr(lang, "Create {reference}", &[("reference", &reference)]);
                 (title, detail, Some(reference))
             }
             BuildMode::Add => {
                 let workspace = self
                     .workspace
                     .clone()
-                    .ok_or_else(|| i18n::t(lang, "workspace is missing").to_string())?;
+                    .ok_or_else(|| i18n::t(lang, "Workspace is missing").to_string())?;
                 args.extend([
                     "add".to_string(),
                     "--workspace".to_string(),
@@ -363,13 +363,13 @@ impl BuildState {
                 let title = if projects.len() == 1 {
                     i18n::tr(
                         lang,
-                        "add 1 project to {workspace}",
+                        "Add 1 project to {workspace}",
                         &[("workspace", &workspace)],
                     )
                 } else {
                     i18n::tr(
                         lang,
-                        "add {count} projects to {workspace}",
+                        "Add {count} projects to {workspace}",
                         &[("count", &count), ("workspace", &workspace)],
                     )
                 };
@@ -386,7 +386,7 @@ impl BuildState {
                     .unwrap_or_else(|| "-".to_string());
                 let detail = i18n::tr(
                     lang,
-                    "workspace {workspace} · branch {branch} · projects {projects} · bases {bases}",
+                    "Workspace {workspace} · branch {branch} · projects {projects} · bases {bases}",
                     &[
                         ("workspace", &workspace),
                         ("branch", &branch),
@@ -401,7 +401,7 @@ impl BuildState {
             let base = self.bases.get(&project.name).ok_or_else(|| {
                 i18n::tr(
                     lang,
-                    "choose a base branch for {project}",
+                    "Choose a base branch for {project}",
                     &[("project", &project.name)],
                 )
             })?;

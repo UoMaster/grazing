@@ -1,6 +1,7 @@
 import type { Dispatch, RefObject } from 'react';
 import { Hint } from './ui';
 import { selectedWorkspace } from './state';
+import { tuiT } from './copy';
 import type { Action, DiffMode, TuiState } from './types';
 
 type Props = {
@@ -16,6 +17,8 @@ const nextMode: Record<DiffMode, DiffMode> = { working: 'staged', staged: 'base'
 
 export function Footer({ state, dispatch, activityRef, patchRef }: Props) {
   if (state.ended) return null;
+  const language = state.language;
+  const t = (en: string) => tuiT(language, en);
   const entries: Entry[] = [];
   const command = (kind: 'newWorkspace' | 'changes' | 'runAll' | 'help') => {
     dispatch({ type: 'runCommand', command: { kind } });
@@ -23,69 +26,69 @@ export function Footer({ state, dispatch, activityRef, patchRef }: Props) {
 
   if (state.focus === 'sidebar') {
     entries.push(
-      { keys: 'j/k', label: 'workspace', run: () => dispatch({ type: 'move', delta: 1, scope: 'sidebar' }) },
-      { keys: '↵', label: 'main', run: () => dispatch({ type: 'setFocus', focus: 'main' }) },
-      { keys: '/', label: 'filter', run: () => dispatch({ type: 'startFilter' }) },
-      { keys: 'n', label: 'new', run: () => command('newWorkspace') }
+      { keys: 'j/k', label: t('Workspace'), run: () => dispatch({ type: 'move', delta: 1, scope: 'sidebar' }) },
+      { keys: '↵', label: t('Main'), run: () => dispatch({ type: 'setFocus', focus: 'main' }) },
+      { keys: '/', label: t('Filter'), run: () => dispatch({ type: 'startFilter' }) },
+      { keys: 'n', label: t('New'), run: () => command('newWorkspace') }
     );
     const workspace = selectedWorkspace(state);
     const groups = new Set(state.workspaces.map((entry) => entry.group).filter(Boolean));
     if (workspace?.group && groups.size > 1) {
       entries.splice(1, 0, {
         keys: 'h/l',
-        label: 'fold',
+        label: t('Fold'),
         run: () => dispatch({ type: 'toggleGroup', group: workspace.group })
       });
     }
   } else if (state.view === 'overview') {
     entries.push(
-      { keys: 'j/k', label: 'project', run: () => dispatch({ type: 'move', delta: 1 }) },
-      { keys: '↵', label: 'menu', run: () => dispatch({ type: 'openContext' }) },
-      { keys: 'd', label: 'changes', run: () => command('changes') },
-      { keys: 'x', label: 'run', run: () => command('runAll') },
-      { keys: 'F', label: 'fetch', run: () => dispatch({ type: 'fetchRemotes' }) }
+      { keys: 'j/k', label: t('Project'), run: () => dispatch({ type: 'move', delta: 1 }) },
+      { keys: '↵', label: t('Menu'), run: () => dispatch({ type: 'openContext' }) },
+      { keys: 'd', label: t('Changes'), run: () => command('changes') },
+      { keys: 'x', label: t('Run'), run: () => command('runAll') },
+      { keys: 'F', label: t('Fetch'), run: () => dispatch({ type: 'fetchRemotes' }) }
     );
   } else if (state.view === 'changes') {
     const pan = (delta: number) => patchRef.current?.scrollBy({ left: delta });
     if (state.changes.patchFocus) {
-      entries.push({ keys: 'j/k', label: 'scroll', run: () => patchRef.current?.scrollBy({ top: 48 }) });
+      entries.push({ keys: 'j/k', label: t('Scroll'), run: () => patchRef.current?.scrollBy({ top: 48 }) });
       if (state.changes.wrap) {
-        entries.push({ keys: 'W', label: 'nowrap', run: () => dispatch({ type: 'toggleWrap' }) });
+        entries.push({ keys: 'W', label: t('No wrap'), run: () => dispatch({ type: 'toggleWrap' }) });
       } else {
-        entries.push({ keys: 'h/l', label: 'pan', run: () => pan(48) });
-        entries.push({ keys: 'W', label: 'wrap', run: () => dispatch({ type: 'toggleWrap' }) });
+        entries.push({ keys: 'h/l', label: t('Pan'), run: () => pan(48) });
+        entries.push({ keys: 'W', label: t('Wrap'), run: () => dispatch({ type: 'toggleWrap' }) });
       }
       entries.push({
         keys: 'esc',
-        label: state.changes.fullscreen ? 'exit full' : 'files',
+        label: t(state.changes.fullscreen ? 'Exit full' : 'Files'),
         run: () => dispatch({ type: 'back' })
       });
       if (!state.changes.fullscreen) {
-        entries.push({ keys: 'f', label: 'full', run: () => dispatch({ type: 'toggleFullscreen' }) });
+        entries.push({ keys: 'f', label: t('Full'), run: () => dispatch({ type: 'toggleFullscreen' }) });
       }
     } else {
       entries.push(
-        { keys: 'j/k', label: 'row', run: () => dispatch({ type: 'move', delta: 1 }) },
-        { keys: 'h/l', label: 'fold', run: () => dispatch({ type: 'foldRight' }) },
-        { keys: '↵', label: 'open', run: () => dispatch({ type: 'enter' }) },
-        { keys: 'w/S/b', label: 'mode', run: () => dispatch({ type: 'setDiffMode', mode: nextMode[state.changes.mode] }) },
+        { keys: 'j/k', label: t('Row'), run: () => dispatch({ type: 'move', delta: 1 }) },
+        { keys: 'h/l', label: t('Fold'), run: () => dispatch({ type: 'foldRight' }) },
+        { keys: '↵', label: t('Open'), run: () => dispatch({ type: 'enter' }) },
+        { keys: 'w/S/b', label: t('Mode'), run: () => dispatch({ type: 'setDiffMode', mode: nextMode[state.changes.mode] }) },
         {
           keys: 'f',
-          label: state.changes.fullscreen ? 'exit full' : 'full',
+          label: t(state.changes.fullscreen ? 'Exit full' : 'Full'),
           run: () => dispatch({ type: 'toggleFullscreen' })
         },
-        { keys: 'A', label: 'scope', run: () => dispatch({ type: 'changesScope' }) }
+        { keys: 'A', label: t('Scope'), run: () => dispatch({ type: 'changesScope' }) }
       );
     }
   } else {
     entries.push(
-      { keys: 'j/k', label: 'scroll', run: () => activityRef.current?.scrollBy({ top: 48 }) },
-      { keys: 'g/G', label: 'ends', run: () => {
+      { keys: 'j/k', label: t('Scroll'), run: () => activityRef.current?.scrollBy({ top: 48 }) },
+      { keys: 'g/G', label: t('Ends'), run: () => {
         if (activityRef.current) activityRef.current.scrollTop = activityRef.current.scrollHeight;
       } }
     );
     if (state.job) {
-      entries.push({ keys: 'e', label: 'stop', run: () => dispatch({ type: 'openCancelJob' }) });
+      entries.push({ keys: 'e', label: t('Stop'), run: () => dispatch({ type: 'openCancelJob' }) });
     }
   }
 
@@ -97,10 +100,11 @@ export function Footer({ state, dispatch, activityRef, patchRef }: Props) {
         ))}
       </div>
       <div className="tui-footer-global">
-        <Hint keys="?" label="keys" onClick={() => command('help')} />
-        <Hint keys="^p" label="command" onClick={() => dispatch({ type: 'openPalette' })} />
-        <Hint keys="s" label="settings" onClick={() => dispatch({ type: 'openSettings' })} />
-        <Hint keys="q" label="quit" onClick={() => dispatch({ type: 'quitRequest' })} />
+        <Hint keys="?" label={t('Keys')} onClick={() => command('help')} />
+        <Hint keys="^p" label={t('Command')} onClick={() => dispatch({ type: 'openPalette' })} />
+        <Hint keys="t" label={t('Theme')} onClick={() => dispatch({ type: 'openTheme' })} />
+        <Hint keys="s" label={t('Settings')} onClick={() => dispatch({ type: 'openSettings' })} />
+        <Hint keys="q" label={t('Quit')} onClick={() => dispatch({ type: 'quitRequest' })} />
       </div>
     </div>
   );

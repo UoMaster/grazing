@@ -1,6 +1,5 @@
 use crate::app::App;
 use crate::hit::{Hit, HitAction, ScrollArea};
-use crate::input::fit;
 use crate::theme::Theme;
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
@@ -42,11 +41,11 @@ pub(super) fn render_patch(
     let title = match (&file, &dir) {
         (Some(file), _) => format!("{}/{}", file.project, file.path),
         (None, Some(dir)) => dir.title.clone(),
-        _ => app.t("patch").to_string(),
+        _ => app.t("Patch").to_string(),
     };
     let stats = match (&file, &dir) {
         (Some(file), _) => Some(if file.binary {
-            app.t("binary").to_string()
+            app.t("Binary").to_string()
         } else {
             format!("+{} −{}", file.additions, file.deletions)
         }),
@@ -141,15 +140,15 @@ pub(super) fn render_patch(
             centered_text(
                 buf,
                 body,
-                app.t("select a file to view patch"),
+                app.t("Select a file to view patch"),
                 Style::new().fg(theme.text_muted()).bg(theme.page()),
             );
             return;
         }
         let text = if app.changes.snapshot.is_some() {
-            app.t("no changes · working tree clean")
+            app.t("No changes · working tree clean")
         } else {
-            app.t("select a file")
+            app.t("Select a file")
         };
         centered_text(
             buf,
@@ -160,7 +159,7 @@ pub(super) fn render_patch(
         return;
     }
     if app.changes.patch_loading {
-        let text = format!("{} {}", app.spinner(), app.t("loading patch…"));
+        let text = format!("{} {}", app.spinner(), app.t("Loading patch…"));
         centered_text(
             buf,
             body,
@@ -184,7 +183,7 @@ pub(super) fn render_patch(
         centered_text(
             buf,
             body,
-            app.t("loading…"),
+            app.t("Loading…"),
             Style::new().fg(theme.text_muted()).bg(theme.page()),
         );
         return;

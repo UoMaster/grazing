@@ -10,7 +10,7 @@ impl App {
         let Some(details) = self.selected_details().cloned() else {
             self.toast(
                 crate::app::ToastKind::Error,
-                self.t("select a workspace first"),
+                self.t("Select a workspace first"),
             );
             return;
         };
@@ -82,7 +82,7 @@ impl App {
             let reason = tool
                 .reason
                 .clone()
-                .unwrap_or_else(|| self.t("not available").to_string());
+                .unwrap_or_else(|| self.t("Not available").to_string());
             self.agent_error(reason);
             return;
         }
@@ -134,7 +134,7 @@ impl App {
         let path = state.path.clone();
         let name = state.input.value.trim().to_string();
         if name.is_empty() {
-            self.agent_error(self.t("type a project name").to_string());
+            self.agent_error(self.t("Type a project name").to_string());
             return;
         }
         if let Some(Overlay::AgentTools(state)) = self.overlays.last_mut() {

@@ -1,3 +1,4 @@
+import { tuiT } from './copy';
 import { fuzzy, initialLines, initialWorkspaces } from './data';
 import type { BuildState, JobSpec, LogLine, Overlay, TuiState, Workspace } from './types';
 
@@ -137,7 +138,7 @@ export function toastState(state: TuiState, text: string, kind: 'info' | 'succes
 }
 
 export function startJob(state: TuiState, spec: JobSpec): TuiState {
-  if (state.job) return toastState(state, 'a job is already running', 'error');
+  if (state.job) return toastState(state, tuiT(state.language, 'A job is already running'), 'error');
   const line: LogLine = { text: `$ ${spec.command}`, kind: 'command' };
   const lines = [...state.lines, line].slice(-300);
   return {

@@ -2,8 +2,8 @@ use crate::overlay::SettingsOverlay;
 use crate::ui::design;
 use crate::ui::design::ModalWidth;
 use crate::ui::modal::{self, Modal, Tone};
-use crate::ui::widgets;
 use crate::ui::overlay::*;
+use crate::ui::widgets;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
@@ -16,13 +16,16 @@ pub(super) fn render(app: &App, overlay: &SettingsOverlay, buf: &mut Buffer, hit
         area,
         ModalWidth::Narrow,
         design::SETTINGS_HEIGHT,
-        app.t("settings"),
+        app.t("Settings"),
         Tone::Normal,
         &theme,
     ) else {
         return;
     };
-    hits.push(Hit::new(modal.body, HitAction::Scroll(ScrollArea::Settings)));
+    hits.push(Hit::new(
+        modal.body,
+        HitAction::Scroll(ScrollArea::Settings),
+    ));
     if modal.body.height == 0 {
         return;
     }
@@ -31,7 +34,7 @@ pub(super) fn render(app: &App, overlay: &SettingsOverlay, buf: &mut Buffer, hit
         modal.body.x,
         modal.body.y,
         modal.body.width,
-        app.t("general"),
+        app.t("General"),
         &theme,
     );
     if modal.body.height >= 2 {
@@ -62,15 +65,12 @@ pub(super) fn render(app: &App, overlay: &SettingsOverlay, buf: &mut Buffer, hit
             row.x + 2,
             row.y,
             row.width.saturating_sub(2),
-            app.t("language"),
-            Style::new()
-                .fg(fg)
-                .bg(bg)
-                .add_modifier(if selected {
-                    Modifier::BOLD
-                } else {
-                    Modifier::empty()
-                }),
+            app.t("Language"),
+            Style::new().fg(fg).bg(bg).add_modifier(if selected {
+                Modifier::BOLD
+            } else {
+                Modifier::empty()
+            }),
         );
         widgets::put_right(
             buf,
@@ -87,14 +87,14 @@ pub(super) fn render(app: &App, overlay: &SettingsOverlay, buf: &mut Buffer, hit
             modal.body.x + 2,
             modal.body.y + 3,
             modal.body.width.saturating_sub(2),
-            app.t("changes apply immediately and are saved globally"),
+            app.t("Changes apply immediately and are saved globally"),
             Style::new().fg(theme.text_muted()).bg(theme.panel()),
         );
     }
     if modal.body.height >= 5 {
         let y = modal.body.y + 4;
         if app.settings_saving {
-            let text = format!("{} {}", app.spinner(), app.t("saving…"));
+            let text = format!("{} {}", app.spinner(), app.t("Saving…"));
             widgets::put(
                 buf,
                 modal.body.x + 2,
@@ -117,9 +117,9 @@ pub(super) fn render(app: &App, overlay: &SettingsOverlay, buf: &mut Buffer, hit
     }
     let hint = format!(
         "j/k {} · ↵ {} · esc {}",
-        app.t("move"),
-        app.t("change"),
-        app.t("close")
+        app.t("Move"),
+        app.t("Change"),
+        app.t("Close")
     );
     modal::footer_hint(buf, modal.footer, &hint, &theme);
     hits.push(Hit::new(modal.footer, HitAction::OverlayClose));

@@ -162,7 +162,7 @@ fn offers_agent_tools_in_the_workspace_menu() {
         Some(Overlay::Context(context)) => context
             .items
             .iter()
-            .find(|item| item.label == "attach to agent tool")
+            .find(|item| item.label == "Attach to agent tool")
             .map(|item| item.command.clone()),
         _ => None,
     };
@@ -173,7 +173,7 @@ fn offers_agent_tools_in_the_workspace_menu() {
     assert!(
         app.palette_items()
             .iter()
-            .any(|item| item.label == "attach to agent tool")
+            .any(|item| item.label == "Attach to agent tool")
     );
 }
 
@@ -189,7 +189,7 @@ fn reports_the_agent_window_after_attaching() {
     });
     let toast = app.toast.as_ref().expect("no toast after opening the tool");
     assert!(toast.text.contains("Orca"));
-    assert!(toast.text.contains("switched"));
+    assert!(toast.text.contains("Switched"));
     app.handle(Msg::AgentOpened {
         label: "Orca".to_string(),
         name: "demo".to_string(),
@@ -197,5 +197,5 @@ fn reports_the_agent_window_after_attaching() {
         error: Some("orca was not found".to_string()),
     });
     let toast = app.toast.as_ref().expect("no toast after a failed open");
-    assert!(toast.text.contains("open failed"));
+    assert!(toast.text.contains("Open failed"));
 }

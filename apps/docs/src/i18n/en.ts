@@ -115,7 +115,7 @@ export const en = {
       {
         tag: '06 · updates',
         title: 'New release? One key.',
-        body: 'The core checks GitHub Releases and shows ↑ vX available · u upgrade in the top bar. Press u, confirm, and the binary is replaced after SHA256 verification; active jobs block the upgrade until they finish.'
+        body: 'The core checks GitHub Releases and shows ↑ vX available · u Upgrade in the top bar. Press u, confirm, and the binary is replaced after SHA256 verification; active jobs block the upgrade until they finish.'
       },
       {
         tag: '07 · settings',

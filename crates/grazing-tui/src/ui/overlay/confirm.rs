@@ -57,7 +57,7 @@ pub(super) fn render(app: &App, confirm: &ConfirmOverlay, buf: &mut Buffer, hits
             hits,
             Rect::new(body.x, start, body.width, 1),
             "b",
-            app.t("keep branches"),
+            app.t("Keep branches"),
             confirm.keep_branches,
             false,
             HitAction::ConfirmToggleKeep,
@@ -68,7 +68,7 @@ pub(super) fn render(app: &App, confirm: &ConfirmOverlay, buf: &mut Buffer, hits
             hits,
             Rect::new(body.x, start + 1, body.width, 1),
             "f",
-            app.t("force dirty worktrees"),
+            app.t("Force dirty worktrees"),
             confirm.force,
             false,
             HitAction::ConfirmToggleForce,
@@ -79,15 +79,15 @@ pub(super) fn render(app: &App, confirm: &ConfirmOverlay, buf: &mut Buffer, hits
             hits,
             Rect::new(body.x, start + 2, body.width, 1),
             "x",
-            app.t("force branch delete"),
+            app.t("Force branch delete"),
             confirm.force_branch && !confirm.keep_branches,
             confirm.keep_branches,
             HitAction::ConfirmToggleForceBranch,
             &theme,
         );
     }
-    let primary_label = format!("↵ {}", app.t("confirm"));
-    let cancel_label = format!("esc {}", app.t("cancel"));
+    let primary_label = format!("↵ {}", app.t("Confirm"));
+    let cancel_label = format!("esc {}", app.t("Cancel"));
     let rects = modal::button_row(
         buf,
         modal.footer.x,
@@ -116,9 +116,9 @@ pub(super) fn render(app: &App, confirm: &ConfirmOverlay, buf: &mut Buffer, hits
 
 fn confirm_title(app: &App, confirm: &ConfirmOverlay) -> String {
     match &confirm.action {
-        ConfirmAction::RemoveWorkspace { .. } => app.t("remove workspace").to_string(),
+        ConfirmAction::RemoveWorkspace { .. } => app.t("Remove workspace").to_string(),
         ConfirmAction::RemoveProject { project, .. } => {
-            app.tr("remove {project}", &[("project", project)])
+            app.tr("Remove {project}", &[("project", project)])
         }
         _ => confirm.title.clone(),
     }
@@ -138,7 +138,7 @@ pub(crate) fn display_lines(app: &App, confirm: &ConfirmOverlay) -> Vec<ConfirmL
     let mut lines = Vec::new();
     if confirm.plan_loading && confirm.plan.is_none() {
         lines.push(line(
-            format!("{} {}", app.spinner(), app.t("loading removal plan…")),
+            format!("{} {}", app.spinner(), app.t("Loading removal plan…")),
             ConfirmLineKind::Muted,
         ));
         return lines;
@@ -149,7 +149,7 @@ pub(crate) fn display_lines(app: &App, confirm: &ConfirmOverlay) -> Vec<ConfirmL
     let Some(plan) = &confirm.plan else {
         if lines.is_empty() {
             lines.push(line(
-                app.t("removal plan is not ready").to_string(),
+                app.t("Removal plan is not ready").to_string(),
                 ConfirmLineKind::Muted,
             ));
         }
@@ -166,12 +166,12 @@ fn plan_lines(
     lines: &mut Vec<ConfirmLine>,
 ) {
     lines.push(line(
-        app.tr("workspace {workspace}", &[("workspace", &plan.workspace)]),
+        app.tr("Workspace {workspace}", &[("workspace", &plan.workspace)]),
         ConfirmLineKind::Text,
     ));
     lines.push(line(
         app.tr(
-            "path: {path}",
+            "Path: {path}",
             &[(
                 "path",
                 &crate::util::display_path(std::path::Path::new(&plan.path)),
@@ -182,23 +182,23 @@ fn plan_lines(
     let is_workspace = matches!(confirm.action, ConfirmAction::RemoveWorkspace { .. });
     if is_workspace {
         lines.push(line(
-            app.t("deletes the entire workspace directory, including non-Git files (AGENTS.md, ignored files)"),
+            app.t("Deletes the entire workspace directory, including non-Git files (AGENTS.md, ignored files)"),
             ConfirmLineKind::Warning,
         ));
     } else {
         lines.push(line(
-            app.t("removes the project worktree, including non-Git files in it"),
+            app.t("Removes the project worktree, including non-Git files in it"),
             ConfirmLineKind::Warning,
         ));
     }
     if confirm.keep_branches {
         lines.push(line(
-            app.t("branches are kept in their source projects"),
+            app.t("Branches are kept in their source projects"),
             ConfirmLineKind::Muted,
         ));
     } else {
         lines.push(line(
-            app.t("branches will be deleted from their source projects"),
+            app.t("Branches will be deleted from their source projects"),
             ConfirmLineKind::Warning,
         ));
     }
@@ -224,10 +224,10 @@ fn plan_lines(
         let unmerged = project.unmerged_label();
         let base = project.base.as_deref().unwrap_or("-");
         let action = if confirm.keep_branches {
-            app.t("keep").to_string()
+            app.t("Keep").to_string()
         } else {
             match &project.delete_branch {
-                Some(branch) => app.tr("delete {branch}", &[("branch", branch)]),
+                Some(branch) => app.tr("Delete {branch}", &[("branch", branch)]),
                 None => "-".to_string(),
             }
         };
@@ -246,13 +246,13 @@ fn plan_lines(
         ));
         if !project.present {
             lines.push(line(
-                format!("  ! {}", app.t("worktree is missing")),
+                format!("  ! {}", app.t("Worktree is missing")),
                 ConfirmLineKind::Warning,
             ));
         }
         if project.source_missing {
             lines.push(line(
-                format!("  ! {}", app.t("source project directory is missing")),
+                format!("  ! {}", app.t("Source project directory is missing")),
                 ConfirmLineKind::Warning,
             ));
         }
@@ -260,7 +260,7 @@ fn plan_lines(
             lines.push(line(
                 format!(
                     "  ! {}",
-                    app.tr("branch is checked out in {path}", &[("path", path)])
+                    app.tr("Branch is checked out in {path}", &[("path", path)])
                 ),
                 ConfirmLineKind::Warning,
             ));
@@ -290,7 +290,7 @@ fn localized_blockers(app: &App, plan: &RemovalPlan, confirm: &ConfirmOverlay) -
         }
         if project.source_missing {
             blockers.push(app.tr(
-                "cannot delete branch {branch} in {project}: project directory {source} is missing; keep branches",
+                "Cannot delete branch {branch} in {project}: project directory {source} is missing; keep branches",
                 &[
                     ("branch", &plan.branch),
                     ("project", &project.name),
@@ -301,7 +301,7 @@ fn localized_blockers(app: &App, plan: &RemovalPlan, confirm: &ConfirmOverlay) -
         }
         if let Some(path) = &project.branch_in_use {
             blockers.push(app.tr(
-                "branch {branch} is checked out in {path}; remove that worktree first",
+                "Branch {branch} is checked out in {path}; remove that worktree first",
                 &[("branch", &plan.branch), ("path", path)],
             ));
         }

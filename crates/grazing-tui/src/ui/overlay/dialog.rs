@@ -71,7 +71,7 @@ pub(super) fn render_input(
         );
     }
     let primary_label = format!("↵ {}", app.t(input.action.primary()));
-    let cancel_label = format!("esc {}", app.t("cancel"));
+    let cancel_label = format!("esc {}", app.t("Cancel"));
     let rects = modal::button_row(
         buf,
         modal.footer.x,
@@ -140,8 +140,10 @@ pub(super) fn render_picker(
             field.x + 1,
             field.y,
             field.width.saturating_sub(1),
-            app.t("type to filter"),
-            Style::new().fg(theme.text_faint()).bg(theme.control_active()),
+            app.t("Type to filter"),
+            Style::new()
+                .fg(theme.text_faint())
+                .bg(theme.control_active()),
         );
     }
     widgets::put_right(
@@ -214,14 +216,11 @@ pub(super) fn render_picker(
             y,
             list.width.saturating_sub(4),
             item,
-            Style::new()
-                .fg(fg)
-                .bg(bg)
-                .add_modifier(if is_selected {
-                    Modifier::BOLD
-                } else {
-                    Modifier::empty()
-                }),
+            Style::new().fg(fg).bg(bg).add_modifier(if is_selected {
+                Modifier::BOLD
+            } else {
+                Modifier::empty()
+            }),
         );
         hits.push(Hit::new(rect, HitAction::PickerItem(row)));
     }
@@ -230,7 +229,7 @@ pub(super) fn render_picker(
             buf,
             list,
             &[(
-                app.t("no matches"),
+                app.t("No matches"),
                 Style::new().fg(theme.text_faint()).bg(theme.panel()),
             )],
         );

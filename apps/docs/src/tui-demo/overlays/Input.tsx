@@ -1,13 +1,15 @@
 import type { Dispatch, KeyboardEvent } from 'react';
-import type { Action, Overlay } from '../types';
+import { tuiT } from '../copy';
+import type { Action, Overlay, TuiState } from '../types';
 
 type Props = {
+  language: TuiState['language'];
   input: Extract<Overlay, { kind: 'input' }>;
   dispatch: Dispatch<Action>;
 };
 
-export function InputOverlay({ input, dispatch }: Props) {
-  const primary = 'run';
+export function InputOverlay({ language, input, dispatch }: Props) {
+  const t = (en: string) => tuiT(language, en);
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
       event.preventDefault();
@@ -24,7 +26,6 @@ export function InputOverlay({ input, dispatch }: Props) {
     <div className="tui-dialog tui-prompt" role="dialog" aria-label={input.title}>
       <div className="tui-dialog-bar">
         <b>{input.title}</b>
-        <span>sh -c / cmd /C</span>
       </div>
       <div className="tui-prompt-body">
         <label>
@@ -41,21 +42,15 @@ export function InputOverlay({ input, dispatch }: Props) {
         {input.detail?.map((line) => (
           <small key={line}>{line}</small>
         ))}
-        <small>{input.hint}</small>
-        {input.error ? <div className="tui-error">! {input.error}</div> : null}
+        {input.error ? <div className="tui-error">! {input.error}</div> : <small>{input.hint}</small>}
       </div>
       <div className="tui-dialog-actions">
-        <button type="button" tabIndex={-1} className="tui-button is-ghost" onClick={() => dispatch({ type: 'closeOverlay' })}>
-          cancel <kbd>esc</kbd>
-        </button>
         <button type="button" tabIndex={-1} className="tui-button is-accent" onClick={() => dispatch({ type: 'modalSubmit' })}>
-          {primary} <kbd>↵</kbd>
+          ↵ {t('Run')}
         </button>
-      </div>
-      <div className="tui-dialog-foot">
-        <span>↵ {primary}</span>
-        <span>↑↓ history</span>
-        <span>esc cancel</span>
+        <button type="button" tabIndex={-1} className="tui-button is-secondary" onClick={() => dispatch({ type: 'closeOverlay' })}>
+          esc {t('Cancel')}
+        </button>
       </div>
     </div>
   );

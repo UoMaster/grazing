@@ -87,3 +87,32 @@
   color: var(--tui-faint);
 }
 
+
+.tui-activity-head {
+  min-height: 30px;
+  color: var(--tui-dim);
+}
+
+.tui-activity-head > b {
+  color: var(--tui-text);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.tui-job-title {
+  color: var(--tui-accent);
+}
+
+.tui-log {
+  padding: 6px 0 12px;
+}
+
+.tui-log-line {
+  font-size: 9px;
+  line-height: 1.55;
+}
+
+.tui-activity-head .tui-job-title.is-dim {
+  margin-left: auto;
+  padding-right: 1ch;
+}

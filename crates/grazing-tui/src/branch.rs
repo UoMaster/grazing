@@ -4,45 +4,45 @@ use std::process::Command;
 
 pub fn validate_basic(name: &str, lang: Language) -> Result<()> {
     if name.trim().is_empty() {
-        bail!("{}", i18n::t(lang, "workspace name cannot be empty"));
+        bail!("{}", i18n::t(lang, "Workspace name cannot be empty"));
     }
     if name.trim() != name {
         bail!(
             "{}",
-            i18n::t(lang, "workspace name cannot start or end with whitespace")
+            i18n::t(lang, "Workspace name cannot start or end with whitespace")
         );
     }
     if name == "." || name == ".." {
         bail!(
             "{}",
-            i18n::tr(lang, "workspace name cannot be {name}", &[("name", name)])
+            i18n::tr(lang, "Workspace name cannot be {name}", &[("name", name)])
         );
     }
     if name.starts_with('-') {
-        bail!("{}", i18n::t(lang, "workspace name cannot start with '-'"));
+        bail!("{}", i18n::t(lang, "Workspace name cannot start with '-'"));
     }
     if name.contains('/') || name.contains('\\') {
         bail!(
             "{}",
-            i18n::t(lang, "workspace name cannot contain path separators")
+            i18n::t(lang, "Workspace name cannot contain path separators")
         );
     }
     if name.chars().any(char::is_control) {
         bail!(
             "{}",
-            i18n::t(lang, "workspace name cannot contain control characters")
+            i18n::t(lang, "Workspace name cannot contain control characters")
         );
     }
     if name.contains("@{") {
-        bail!("{}", i18n::t(lang, "workspace name cannot contain '@{'"));
+        bail!("{}", i18n::t(lang, "Workspace name cannot contain '@{'"));
     }
     if name.ends_with('.') {
-        bail!("{}", i18n::t(lang, "workspace name cannot end with '.'"));
+        bail!("{}", i18n::t(lang, "Workspace name cannot end with '.'"));
     }
     if name.ends_with(".lock") {
         bail!(
             "{}",
-            i18n::t(lang, "workspace name cannot end with '.lock'")
+            i18n::t(lang, "Workspace name cannot end with '.lock'")
         );
     }
     Ok(())
@@ -59,7 +59,7 @@ pub fn validate(name: &str, lang: Language) -> Result<()> {
             "{}",
             i18n::tr(
                 lang,
-                "invalid workspace name {name}: not a valid Git branch name",
+                "Invalid workspace name {name}: not a valid Git branch name",
                 &[("name", name)]
             )
         );

@@ -106,7 +106,7 @@ pub fn workspace_badge(
 ) -> Option<(String, BadgeKind)> {
     let Some(snapshot) = snapshot else {
         if details.projects.iter().any(|project| !project.present) {
-            return Some((i18n::t(lang, "missing").to_string(), BadgeKind::Red));
+            return Some((i18n::t(lang, "Missing").to_string(), BadgeKind::Red));
         }
         let changes = details
             .projects
@@ -143,17 +143,17 @@ pub fn workspace_badge(
         return Some((text, BadgeKind::Yellow));
     }
     if snapshot.summary.missing > 0 {
-        return Some((i18n::t(lang, "missing").to_string(), BadgeKind::Red));
+        return Some((i18n::t(lang, "Missing").to_string(), BadgeKind::Red));
     }
     if snapshot.summary.unpushed > 0 {
         let count = snapshot.summary.unpushed.to_string();
         return Some((
-            i18n::tr(lang, "push {count}", &[("count", &count)]),
+            i18n::tr(lang, "Push {count}", &[("count", &count)]),
             BadgeKind::Blue,
         ));
     }
     if snapshot.summary.behind > 0 {
-        return Some((i18n::t(lang, "sync").to_string(), BadgeKind::Yellow));
+        return Some((i18n::t(lang, "Sync").to_string(), BadgeKind::Yellow));
     }
     None
 }

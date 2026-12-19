@@ -94,7 +94,7 @@ fn renders_a_collapsible_file_tree() {
     assert!(text.contains("app.rs"), "{text}");
     assert!(text.contains("README.md"), "{text}");
     assert!(!text.contains("src/app.rs"), "{text}");
-    assert!(text.contains("select a file to view patch"), "{text}");
+    assert!(text.contains("Select a file to view patch"), "{text}");
     crate::keys::key(&mut app, key(KeyCode::Char('j')));
     assert_eq!(
         app.changes.current_dir().map(|dir| dir.title.as_str()),
@@ -170,16 +170,16 @@ fn fullscreen_hides_chrome_and_escape_restores_it() {
     let (rows, _) = render(&mut app, 120, 30);
     let text = rows.join("\n");
     assert_eq!(rows[0].trim(), "grazing");
-    assert!(text.contains("overview"), "{text}");
+    assert!(text.contains("Overview"), "{text}");
     crate::keys::key(&mut app, key(KeyCode::Char('f')));
     assert!(app.changes.fullscreen);
     let (rows, _) = render(&mut app, 120, 30);
     let text = rows.join("\n");
     assert!(!rows[0].trim().eq("grazing"));
-    assert!(rows[0].contains("working"), "{}", rows[0]);
-    assert!(!text.contains("overview"), "{text}");
+    assert!(rows[0].contains("Working"), "{}", rows[0]);
+    assert!(!text.contains("Overview"), "{text}");
     assert!(text.contains("README.md"), "{text}");
-    assert!(text.contains("working"), "{text}");
+    assert!(text.contains("Working"), "{text}");
     crate::keys::key(&mut app, key(KeyCode::Esc));
     assert!(!app.changes.fullscreen);
     let (rows, _) = render(&mut app, 120, 30);

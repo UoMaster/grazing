@@ -296,3 +296,30 @@ button.tui-hint:hover {
   color: var(--tui-muted);
 }
 
+
+.tui-view {
+  padding: 0 2ch;
+}
+
+.tui-tab.is-active:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, var(--tui-accent));
+  color: var(--tui-accent-ink);
+}
+
+.tui-hint b {
+  color: var(--tui-accent);
+}
+
+.button.tui-hint:hover,
+button.tui-hint:hover {
+  color: var(--tui-text);
+}
+
+.tui-empty.is-large {
+  border-color: var(--tui-line);
+  background: var(--tui-panel);
+}
+
+.tui-empty b {
+  color: var(--tui-accent);
+}

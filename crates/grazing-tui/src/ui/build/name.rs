@@ -15,7 +15,7 @@ pub(super) fn render_name(
         let text = format!(
             "{} {}",
             app.spinner(),
-            app.t("asking the model for three branch names…")
+            app.t("Asking the model for three branch names…")
         );
         widgets::put(
             buf,
@@ -44,7 +44,7 @@ pub(super) fn render_name(
                 body.x,
                 body.y + 4,
                 body.width,
-                app.t("tab type a name · esc back"),
+                app.t("tab Type a name · esc Back"),
                 Style::new().fg(theme.text_faint()).bg(theme.panel()),
             );
         }
@@ -56,7 +56,7 @@ pub(super) fn render_name(
             body.x,
             body.y + 1,
             body.width,
-            app.t("branch name"),
+            app.t("Branch name"),
             Style::new()
                 .fg(theme.text_primary())
                 .bg(theme.panel())
@@ -71,7 +71,7 @@ pub(super) fn render_name(
                 body.y + 4,
                 body.width,
                 app.t(
-                    "lowercase letters, digits, and single hyphens · this is also the directory name",
+                    "Lowercase letters, digits, and single hyphens · this is also the directory name",
                 ),
                 Style::new().fg(theme.text_muted()).bg(theme.panel()),
             );
@@ -95,7 +95,7 @@ pub(super) fn render_name(
         body.x,
         body.y + 1,
         body.width,
-        app.t("branch name"),
+        app.t("Branch name"),
         Style::new()
             .fg(theme.text_primary())
             .bg(theme.panel())
@@ -124,19 +124,12 @@ pub(super) fn render_name(
             body.x,
             y,
             body.width,
-            &format!(
-                "{} {} {name}",
-                index + 1,
-                if selected { "●" } else { "○" }
-            ),
-            Style::new()
-                .fg(fg)
-                .bg(bg)
-                .add_modifier(if selected {
-                    Modifier::BOLD
-                } else {
-                    Modifier::empty()
-                }),
+            &format!("{} {} {name}", index + 1, if selected { "●" } else { "○" }),
+            Style::new().fg(fg).bg(bg).add_modifier(if selected {
+                Modifier::BOLD
+            } else {
+                Modifier::empty()
+            }),
         );
     }
     if let Some(error) = &state.name.error
@@ -156,7 +149,7 @@ pub(super) fn render_name(
         body.x,
         body.bottom().saturating_sub(1),
         body.width,
-        app.t("enter use · r regenerate · tab type a name · esc back"),
+        app.t("enter Use · r Regenerate · tab Type a name · esc Back"),
         Style::new().fg(theme.text_faint()).bg(theme.panel()),
     );
 }
@@ -177,7 +170,7 @@ pub(super) fn render_bases(
         body.x,
         body.y,
         body.width,
-        app.t("base branches"),
+        app.t("Base branches"),
         Style::new()
             .fg(theme.text_primary())
             .bg(theme.panel())
@@ -188,9 +181,9 @@ pub(super) fn render_bases(
         Rect::new(body.x, body.y, body.width, 1),
         body.y,
         if state.branches_loading {
-            app.t("loading branches…")
+            app.t("Loading branches…")
         } else {
-            app.t("enter change · c preview")
+            app.t("enter Change · c Preview")
         },
         Style::new().fg(theme.text_faint()).bg(theme.panel()),
     );
@@ -227,14 +220,11 @@ pub(super) fn render_bases(
             y,
             body.width.saturating_sub(2),
             &project.name,
-            Style::new()
-                .fg(fg)
-                .bg(bg)
-                .add_modifier(if selected {
-                    Modifier::BOLD
-                } else {
-                    Modifier::empty()
-                }),
+            Style::new().fg(fg).bg(bg).add_modifier(if selected {
+                Modifier::BOLD
+            } else {
+                Modifier::empty()
+            }),
         );
         let base = state
             .bases

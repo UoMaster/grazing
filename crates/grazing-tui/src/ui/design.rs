@@ -3,11 +3,17 @@ use ratatui::layout::Rect;
 pub const MIN_TERMINAL_WIDTH: u16 = 40;
 pub const MIN_TERMINAL_HEIGHT: u16 = 8;
 pub const PAGE_PAD: u16 = 2;
+pub const SIDEBAR_AUTO_WIDTH: u16 = 90;
+pub const SIDEBAR_TOGGLE_WIDTH: u16 = 64;
+pub const SIDEBAR_WIDTH_EXTRA: usize = 14;
+pub const SIDEBAR_WIDTH_MIN: u16 = 22;
+pub const SIDEBAR_WIDTH_MAX: u16 = 34;
+pub const SIDEBAR_MAIN_MIN_WIDTH: u16 = 44;
+pub const SIDEBAR_NAME_MIN_WIDTH: u16 = 6;
 pub const SIDEBAR_PAD: u16 = 1;
 pub const MODAL_PAD_X: u16 = 1;
 pub const MODAL_MARGIN_X: u16 = 4;
 pub const MODAL_MARGIN_Y: u16 = 2;
-pub const SECTION_GAP: u16 = 1;
 pub const COLUMN_GAP: u16 = 1;
 pub const INLINE_GAP: u16 = 2;
 pub const BUTTON_PAD: u16 = 1;
@@ -59,7 +65,7 @@ impl ModalWidth {
 }
 
 pub fn fit_modal_size(area: Rect, width: u16, height: u16) -> Option<(u16, u16)> {
-    let width = width.min(area.width.saturating_sub(MODAL_MARGIN_X));
+    let width = width.min(ModalWidth::Full.width(area));
     let height = height.min(area.height.saturating_sub(MODAL_MARGIN_Y));
     if width < 4 || height < 3 {
         return None;

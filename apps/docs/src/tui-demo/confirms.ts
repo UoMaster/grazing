@@ -1,43 +1,75 @@
+import { tuiT, tuiTr, type TuiLanguage } from './copy';
 import type { ConfirmState, UpdateState, Workspace } from './types';
 
-export function removalBlockers(workspace: Workspace, project: string | undefined, force: boolean, keep: boolean, forceBranch: boolean): string[] {
+export function removalBlockers(
+  workspace: Workspace,
+  project: string | undefined,
+  force: boolean,
+  keep: boolean,
+  forceBranch: boolean,
+  language: TuiLanguage = 'English'
+): string[] {
   const blockers: string[] = [];
   const items = project ? workspace.projects.filter((item) => item.name === project) : workspace.projects;
   for (const item of items) {
     if (item.present && item.dirty > 0 && !force) {
-      blockers.push(`${item.name} has ${item.dirty} uncommitted change${item.dirty === 1 ? '' : 's'}; enable f to force removal`);
+      blockers.push(
+        tuiTr(language, '{project} has {count} uncommitted change(s); turn on f to force removal', {
+          project: item.name,
+          count: item.dirty
+        })
+      );
     }
     if (keep) continue;
     if ((item.unpushed ?? 0) > 0 && !forceBranch) {
-      blockers.push(`${item.name} has ${item.unpushed} unpushed commit${item.unpushed === 1 ? '' : 's'} on branch ${workspace.branch}; keep branches or enable x`);
+      blockers.push(
+        tuiTr(language, '{project} has {count} unpushed commit(s) on branch {branch}; keep branches or turn on x', {
+          project: item.name,
+          count: item.unpushed ?? 0,
+          branch: workspace.branch
+        })
+      );
     }
     if ((item.ahead ?? 0) > 0 && !forceBranch) {
-      blockers.push(`${item.name} has ${item.ahead} commit${item.ahead === 1 ? '' : 's'} not merged into base ${item.base}; keep branches or enable x`);
+      blockers.push(
+        tuiTr(language, '{project} has {count} commit(s) not merged into base {base}; keep branches or turn on x', {
+          project: item.name,
+          count: item.ahead ?? 0,
+          base: item.base
+        })
+      );
     }
   }
   return blockers;
 }
 
-export function removeProjectConfirm(workspace: Workspace, project: string): ConfirmState {
+export function removeProjectConfirm(workspace: Workspace, project: string, language: TuiLanguage): ConfirmState {
+  const t = (en: string) => tuiT(language, en);
   const item = workspace.projects.find((entry) => entry.name === project);
   const lines: ConfirmState['lines'] = [
-    { text: `workspace ${workspace.reference}`, kind: 'text' },
-    { text: `path: ${workspace.path}`, kind: 'muted' },
-    { text: 'removes the project worktree, including non-Git files in it', kind: 'warning' },
-    { text: 'branches are kept in their source projects unless b is turned off', kind: 'muted' }
+    { text: tuiTr(language, 'Workspace {workspace}', { workspace: workspace.reference }), kind: 'text' },
+    { text: tuiTr(language, 'Path: {path}', { path: workspace.path }), kind: 'muted' },
+    { text: t('Removes the project worktree, including non-Git files in it'), kind: 'warning' },
+    { text: t('Branches are kept in their source projects'), kind: 'muted' }
   ];
   if (item) {
     lines.push(
-      { text: `${item.name} · branch ${workspace.branch}`, kind: 'text' },
+      { text: tuiTr(language, '{project} · branch {branch}', { project: item.name, branch: item.branch }), kind: 'text' },
       { text: `  ${workspace.path}/${item.name}`, kind: 'muted' },
       {
-        text: `  changes ${item.dirty} · unpushed ${item.unpushed ?? 0} · unmerged ${item.ahead ?? 0} (base ${item.base})`,
+        text: tuiTr(language, '  {action} · changes {changes} · unpushed {unpushed} · unmerged {unmerged} (base {base})', {
+          action: tuiTr(language, 'Delete {branch}', { branch: workspace.branch }),
+          changes: item.dirty,
+          unpushed: item.unpushed ?? 0,
+          unmerged: item.ahead ?? 0,
+          base: item.base
+        }),
         kind: 'muted'
       }
     );
   }
   return {
-    title: `remove ${project}`,
+    title: tuiTr(language, 'Remove {project}', { project }),
     lines,
     action: { kind: 'removeProject', workspaceId: workspace.id, project },
     danger: true,
@@ -48,25 +80,35 @@ export function removeProjectConfirm(workspace: Workspace, project: string): Con
   };
 }
 
-export function removeWorkspaceConfirm(workspace: Workspace): ConfirmState {
+export function removeWorkspaceConfirm(workspace: Workspace, language: TuiLanguage): ConfirmState {
+  const t = (en: string) => tuiT(language, en);
   const lines: ConfirmState['lines'] = [
-    { text: `workspace ${workspace.reference}`, kind: 'text' },
-    { text: `path: ${workspace.path}`, kind: 'muted' },
-    { text: 'deletes the entire workspace directory, including non-Git files (AGENTS.md, ignored files)', kind: 'warning' },
-    { text: 'branches are kept in their source projects unless b is turned off', kind: 'muted' }
+    { text: tuiTr(language, 'Workspace {workspace}', { workspace: workspace.reference }), kind: 'text' },
+    { text: tuiTr(language, 'Path: {path}', { path: workspace.path }), kind: 'muted' },
+    {
+      text: t('Deletes the entire workspace directory, including non-Git files (AGENTS.md, ignored files)'),
+      kind: 'warning'
+    },
+    { text: t('Branches are kept in their source projects'), kind: 'muted' }
   ];
   for (const item of workspace.projects) {
     lines.push(
-      { text: `${item.name} · branch ${workspace.branch}`, kind: 'text' },
+      { text: tuiTr(language, '{project} · branch {branch}', { project: item.name, branch: item.branch }), kind: 'text' },
       { text: `  ${workspace.path}/${item.name}`, kind: 'muted' },
       {
-        text: `  keep · changes ${item.dirty} · unpushed ${item.unpushed ?? 0} · unmerged ${item.ahead ?? 0} (base ${item.base})`,
+        text: tuiTr(language, '  {action} · changes {changes} · unpushed {unpushed} · unmerged {unmerged} (base {base})', {
+          action: tuiT(language, 'Keep'),
+          changes: item.dirty,
+          unpushed: item.unpushed ?? 0,
+          unmerged: item.ahead ?? 0,
+          base: item.base
+        }),
         kind: 'muted'
       }
     );
   }
   return {
-    title: 'remove workspace',
+    title: t('Remove workspace'),
     lines,
     action: { kind: 'removeWorkspace', workspaceId: workspace.id },
     danger: true,
@@ -77,12 +119,12 @@ export function removeWorkspaceConfirm(workspace: Workspace): ConfirmState {
   };
 }
 
-export function cancelJobConfirm(title: string): ConfirmState {
+export function cancelJobConfirm(title: string, language: TuiLanguage): ConfirmState {
   return {
-    title: 'stop job',
+    title: tuiT(language, 'Stop job'),
     lines: [
       { text: title, kind: 'text' },
-      { text: 'stop this job and every process it started', kind: 'warning' }
+      { text: tuiT(language, 'Stop this job and every process it started'), kind: 'warning' }
     ],
     action: { kind: 'cancelJob' },
     danger: true,
@@ -93,12 +135,12 @@ export function cancelJobConfirm(title: string): ConfirmState {
   };
 }
 
-export function quitConfirm(title: string): ConfirmState {
+export function quitConfirm(title: string, language: TuiLanguage): ConfirmState {
   return {
-    title: 'quit grazing',
+    title: tuiT(language, 'Quit grazing'),
     lines: [
       { text: title, kind: 'text' },
-      { text: 'the running job will be stopped when grazing exits', kind: 'warning' }
+      { text: tuiT(language, 'The job will continue in the background after grazing exits'), kind: 'warning' }
     ],
     action: { kind: 'quit' },
     danger: true,
@@ -109,13 +151,13 @@ export function quitConfirm(title: string): ConfirmState {
   };
 }
 
-export function upgradeConfirm(update: UpdateState): ConfirmState {
+export function upgradeConfirm(update: UpdateState, language: TuiLanguage): ConfirmState {
   return {
-    title: 'upgrade grazing',
+    title: tuiT(language, 'Upgrade grazing'),
     lines: [
       { text: `v${update.current} -> v${update.latest}`, kind: 'text' },
-      { text: 'download from GitHub Releases and verify the checksum', kind: 'muted' },
-      { text: 'running core jobs must finish before upgrading', kind: 'warning' }
+      { text: tuiT(language, 'Download from GitHub Releases and verify the checksum'), kind: 'muted' },
+      { text: tuiT(language, 'Running core jobs must finish before upgrading'), kind: 'warning' }
     ],
     action: { kind: 'upgrade', version: update.latest },
     danger: false,

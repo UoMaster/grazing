@@ -38,7 +38,7 @@ impl UpdateState {
             return Some((
                 i18n::tr(
                     lang,
-                    "✓ updated to v{version} · restart grazing",
+                    "✓ Updated to v{version} · restart grazing",
                     &[("version", version)],
                 ),
                 true,
@@ -48,7 +48,7 @@ impl UpdateState {
         Some((
             i18n::tr(
                 lang,
-                "↑ v{version} available · u upgrade",
+                "↑ v{version} available · u Upgrade",
                 &[("version", version)],
             ),
             false,
@@ -60,13 +60,13 @@ impl App {
     pub fn request_update(&mut self, manual: bool) {
         if self.update.checking {
             if manual {
-                self.toast(ToastKind::Info, self.t("checking for updates"));
+                self.toast(ToastKind::Info, self.t("Checking for updates"));
             }
             return;
         }
         self.update.checking = true;
         if manual {
-            self.toast(ToastKind::Info, self.t("checking for updates"));
+            self.toast(ToastKind::Info, self.t("Checking for updates"));
         }
         self.dirty = true;
         task::load_update(self.tx.clone(), self.client.clone(), manual);
@@ -93,7 +93,7 @@ impl App {
             UpdateMsg::Failed { error, manual } => {
                 self.update.checking = false;
                 if manual {
-                    let text = self.tr("update check failed: {error}", &[("error", &error)]);
+                    let text = self.tr("Update check failed: {error}", &[("error", &error)]);
                     self.toast(ToastKind::Error, text);
                 }
             }
@@ -119,7 +119,7 @@ impl App {
         }
         if manual || !previous_available || previous_latest.as_deref() != Some(latest.as_str()) {
             let text = self.tr(
-                "update v{latest} available · press u",
+                "Update v{latest} available · press u",
                 &[("latest", &latest)],
             );
             self.toast(ToastKind::Info, text);
@@ -128,7 +128,7 @@ impl App {
 
     pub fn open_upgrade(&mut self) {
         if let Some(version) = &self.update.installed {
-            let text = self.tr("restart grazing to use v{version}", &[("version", version)]);
+            let text = self.tr("Restart grazing to use v{version}", &[("version", version)]);
             self.toast(ToastKind::Info, text);
             return;
         }
@@ -138,7 +138,7 @@ impl App {
         };
         let current = self.update.status.current.clone();
         self.overlays.push(Overlay::Confirm(ConfirmOverlay {
-            title: self.t("upgrade grazing").to_string(),
+            title: self.t("Upgrade grazing").to_string(),
             lines: vec![
                 ConfirmLine {
                     text: format!("v{current} -> v{version}"),
@@ -146,13 +146,13 @@ impl App {
                 },
                 ConfirmLine {
                     text: self
-                        .t("download from GitHub Releases and verify the checksum")
+                        .t("Download from GitHub Releases and verify the checksum")
                         .to_string(),
                     kind: ConfirmLineKind::Muted,
                 },
                 ConfirmLine {
                     text: self
-                        .t("running core jobs must finish before upgrading")
+                        .t("Running core jobs must finish before upgrading")
                         .to_string(),
                     kind: ConfirmLineKind::Warning,
                 },
@@ -174,7 +174,7 @@ impl App {
     }
 
     pub fn start_upgrade(&mut self, version: String) {
-        let title = self.tr("upgrade grazing to v{version}", &[("version", &version)]);
+        let title = self.tr("Upgrade grazing to v{version}", &[("version", &version)]);
         if self.launch(title, None, vec!["upgrade".to_string()], None) {
             self.update.pending = Some(version);
         }
@@ -188,7 +188,7 @@ impl App {
             self.update.installed = Some(version.clone());
             self.update.status.available = false;
             let text = self.tr(
-                "updated to v{version} · restart grazing",
+                "Updated to v{version} · restart grazing",
                 &[("version", &version)],
             );
             self.toast(ToastKind::Success, text);

@@ -23,10 +23,10 @@ fn removal_confirm_lists_all_projects_and_revalidates() {
         plan: plan.clone(),
     });
     let text = render_text(&mut app, 120, 30);
-    assert!(text.contains("remove workspace"), "{text}");
+    assert!(text.contains("Remove workspace"), "{text}");
     assert!(text.contains("parent/demo"), "{text}");
     assert!(
-        text.contains("deletes the entire workspace directory"),
+        text.contains("Deletes the entire workspace directory"),
         "{text}"
     );
     assert!(text.contains("P1"), "{text}");
@@ -48,7 +48,7 @@ fn removal_confirm_lists_all_projects_and_revalidates() {
             .plan_error
             .as_deref()
             .unwrap_or("")
-            .contains("blocked"),
+            .contains("Blocked"),
         "{:?}",
         confirm.plan_error
     );
@@ -78,7 +78,7 @@ fn removal_confirm_lists_all_projects_and_revalidates() {
             .plan_error
             .as_deref()
             .unwrap_or("")
-            .contains("state changed"),
+            .contains("State changed"),
         "{:?}",
         confirm.plan_error
     );
@@ -95,7 +95,7 @@ fn removal_confirm_lists_all_projects_and_revalidates() {
     });
     assert!(app.overlays.is_empty());
     let job = app.activity.job.as_ref().expect("job did not start");
-    assert!(job.title.contains("remove"), "{}", job.title);
+    assert!(job.title.contains("Remove"), "{}", job.title);
 }
 
 #[test]
@@ -134,16 +134,16 @@ fn run_dialog_lists_targets() {
     app.workspaces[0].projects[2].name = "C".to_string();
     app.execute(Command::Run);
     let text = render_text(&mut app, 120, 40);
-    assert!(text.contains("runs in all 3 projects: A, B, C"), "{text}");
+    assert!(text.contains("Runs in all 3 projects: A, B, C"), "{text}");
     assert!(
-        text.contains("workspace: parent/demo") || text.contains("workspace: demo"),
+        text.contains("Workspace: parent/demo") || text.contains("Workspace: demo"),
         "{text}"
     );
     app.overlays.clear();
     app.open_run(Some("B".to_string()));
     let text = render_text(&mut app, 120, 40);
-    assert!(text.contains("runs in project: B"), "{text}");
-    assert!(text.contains("workspace:"), "{text}");
+    assert!(text.contains("Runs in project: B"), "{text}");
+    assert!(text.contains("Workspace:"), "{text}");
 }
 
 #[test]

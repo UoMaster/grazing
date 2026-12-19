@@ -394,7 +394,7 @@ impl App {
                     self.overlays.pop();
                 }
                 let text = self.tr(
-                    "{label} · {name} · attached",
+                    "{label} · {name} · Attached",
                     &[("label", &label), ("name", &attachment.name)],
                 );
                 self.toast(ToastKind::Success, text);
@@ -415,16 +415,16 @@ impl App {
             } => match error {
                 Some(error) => {
                     let text = self.tr(
-                        "{label} · {name} · open failed: {error}",
+                        "{label} · {name} · Open failed: {error}",
                         &[("label", &label), ("name", &name), ("error", &error)],
                     );
                     self.toast(ToastKind::Error, text);
                 }
                 None => {
                     let detail = if method == "window" {
-                        self.t("opened in a new window")
+                        self.t("Opened in a new window")
                     } else {
-                        self.t("switched to it")
+                        self.t("Switched to it")
                     };
                     let text = self.tr(
                         "{label} · {name} · {detail}",
@@ -438,7 +438,7 @@ impl App {
                     state.attaching = false;
                     state.error = Some(error.clone());
                 }
-                let text = self.tr("attach failed: {error}", &[("error", &error)]);
+                let text = self.tr("Attach failed: {error}", &[("error", &error)]);
                 self.toast(ToastKind::Error, text);
             }
             Msg::SettingsSaved { request, payload } => {
@@ -485,7 +485,7 @@ impl App {
                 if self.core_connected {
                     self.core_connected = false;
                     self.core_error = Some(error.clone());
-                    self.toast(ToastKind::Error, self.t("core disconnected"));
+                    self.toast(ToastKind::Error, self.t("Core disconnected"));
                 }
             }
             Msg::WorkspaceUpdated { id } => self.on_workspace_updated(&id),

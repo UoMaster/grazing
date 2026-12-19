@@ -1,3 +1,4 @@
+import { lowerFirst, tuiT, tuiTr } from './copy';
 import { emptyBuild } from './data';
 import { quitConfirm, removeProjectConfirm, removeWorkspaceConfirm, upgradeConfirm } from './confirms';
 import { agentsOverlay } from './state';
@@ -13,34 +14,37 @@ export function toast(state: TuiState, text: string, kind: 'info' | 'success' | 
 }
 
 export function paletteItems(state: TuiState): PaletteItem[] {
+  const language = state.language;
+  const t = (en: string) => tuiT(language, en);
+  const tr = (en: string, args: Record<string, string | number>) => tuiTr(language, en, args);
   const items: PaletteItem[] = [
-    { label: 'new workspace', hint: 'n', command: { kind: 'newWorkspace' } },
-    { label: 'add project', hint: 'a', command: { kind: 'addProject' } },
-    { label: 'attach to agent tool', hint: '', command: { kind: 'agentTools' } },
-    { label: 'run command', hint: 'x', command: { kind: 'runAll' } },
-    { label: 'changes', hint: 'd', command: { kind: 'changes' } },
-    { label: 'overview', hint: '1', command: { kind: 'overview' } },
-    { label: 'activity', hint: '3', command: { kind: 'activity' } },
-    { label: 'refresh', hint: 'r', command: { kind: 'refresh' } },
-    { label: 'fetch remotes', hint: 'F', command: { kind: 'fetch' } },
-    { label: 'upgrade', hint: 'u', command: { kind: 'upgrade' } },
-    { label: 'copy workspace path', hint: 'y', command: { kind: 'copyWorkspacePath' } },
-    { label: 'open workspace path', hint: 'o', command: { kind: 'openWorkspacePath' } },
-    { label: 'remove workspace', hint: 'X', command: { kind: 'removeWorkspace' } },
-    { label: 'keys', hint: '?', command: { kind: 'help' } },
-    { label: 'theme', hint: 't', command: { kind: 'theme' } },
-    { label: 'settings', hint: 's', command: { kind: 'settings' } },
-    { label: 'quit', hint: 'q', command: { kind: 'quit' } }
+    { label: t('New workspace'), hint: 'n', command: { kind: 'newWorkspace' } },
+    { label: t('Add project'), hint: 'a', command: { kind: 'addProject' } },
+    { label: t('Attach to agent tool'), hint: '', command: { kind: 'agentTools' } },
+    { label: t('Run command'), hint: 'x', command: { kind: 'runAll' } },
+    { label: t('Changes'), hint: 'd', command: { kind: 'changes' } },
+    { label: t('Overview'), hint: '1', command: { kind: 'overview' } },
+    { label: t('Activity'), hint: '3', command: { kind: 'activity' } },
+    { label: t('Refresh'), hint: 'r', command: { kind: 'refresh' } },
+    { label: t('Fetch remotes'), hint: 'F', command: { kind: 'fetch' } },
+    { label: t('Upgrade'), hint: 'u', command: { kind: 'upgrade' } },
+    { label: t('Copy workspace path'), hint: 'y', command: { kind: 'copyWorkspacePath' } },
+    { label: t('Open workspace path'), hint: 'o', command: { kind: 'openWorkspacePath' } },
+    { label: t('Remove workspace'), hint: 'X', command: { kind: 'removeWorkspace' } },
+    { label: t('Keys'), hint: '?', command: { kind: 'help' } },
+    { label: t('Theme'), hint: 't', command: { kind: 'theme' } },
+    { label: t('Settings'), hint: 's', command: { kind: 'settings' } },
+    { label: t('Quit'), hint: 'q', command: { kind: 'quit' } }
   ];
   for (const workspace of state.workspaces) {
     items.push({
-      label: `space  ${workspace.reference}`,
-      hint: `${workspace.projects.length} project${workspace.projects.length === 1 ? '' : 's'}`,
+      label: tr('Workspace  {reference}', { reference: workspace.reference }),
+      hint: workspace.projects.length === 1 ? tr('1 project', { count: 1 }) : tr('{count} projects', { count: workspace.projects.length }),
       command: { kind: 'selectWorkspace', id: workspace.id }
     });
     for (const project of workspace.projects) {
       items.push({
-        label: `project  ${project.name} · ${workspace.reference}`,
+        label: tr('Project  {project} · {workspace}', { project: project.name, workspace: workspace.reference }),
         hint: project.branch,
         command: { kind: 'selectProject', workspaceId: workspace.id, project: project.name }
       });
@@ -78,45 +82,48 @@ function fuzzyMatch(query: string, candidate: string): number | null {
 
 export function contextItems(state: TuiState, project?: string): { title: string; items: ContextItem[] } {
   const workspace = selectedWorkspace(state);
+  const t = (en: string) => tuiT(state.language, en);
   if (!workspace) return { title: 'grazing', items: [] };
   if (project) {
     return {
       title: `${workspace.reference} · ${project}`,
       items: [
-        { label: 'open overview', hint: '↵', command: { kind: 'selectProject', workspaceId: workspace.id, project } },
-        { label: 'diff this project', hint: 'd', command: { kind: 'changes', project } },
-        { label: 'run in this project', hint: 'x', command: { kind: 'runIn', project } },
-        { label: 'copy project path', hint: 'y', command: { kind: 'copyProjectPath', project } },
-        { label: 'open project path', hint: 'o', command: { kind: 'openProjectPath', project } },
-        { label: 'remove project', hint: 'X', command: { kind: 'removeProject', project } },
-        { label: 'add project', hint: 'a', command: { kind: 'addProject' } }
+        { label: t('Open overview'), hint: '↵', command: { kind: 'selectProject', workspaceId: workspace.id, project } },
+        { label: t('Diff this project'), hint: 'd', command: { kind: 'changes', project } },
+        { label: t('Run in this project'), hint: 'x', command: { kind: 'runIn', project } },
+        { label: t('Copy project path'), hint: 'y', command: { kind: 'copyProjectPath', project } },
+        { label: t('Open project path'), hint: 'o', command: { kind: 'openProjectPath', project } },
+        { label: t('Remove project'), hint: 'X', command: { kind: 'removeProject', project } },
+        { label: t('Add project'), hint: 'a', command: { kind: 'addProject' } }
       ]
     };
   }
   return {
     title: workspace.reference,
     items: [
-      { label: 'overview', hint: '1', command: { kind: 'overview' } },
-      { label: 'changes', hint: 'd', command: { kind: 'changes' } },
-      { label: 'activity', hint: '3', command: { kind: 'activity' } },
-      { label: 'run command', hint: 'x', command: { kind: 'runAll' } },
-      { label: 'add project', hint: 'a', command: { kind: 'addProject' } },
-      { label: 'attach to agent tool', hint: '', command: { kind: 'agentTools' } },
-      { label: 'copy path', hint: 'y', command: { kind: 'copyWorkspacePath' } },
-      { label: 'open path', hint: 'o', command: { kind: 'openWorkspacePath' } },
-      { label: 'remove workspace', hint: 'X', command: { kind: 'removeWorkspace' } },
-      { label: 'refresh', hint: 'r', command: { kind: 'refresh' } },
-      { label: 'fetch remotes', hint: 'F', command: { kind: 'fetch' } }
+      { label: t('Overview'), hint: '1', command: { kind: 'overview' } },
+      { label: t('Changes'), hint: 'd', command: { kind: 'changes' } },
+      { label: t('Activity'), hint: '3', command: { kind: 'activity' } },
+      { label: t('Run command'), hint: 'x', command: { kind: 'runAll' } },
+      { label: t('Add project'), hint: 'a', command: { kind: 'addProject' } },
+      { label: t('Attach to agent tool'), hint: '', command: { kind: 'agentTools' } },
+      { label: t('Copy path'), hint: 'y', command: { kind: 'copyWorkspacePath' } },
+      { label: t('Open path'), hint: 'o', command: { kind: 'openWorkspacePath' } },
+      { label: t('Remove workspace'), hint: 'X', command: { kind: 'removeWorkspace' } },
+      { label: t('Refresh'), hint: 'r', command: { kind: 'refresh' } },
+      { label: t('Fetch remotes'), hint: 'F', command: { kind: 'fetch' } }
     ]
   };
 }
 
 export function openChanges(state: TuiState, project?: string): TuiState {
   const workspace = selectedWorkspace(state);
-  if (!workspace) return toast(state, 'select a workspace first', 'error');
-  if (workspace.projects.length === 0) return toast(state, 'this workspace has no projects', 'error');
+  const t = (en: string) => tuiT(state.language, en);
+  const tr = (en: string, args: Record<string, string | number>) => tuiTr(state.language, en, args);
+  if (!workspace) return toast(state, t('Select a workspace first'), 'error');
+  if (workspace.projects.length === 0) return toast(state, t('This workspace has no projects'), 'error');
   if (project && !workspace.projects.some((entry) => entry.name === project)) {
-    return toast(state, `project ${project} is missing`, 'error');
+    return toast(state, tr('Project {project} is missing', { project }), 'error');
   }
   return {
     ...state,
@@ -134,6 +141,10 @@ export function openChanges(state: TuiState, project?: string): TuiState {
 
 export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
   const workspace = selectedWorkspace(state);
+  const language = state.language;
+  const t = (en: string) => tuiT(language, en);
+  const tr = (en: string, args: Record<string, string | number>) => tuiTr(language, en, args);
+  const copyToast = (label: string) => tr('Copied {label}', { label: lowerFirst(t(label)) });
   switch (command.kind) {
     case 'newWorkspace': {
       const dir = workspace?.source ?? '~/Code/apps';
@@ -143,12 +154,12 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
       };
     }
     case 'agentTools': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
+      if (!workspace) return toast(state, t('Select a workspace first'), 'error');
       return { ...state, overlays: [agentsOverlay(workspace)] };
     }
     case 'addProject': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
-      if (state.job) return toast(state, 'a job is already running', 'error');
+      if (!workspace) return toast(state, t('Select a workspace first'), 'error');
+      if (state.job) return toast(state, t('A job is already running'), 'error');
       const existing = workspace.projects.map((item) => item.name);
       return {
         ...state,
@@ -157,7 +168,7 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
     }
     case 'selectWorkspace': {
       const target = state.workspaces.find((entry) => entry.id === command.id);
-      if (!target) return toast(state, 'workspace is missing', 'error');
+      if (!target) return toast(state, t('Workspace is missing'), 'error');
       return {
         ...state,
         selected: target.id,
@@ -170,9 +181,9 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
     }
     case 'selectProject': {
       const target = state.workspaces.find((entry) => entry.id === command.workspaceId);
-      if (!target) return toast(state, 'workspace is missing', 'error');
+      if (!target) return toast(state, t('Workspace is missing'), 'error');
       if (!target.projects.some((entry) => entry.name === command.project)) {
-        return toast(state, `project ${command.project} is missing`, 'error');
+        return toast(state, tr('Project {project} is missing', { project: command.project }), 'error');
       }
       return {
         ...state,
@@ -195,23 +206,26 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
       return {
         ...state,
         refreshedAt: Date.now(),
-        toast: { id: state.seq + 1, text: `fetch remotes · ${workspace?.reference ?? 'workspace'} refreshed`, kind: 'success' },
+        toast: { id: state.seq + 1, text: t('Fetch remotes · status refreshed'), kind: 'success' },
         seq: state.seq + 1
       };
     case 'runAll': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
-      if (state.job) return toast(state, 'a job is already running', 'error');
+      if (!workspace) return toast(state, t('Select a workspace first'), 'error');
+      if (state.job) return toast(state, t('A job is already running'), 'error');
       return {
         ...state,
         overlays: [
           {
             kind: 'input',
-            title: 'run command',
-            label: 'command',
-            hint: 'runs through sh -c or cmd /C in every project',
+            title: t('Run in all projects'),
+            label: t('Command'),
+            hint: t('Runs through sh -c · enter Run · esc Cancel'),
             detail: [
-              `runs in all ${workspace.projects.length} projects: ${workspace.projects.map((item) => item.name).join(', ')}`,
-              `workspace: ${workspace.reference}`
+              tr('Runs in all {count} projects: {projects}', {
+                count: workspace.projects.length,
+                projects: workspace.projects.map((item) => item.name).join(', ')
+              }),
+              tr('Workspace: {reference}', { reference: workspace.reference })
             ],
             value: state.lastCommand
           }
@@ -219,17 +233,20 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
       };
     }
     case 'runIn': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
-      if (state.job) return toast(state, 'a job is already running', 'error');
+      if (!workspace) return toast(state, t('Select a workspace first'), 'error');
+      if (state.job) return toast(state, t('A job is already running'), 'error');
       return {
         ...state,
         overlays: [
           {
             kind: 'input',
-            title: `run in ${command.project}`,
-            label: 'command',
-            hint: 'runs through sh -c or cmd /C in this project only',
-            detail: [`runs in project: ${command.project}`, `workspace: ${workspace.reference}`],
+            title: tr('Run in {project}', { project: command.project }),
+            label: t('Command'),
+            hint: t('Runs through sh -c · enter Run · esc Cancel'),
+            detail: [
+              tr('Runs in project: {project}', { project: command.project }),
+              tr('Workspace: {reference}', { reference: workspace.reference })
+            ],
             value: state.lastCommand,
             project: command.project
           }
@@ -237,57 +254,60 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
       };
     }
     case 'removeWorkspace': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
-      return { ...state, overlays: [{ kind: 'confirm', confirm: removeWorkspaceConfirm(workspace) }] };
+      if (!workspace) return toast(state, t('Select a workspace first'), 'error');
+      return { ...state, overlays: [{ kind: 'confirm', confirm: removeWorkspaceConfirm(workspace, language) }] };
     }
     case 'removeProject': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
+      if (!workspace) return toast(state, t('Select a workspace first'), 'error');
       if (workspace.projects.length <= 1) {
-        return toast(state, 'cannot remove the last project; remove the workspace instead', 'error');
+        return toast(state, t('Cannot remove the last project; remove the workspace instead'), 'error');
       }
       const item = workspace.projects.find((entry) => entry.name === command.project);
-      if (!item) return toast(state, `project ${command.project} is missing`, 'error');
-      return { ...state, overlays: [{ kind: 'confirm', confirm: removeProjectConfirm(workspace, item.name) }] };
-    }
-    case 'copyWorkspacePath': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
+      if (!item) return toast(state, tr('Project {project} is missing', { project: command.project }), 'error');
       return {
         ...state,
-        pendingCopy: { text: workspace.path, label: 'workspace path' },
-        toast: { id: state.seq + 1, text: 'copied workspace path', kind: 'success' },
+        overlays: [{ kind: 'confirm', confirm: removeProjectConfirm(workspace, item.name, language) }]
+      };
+    }
+    case 'copyWorkspacePath': {
+      if (!workspace) return toast(state, t('Select a workspace first'), 'error');
+      return {
+        ...state,
+        pendingCopy: { text: workspace.path, label: t('Workspace path') },
+        toast: { id: state.seq + 1, text: copyToast('Workspace path'), kind: 'success' },
         seq: state.seq + 1
       };
     }
     case 'copyProjectPath': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
+      if (!workspace) return toast(state, t('Select a workspace first'), 'error');
       return {
         ...state,
-        pendingCopy: { text: `${workspace.path}/${command.project}`, label: 'project path' },
-        toast: { id: state.seq + 1, text: 'copied project path', kind: 'success' },
+        pendingCopy: { text: `${workspace.path}/${command.project}`, label: t('Project path') },
+        toast: { id: state.seq + 1, text: copyToast('Project path'), kind: 'success' },
         seq: state.seq + 1
       };
     }
     case 'openWorkspacePath': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
-      return toast(state, `opened ${workspace.path} (simulated)`, 'info');
+      if (!workspace) return toast(state, t('Select a workspace first'), 'error');
+      return toast(state, tr('Opened {label}', { label: workspace.path }), 'info');
     }
     case 'openProjectPath': {
-      if (!workspace) return toast(state, 'select a workspace first', 'error');
-      return toast(state, `opened ${workspace.path}/${command.project} (simulated)`, 'info');
+      if (!workspace) return toast(state, t('Select a workspace first'), 'error');
+      return toast(state, tr('Opened {label}', { label: `${workspace.path}/${command.project}` }), 'info');
     }
     case 'refresh':
       return {
-        ...toast(state, `refreshed ${state.workspaces.length} workspaces`, 'info'),
+        ...toast(state, tr('Refreshed {count} workspaces', { count: state.workspaces.length }), 'info'),
         refreshedAt: Date.now()
       };
     case 'upgrade': {
       if (state.update.installed) {
-        return toast(state, `restart grazing to use v${state.update.installed}`, 'info');
+        return toast(state, tr('Restart grazing to use v{version}', { version: state.update.installed }), 'info');
       }
       if (!state.update.available) {
-        return toast(state, `grazing v${state.update.current} is up to date`, 'success');
+        return toast(state, tr('grazing v{latest} is up to date', { latest: state.update.current }), 'success');
       }
-      return { ...state, overlays: [{ kind: 'confirm', confirm: upgradeConfirm(state.update) }] };
+      return { ...state, overlays: [{ kind: 'confirm', confirm: upgradeConfirm(state.update, language) }] };
     }
     case 'help':
       return { ...state, overlays: [{ kind: 'help' }] };
@@ -307,5 +327,5 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
 
 export function quitRequest(state: TuiState): TuiState {
   if (!state.job) return { ...state, ended: true, overlays: [] };
-  return { ...state, overlays: [{ kind: 'confirm', confirm: quitConfirm(state.job.spec.title) }] };
+  return { ...state, overlays: [{ kind: 'confirm', confirm: quitConfirm(state.job.spec.title, state.language) }] };
 }

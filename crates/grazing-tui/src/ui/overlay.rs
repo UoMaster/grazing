@@ -2,8 +2,8 @@ use crate::app::App;
 use crate::hit::{Hit, HitAction, ScrollArea};
 use crate::overlay::{Overlay, PaletteOverlay};
 use crate::theme::Theme;
-use crate::ui::{build, design, modal, widgets};
 use crate::ui::modal::{ButtonKind, Modal, Tone};
+use crate::ui::{build, design, modal, widgets};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
@@ -30,10 +30,6 @@ pub fn render(app: &App, overlay: &Overlay, buf: &mut Buffer, hits: &mut Vec<Hit
     }
 }
 
-pub(super) fn rect_for(area: Rect, width: u16, height: u16) -> Option<Rect> {
-    widgets::centered(area, width, height)
-}
-
 fn render_help(app: &App, scroll: usize, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let theme = app.theme;
     let area = buf.area;
@@ -42,7 +38,7 @@ fn render_help(app: &App, scroll: usize, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         area,
         design::ModalWidth::Regular,
         design::HELP_HEIGHT,
-        app.t("keys"),
+        app.t("Keys"),
         Tone::Normal,
         &theme,
     ) else {
@@ -90,19 +86,20 @@ fn render_help(app: &App, scroll: usize, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             HelpLine::Blank => {}
         }
     }
-    let close_label = format!("esc {}", app.t("close"));
+    let close_label = format!("esc {}", app.t("Close"));
     let rects = modal::button_row(
         buf,
         modal.footer.x,
         modal.footer.y,
         modal.footer.right(),
-        &[(&close_label, ButtonKind::Secondary)],
+        &[(&close_label, ButtonKind::Ghost)],
         &theme,
     );
     if let Some(rect) = rects.first() {
         hits.push(Hit::new(*rect, HitAction::HelpClose));
     }
-    modal::footer_note(buf, modal.footer, "j/k", false, &theme);
+    let scroll_hint = format!("j/k {}", app.t("Scroll"));
+    modal::footer_note(buf, modal.footer, &scroll_hint, false, &theme);
     if max_scroll > 0 {
         widgets::scrollbar(
             buf,
@@ -124,73 +121,73 @@ fn help_lines(lang: crate::i18n::Language) -> Vec<HelpLine> {
     use crate::i18n::t;
     use HelpLine::*;
     vec![
-        Section(t(lang, "navigation")),
-        Item("j/k  ↑/↓", t(lang, "move selection")),
-        Item("h/l  ←/→", t(lang, "sidebar / main")),
-        Item("[ / ]", t(lang, "previous / next workspace")),
-        Item("g / G", t(lang, "first / last")),
-        Item("tab", t(lang, "next view")),
-        Item("1 / 2 / 3", t(lang, "overview / changes / activity")),
-        Item("m", t(lang, "context menu")),
-        Item("↵", t(lang, "open, menu, or patch")),
-        Item("esc", t(lang, "back")),
-        Item("z", t(lang, "show or hide the sidebar")),
+        Section(t(lang, "Navigation")),
+        Item("j/k  ↑/↓", t(lang, "Move selection")),
+        Item("h/l  ←/→", t(lang, "Sidebar / main")),
+        Item("[ / ]", t(lang, "Previous / next workspace")),
+        Item("g / G", t(lang, "First / last")),
+        Item("tab", t(lang, "Next view")),
+        Item("1 / 2 / 3", t(lang, "Overview / Changes / Activity")),
+        Item("m", t(lang, "Context menu")),
+        Item("↵", t(lang, "Open, menu, or patch")),
+        Item("esc", t(lang, "Back")),
+        Item("z", t(lang, "Show or hide the sidebar")),
         Blank,
-        Section(t(lang, "mouse")),
-        Item(t(lang, "click"), t(lang, "open, focus, or run")),
-        Item(t(lang, "drag"), t(lang, "select and copy text")),
+        Section(t(lang, "Mouse")),
+        Item(t(lang, "Click"), t(lang, "Open, focus, or run")),
+        Item(t(lang, "Drag"), t(lang, "Select and copy text")),
         Blank,
-        Section(t(lang, "workspaces")),
-        Item("n", t(lang, "new workspace")),
-        Item("a", t(lang, "add project")),
-        Item("x", t(lang, "run command in every project")),
-        Item("d / D", t(lang, "changes · all / project")),
-        Item("y / o", t(lang, "copy / open path")),
-        Item("r", t(lang, "refresh")),
-        Item("F", t(lang, "fetch remotes and refresh status")),
-        Item("u", t(lang, "upgrade or check for updates")),
-        Item("X", t(lang, "remove workspace from its menu")),
+        Section(t(lang, "Workspaces")),
+        Item("n", t(lang, "New workspace")),
+        Item("a", t(lang, "Add project")),
+        Item("x", t(lang, "Run command in every project")),
+        Item("d / D", t(lang, "Changes · all / project")),
+        Item("y / o", t(lang, "Copy / open path")),
+        Item("r", t(lang, "Refresh")),
+        Item("F", t(lang, "Fetch remotes and refresh status")),
+        Item("u", t(lang, "Upgrade or check for updates")),
+        Item("X", t(lang, "Remove workspace from its menu")),
         Blank,
-        Section(t(lang, "changes")),
-        Item("w / S / b", t(lang, "working / staged / base")),
-        Item("A", t(lang, "toggle all projects or one")),
-        Item("enter / space", t(lang, "open directory or focus patch")),
-        Item("h / l", t(lang, "fold tree / pan focused patch")),
-        Item("W", t(lang, "wrap or unwrap long lines")),
-        Item("0", t(lang, "reset the patch pan")),
-        Item("f", t(lang, "fullscreen changes")),
+        Section(t(lang, "Changes")),
+        Item("w / S / b", t(lang, "Working / Staged / Base")),
+        Item("A", t(lang, "Toggle all projects or one")),
+        Item("enter / space", t(lang, "Open directory or focus patch")),
+        Item("h / l", t(lang, "Fold tree / pan focused patch")),
+        Item("W", t(lang, "Wrap or unwrap long lines")),
+        Item("0", t(lang, "Reset the patch pan")),
+        Item("f", t(lang, "Fullscreen changes")),
         Blank,
-        Section(t(lang, "git status")),
-        Item(t(lang, "changes"), t(lang, "files modified in the project")),
+        Section(t(lang, "Git status")),
+        Item(t(lang, "Changes"), t(lang, "Files modified in the project")),
         Item(
-            t(lang, "ahead"),
-            t(lang, "commits on top of the local base ref"),
+            t(lang, "Ahead"),
+            t(lang, "Commits on top of the local base ref"),
         ),
         Item(
-            t(lang, "sync"),
-            t(lang, "yes when the local base ref has commits to bring in"),
+            t(lang, "Sync"),
+            t(lang, "Yes when the local base ref has commits to bring in"),
         ),
         Item(
-            t(lang, "pull"),
-            t(lang, "commits behind the local base ref"),
+            t(lang, "Pull"),
+            t(lang, "Commits behind the local base ref"),
         ),
-        Item(t(lang, "push"), t(lang, "commits not pushed to the remote")),
-        Item(t(lang, "conflict"), t(lang, "files with merge conflicts")),
+        Item(t(lang, "Push"), t(lang, "Commits not pushed to the remote")),
+        Item(t(lang, "Conflict"), t(lang, "Files with merge conflicts")),
         Item(
-            t(lang, "local refs"),
+            t(lang, "Local refs"),
             t(
                 lang,
-                "ahead/behind use local refs and do not fetch; press F to fetch",
+                "Ahead/behind use local refs and do not fetch; press F to fetch",
             ),
         ),
         Blank,
-        Section(t(lang, "everywhere")),
-        Item("/", t(lang, "filter workspaces")),
-        Item("^p  :", t(lang, "command palette")),
-        Item("t", t(lang, "theme")),
-        Item("s", t(lang, "settings")),
-        Item("?", t(lang, "this help")),
-        Item("q  ^c", t(lang, "quit")),
+        Section(t(lang, "Everywhere")),
+        Item("/", t(lang, "Filter workspaces")),
+        Item("^p  :", t(lang, "Command palette")),
+        Item("t", t(lang, "Theme")),
+        Item("s", t(lang, "Settings")),
+        Item("?", t(lang, "This help")),
+        Item("q  ^c", t(lang, "Quit")),
     ]
 }
 
@@ -203,7 +200,7 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
         area,
         design::ModalWidth::Wide,
         height,
-        app.t("command"),
+        app.t("Command"),
         Tone::Normal,
         &theme,
     ) else {
@@ -211,7 +208,7 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
     };
     let body = modal.body;
     if body.height < 3 {
-        modal::footer_hint(buf, modal.footer, &app.t("type to filter"), &theme);
+        modal::footer_hint(buf, modal.footer, app.t("Type to filter"), &theme);
         return;
     }
     let visible = palette.visible();
@@ -236,8 +233,10 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
             field.x + 1,
             field.y,
             field.width.saturating_sub(1),
-            app.t("type to filter commands and workspaces"),
-            Style::new().fg(theme.text_faint()).bg(theme.control_active()),
+            app.t("Type to filter commands and workspaces"),
+            Style::new()
+                .fg(theme.text_faint())
+                .bg(theme.control_active()),
         );
     }
     widgets::put_right(
@@ -293,22 +292,18 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
             Style::new().fg(fg).bg(bg),
         );
         let hint = item.hint.clone();
-        let hint_width =
-            console::measure_text_width(&hint).min(list.width as usize / 3 + 6) as u16;
+        let hint_width = console::measure_text_width(&hint).min(list.width as usize / 3 + 6) as u16;
         widgets::put(
             buf,
             list.x + 2,
             y,
             list.width.saturating_sub(hint_width + 4),
             &item.label,
-            Style::new()
-                .fg(fg)
-                .bg(bg)
-                .add_modifier(if selected {
-                    Modifier::BOLD
-                } else {
-                    Modifier::empty()
-                }),
+            Style::new().fg(fg).bg(bg).add_modifier(if selected {
+                Modifier::BOLD
+            } else {
+                Modifier::empty()
+            }),
         );
         widgets::put_right(
             buf,
@@ -330,18 +325,17 @@ fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &
             buf,
             list,
             &[(
-                app.t("no matches"),
+                app.t("No matches"),
                 Style::new().fg(theme.text_faint()).bg(theme.panel()),
             )],
         );
     }
-    let footer_text = format!(
-        "{} · {} · {}",
-        app.t("enter run"),
-        app.t("esc close"),
-        app.t("type to search")
+    modal::footer_hint(
+        buf,
+        modal.footer,
+        app.t("enter Run · esc Close · type Search"),
+        &theme,
     );
-    modal::footer_hint(buf, modal.footer, &footer_text, &theme);
     if visible.len() > view {
         widgets::scrollbar(
             buf,
@@ -438,14 +432,11 @@ fn render_context(
                 y,
                 content_width.saturating_sub(2),
                 &item.label,
-                Style::new()
-                    .fg(fg)
-                    .bg(bg)
-                    .add_modifier(if selected {
-                        Modifier::BOLD
-                    } else {
-                        Modifier::empty()
-                    }),
+                Style::new().fg(fg).bg(bg).add_modifier(if selected {
+                    Modifier::BOLD
+                } else {
+                    Modifier::empty()
+                }),
             );
             if !item.hint.is_empty() {
                 widgets::put_right(

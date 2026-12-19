@@ -1,6 +1,7 @@
 import { useEffect, useRef, type Dispatch, type KeyboardEvent } from 'react';
 import { pickerBranches } from '../reduceBuild';
 import { currentBuild } from '../state';
+import { tuiT } from '../copy';
 import type { Action, Overlay, TuiState } from '../types';
 
 type Props = {
@@ -15,6 +16,7 @@ export function PickerOverlay({ state, picker, dispatch }: Props) {
   const selected = Math.min(picker.selected, Math.max(0, branches.length - 1));
   const build = currentBuild(state);
   const current = build?.bases[picker.project];
+  const t = (en: string) => tuiT(state.language, en);
 
   useEffect(() => {
     const node = listRef.current?.querySelector<HTMLElement>(`[data-branch="${selected}"]`);
@@ -38,7 +40,6 @@ export function PickerOverlay({ state, picker, dispatch }: Props) {
     <div className="tui-dialog tui-picker" role="dialog" aria-label={picker.title}>
       <div className="tui-dialog-bar">
         <b>{picker.title}</b>
-        <span>base branch</span>
       </div>
       <div className="tui-palette-field">
         <span>/</span>
@@ -46,34 +47,36 @@ export function PickerOverlay({ state, picker, dispatch }: Props) {
           autoFocus
           value={picker.value}
           spellCheck={false}
-          placeholder="filter branches"
+          placeholder={t('Type to filter')}
           onChange={(event) => dispatch({ type: 'modalValue', value: event.target.value })}
           onKeyDown={onKeyDown}
-          aria-label="filter branches"
+          aria-label={t('Type to filter')}
         />
+        <em>{branches.length}</em>
       </div>
-      <div className="tui-rule" />
+      <div className="tui-list-rule" />
       <div className="tui-picker-list" ref={listRef}>
-        {branches.length === 0 ? <div className="tui-row-note">no matching branches</div> : null}
-        {branches.map((branch, index) => (
-          <button
-            key={branch}
-            type="button"
-            tabIndex={-1}
-            data-branch={index}
-            className={`tui-picker-item ${index === selected ? 'is-selected' : ''}`}
-            onClick={() => dispatch({ type: 'chooseBase', project: picker.project, base: branch })}
-          >
-            <span>{branch}</span>
-            {branch === current ? <em>current</em> : null}
-          </button>
-        ))}
+        {branches.length === 0 ? <div className="tui-row-note">{t('No matches')}</div> : null}
+        {branches.map((branch, index) => {
+          const isCurrent = branch === current;
+          return (
+            <button
+              key={branch}
+              type="button"
+              tabIndex={-1}
+              data-branch={index}
+              className={`tui-row tui-picker-item ${index === selected ? 'is-selected' : ''}`}
+              onClick={() => dispatch({ type: 'chooseBase', project: picker.project, base: branch })}
+            >
+              <span className="tui-row-mark">{index === selected ? '▸' : ' '}</span>
+              <span className="tui-current-dot">{isCurrent ? '●' : ' '}</span>
+              <span className="tui-row-label">{branch}</span>
+            </button>
+          );
+        })}
       </div>
       <div className="tui-dialog-foot">
-        <span>type to filter</span>
-        <span>↑↓ select</span>
-        <span>↵ choose</span>
-        <span>esc back</span>
+        <span>{t('type Filter · ↵ Choose · esc Back')}</span>
       </div>
     </div>
   );

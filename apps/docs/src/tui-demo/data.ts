@@ -1,4 +1,5 @@
 import type { AgentTool, BuildProject, BuildState, Project, Workspace } from './types';
+import { tuiT, tuiTr, type TuiLanguage } from './copy';
 
 export { initialLines, initialWorkspaces } from './workspaces';
 export { diffFiles, patchFor } from './diff';
@@ -23,7 +24,9 @@ export function scanProjects(dir: string, existing: string[]): BuildProject[] {
   return names.map((name) => ({
     name,
     branch: name === 'web' ? 'dev' : 'main',
-    exists: existing.includes(name)
+    exists: existing.includes(name),
+    changes: name === 'web' ? 2 : name === 'docs' ? 1 : 0,
+    hasCommits: name !== 'worker'
   }));
 }
 
@@ -47,7 +50,7 @@ export function agentTools(): AgentTool[] {
     {
       id: 'orca',
       name: 'Orca',
-      description: 'create an Orca project for this workspace',
+      description: 'Create an Orca project for this workspace',
       available: true
     }
   ];
@@ -78,48 +81,70 @@ export function workspaceHealth(workspace: Workspace): 'green' | 'yellow' | 'red
   return 'green';
 }
 
-export function workspaceBadge(workspace: Workspace): string {
+export function workspaceBadge(workspace: Workspace, language: TuiLanguage): string {
   const conflicts = workspace.projects.reduce((sum, item) => sum + (item.present ? item.conflicts : 0), 0);
   const dirty = workspace.projects.reduce((sum, item) => sum + item.dirty, 0);
   const unpushed = workspace.projects.reduce((sum, item) => sum + (item.unpushed ?? 0), 0);
   const behind = workspace.projects.reduce((sum, item) => sum + (item.behind ?? 0), 0);
-  if (conflicts > 0) return `${conflicts} conflict`;
-  if (dirty > 0) return `${dirty} changes`;
-  if (workspace.projects.some((item) => !item.present)) return 'missing';
-  if (unpushed > 0) return `push ${unpushed}`;
-  if (behind > 0) return 'sync';
+  if (conflicts > 0) {
+    return tuiTr(language, conflicts === 1 ? '1 conflict' : '{count} conflicts', { count: conflicts });
+  }
+  if (dirty > 0) {
+    return tuiTr(language, dirty === 1 ? '1 change' : '{count} changes', { count: dirty });
+  }
+  if (workspace.projects.some((item) => !item.present)) return tuiT(language, 'Missing');
+  if (unpushed > 0) return tuiTr(language, 'Push {count}', { count: unpushed });
+  if (behind > 0) return tuiT(language, 'Sync');
   return '';
 }
 
-export function workspaceSummary(workspace: Workspace): string {
+export function workspaceSummary(workspace: Workspace, language: TuiLanguage): string {
   const parts: string[] = [];
   const dirty = workspace.projects.reduce((sum, item) => sum + item.dirty, 0);
   const conflicts = workspace.projects.reduce((sum, item) => sum + item.conflicts, 0);
   const behind = workspace.projects.reduce((sum, item) => sum + (item.behind ?? 0), 0);
   const missing = workspace.projects.filter((item) => !item.present).length;
-  if (conflicts > 0) parts.push(`${conflicts} conflict`);
-  else if (behind > 0) parts.push('sync');
-  if (dirty > 0) parts.push(`${dirty} changes`);
-  if (missing > 0) parts.push(`${missing} missing`);
-  return parts.join(' · ') || 'clean';
+  if (conflicts > 0) {
+    parts.push(tuiTr(language, conflicts === 1 ? '1 conflict' : '{count} conflicts', { count: conflicts }));
+  } else if (behind > 0) {
+    parts.push(tuiT(language, 'Sync'));
+  }
+  if (dirty > 0) parts.push(tuiTr(language, '{count} changes', { count: dirty }));
+  if (missing > 0) parts.push(tuiTr(language, '{count} missing', { count: missing }));
+  return parts.join(' · ') || tuiT(language, 'Clean');
 }
 
-export function workspaceSubtitle(workspace: Workspace): string {
+export function workspaceSubtitle(workspace: Workspace, language: TuiLanguage): string {
   if (workspace.intent) return workspace.intent;
-  return workspace.projects.map((item) => item.name).join(' · ') || 'empty workspace';
+  return workspace.projects.map((item) => item.name).join(' · ') || tuiT(language, 'No projects');
 }
 
-export function projectStatusText(project: Project): string {
+export function projectStatusText(project: Project, language: TuiLanguage): string {
   const parts: string[] = [];
   parts.push(
     project.dirty > 0
-      ? `${project.dirty} changes (staged ${project.staged} · unstaged ${project.unstaged} · untracked ${project.untracked})`
-      : 'clean'
+      ? tuiTr(
+          language,
+          '{changes} changes (staged {staged} · unstaged {unstaged} · untracked {untracked})',
+          {
+            changes: project.dirty,
+            staged: project.staged,
+            unstaged: project.unstaged,
+            untracked: project.untracked
+          }
+        )
+      : tuiT(language, 'Clean')
   );
-  if (project.conflicts) parts.push(`${project.conflicts} conflict`);
-  if (project.ahead) parts.push(`ahead ${project.ahead}`);
-  if (project.behind) parts.push(`pull ${project.behind}`);
-  if (project.unpushed) parts.push(`push ${project.unpushed}`);
+  if (project.conflicts) {
+    parts.push(
+      tuiTr(language, project.conflicts === 1 ? '1 conflict' : '{count} conflicts', {
+        count: project.conflicts
+      })
+    );
+  }
+  if (project.ahead) parts.push(tuiTr(language, 'Ahead {count}', { count: project.ahead }));
+  if (project.behind) parts.push(tuiTr(language, 'Pull {count}', { count: project.behind }));
+  if (project.unpushed) parts.push(tuiTr(language, 'Push {count}', { count: project.unpushed }));
   return parts.join(' · ');
 }
 
@@ -147,80 +172,84 @@ export function emptyBuild(mode: BuildState['mode'], dir: string, targetId?: str
   };
 }
 
-export const helpSections = [
-  {
-    title: 'navigation',
-    items: [
-      ['j/k  ↑/↓', 'move selection'],
-      ['h/l  ←/→', 'sidebar / main'],
-      ['[ / ]', 'previous / next workspace'],
-      ['z', 'show or hide the sidebar'],
-      ['g / G', 'first / last'],
-      ['tab', 'next view'],
-      ['1 / 2 / 3', 'overview / changes / activity'],
-      ['m', 'context menu'],
-      ['↵', 'open, menu, or patch'],
-      ['esc', 'back']
-    ]
-  },
-  {
-    title: 'mouse',
-    items: [
-      ['click', 'open, focus, or run'],
-      ['drag', 'select and copy text']
-    ]
-  },
-  {
-    title: 'workspaces',
-    items: [
-      ['n', 'new workspace'],
-      ['a', 'add project'],
-      ['x', 'run command in every project'],
-      ['d / D', 'changes · all / project'],
-      ['y / o', 'copy / open path'],
-      ['r', 'refresh'],
-      ['F', 'fetch remotes and refresh status'],
-      ['u', 'upgrade or check for updates']
-    ]
-  },
-  {
-    title: 'git status',
-    items: [
-      ['changes', 'files modified in the project'],
-      ['sync', 'yes when the base branch has commits to bring in'],
-      ['pull', 'commits you are behind the base branch'],
-      ['push', 'commits not pushed to the remote'],
-      ['conflict', 'files with merge conflicts'],
-      ['local refs', 'ahead/behind use local refs and do not fetch; press F to fetch']
-    ]
-  },
-  {
-    title: 'changes',
-    items: [
-      ['w / S / b', 'working / staged / base'],
-      ['A', 'toggle all projects or one'],
-      ['↵ / space', 'open directory or focus patch'],
-      ['h / l', 'fold tree / pan focused patch'],
-      ['W', 'wrap or unwrap long lines'],
-      ['f', 'fullscreen changes']
-    ]
-  },
-  {
-    title: 'everywhere',
-    items: [
-      ['/', 'filter workspaces'],
-      ['^p  :', 'command palette'],
-      ['t', 'theme'],
-      ['s', 'settings'],
-      ['?', 'this help'],
-      ['q  ^c', 'quit']
-    ]
-  }
-];
+export function helpSections(language: TuiLanguage) {
+  return [
+    {
+      title: tuiT(language, 'Navigation'),
+      items: [
+        ['j/k  ↑/↓', tuiT(language, 'Move selection')],
+        ['h/l  ←/→', tuiT(language, 'Sidebar / main')],
+        ['[ / ]', tuiT(language, 'Previous / next workspace')],
+        ['z', tuiT(language, 'Show or hide the sidebar')],
+        ['g / G', tuiT(language, 'First / last')],
+        ['tab', tuiT(language, 'Next view')],
+        ['1 / 2 / 3', tuiT(language, 'Overview / Changes / Activity')],
+        ['m', tuiT(language, 'Context menu')],
+        ['↵', tuiT(language, 'Open, menu, or patch')],
+        ['esc', tuiT(language, 'Back')]
+      ]
+    },
+    {
+      title: tuiT(language, 'Mouse'),
+      items: [
+        [tuiT(language, 'Click'), tuiT(language, 'Open, focus, or run')],
+        [tuiT(language, 'Drag'), tuiT(language, 'Select and copy text')]
+      ]
+    },
+    {
+      title: tuiT(language, 'Workspaces'),
+      items: [
+        ['n', tuiT(language, 'New workspace')],
+        ['a', tuiT(language, 'Add project')],
+        ['x', tuiT(language, 'Run command in every project')],
+        ['d / D', tuiT(language, 'Changes · all / project')],
+        ['y / o', tuiT(language, 'Copy / open path')],
+        ['r', tuiT(language, 'Refresh')],
+        ['F', tuiT(language, 'Fetch remotes and refresh status')],
+        ['u', tuiT(language, 'Upgrade or check for updates')],
+        ['X', tuiT(language, 'Remove workspace from its menu')]
+      ]
+    },
+    {
+      title: tuiT(language, 'Git status'),
+      items: [
+        [tuiT(language, 'Changes'), tuiT(language, 'Files modified in the project')],
+        [tuiT(language, 'Ahead'), tuiT(language, 'Commits on top of the local base ref')],
+        [tuiT(language, 'Sync'), tuiT(language, 'Yes when the local base ref has commits to bring in')],
+        [tuiT(language, 'Pull'), tuiT(language, 'Commits behind the local base ref')],
+        [tuiT(language, 'Push'), tuiT(language, 'Commits not pushed to the remote')],
+        [tuiT(language, 'Conflict'), tuiT(language, 'Files with merge conflicts')],
+        [tuiT(language, 'Local refs'), tuiT(language, 'Ahead/behind use local refs and do not fetch; press F to fetch')]
+      ]
+    },
+    {
+      title: tuiT(language, 'Changes'),
+      items: [
+        ['w / S / b', tuiT(language, 'Working / Staged / Base')],
+        ['A', tuiT(language, 'Toggle all projects or one')],
+        ['↵ / space', tuiT(language, 'Open directory or focus patch')],
+        ['h / l', tuiT(language, 'Fold tree / pan focused patch')],
+        ['W', tuiT(language, 'Wrap or unwrap long lines')],
+        ['f', tuiT(language, 'Fullscreen changes')]
+      ]
+    },
+    {
+      title: tuiT(language, 'Everywhere'),
+      items: [
+        ['/', tuiT(language, 'Filter workspaces')],
+        ['^p  :', tuiT(language, 'Command palette')],
+        ['t', tuiT(language, 'Theme')],
+        ['s', tuiT(language, 'Settings')],
+        ['?', tuiT(language, 'This help')],
+        ['q  ^c', tuiT(language, 'Quit')]
+      ]
+    }
+  ];
+}
 
-export function relativeUpdated(at: number): string {
+export function relativeUpdated(at: number, language: TuiLanguage): string {
   const seconds = Math.max(0, Math.round((Date.now() - at) / 1000));
-  if (seconds < 5) return 'just now';
-  if (seconds < 60) return `${seconds}s ago`;
-  return `${Math.floor(seconds / 60)}m ago`;
+  if (seconds < 5) return tuiT(language, 'Just now');
+  if (seconds < 60) return tuiTr(language, '{seconds}s ago', { seconds });
+  return tuiTr(language, '{minutes}m ago', { minutes: Math.floor(seconds / 60) });
 }

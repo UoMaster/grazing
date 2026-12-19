@@ -164,3 +164,150 @@
   font-style: normal;
   color: var(--tui-accent, #7aa2f7);
 }
+
+.tui-confirm-body {
+  gap: 3px;
+  padding: 10px 10px 6px;
+}
+
+.tui-confirm-line {
+  font-size: 9px;
+  line-height: 1.55;
+}
+
+.tui-confirm-line.is-muted {
+  color: var(--tui-dim);
+}
+
+.tui-confirm-line.is-warning {
+  color: var(--tui-yellow);
+}
+
+.tui-toggles {
+  gap: 0;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--tui-line);
+}
+
+.tui-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 22px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--tui-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 8.5px;
+  text-align: left;
+}
+
+.tui-toggle:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, transparent);
+}
+
+.tui-toggle kbd {
+  color: var(--tui-accent);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.tui-toggle-mark {
+  flex: 0 0 1ch;
+  width: 1ch;
+  color: var(--tui-faint);
+}
+
+.tui-toggle.is-on {
+  color: var(--tui-text);
+}
+
+.tui-toggle.is-on .tui-toggle-mark {
+  color: var(--tui-accent);
+}
+
+.tui-toggle.is-disabled {
+  color: var(--tui-faint);
+  cursor: default;
+}
+
+.tui-toggle.is-disabled kbd {
+  color: var(--tui-faint);
+}
+
+.tui-prompt-body {
+  gap: 6px;
+  padding: 10px;
+}
+
+.tui-prompt-body label {
+  gap: 4px;
+  color: var(--tui-dim);
+  font-size: 8.5px;
+}
+
+.tui-prompt-body input {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  background: var(--tui-surface-hi);
+  color: var(--tui-text);
+  font-size: 10px;
+}
+
+.tui-prompt-body input:focus {
+  border: 0;
+  box-shadow: inset 2px 0 0 var(--tui-accent);
+}
+
+.tui-prompt-body small {
+  color: var(--tui-dim);
+  font-size: 8px;
+}
+
+.tui-settings-body {
+  gap: 6px;
+  padding: 10px 10px 4px;
+}
+
+.tui-settings-section {
+  color: var(--tui-dim);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.tui-settings-row {
+  gap: 6px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--tui-text);
+  font-size: 9px;
+}
+
+.tui-settings-row.is-selected {
+  border: 0;
+  background: var(--tui-selection);
+  color: var(--tui-text);
+  font-weight: 600;
+}
+
+.tui-settings-row em {
+  color: var(--tui-accent);
+  font-size: 8.5px;
+}
+
+.tui-settings-row.is-selected em {
+  color: var(--tui-text);
+}
+
+.tui-settings-body .tui-build-note {
+  padding-left: 2ch;
+}

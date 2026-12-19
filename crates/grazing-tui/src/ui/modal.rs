@@ -32,7 +32,6 @@ impl ButtonKind {
 
 pub struct Modal {
     pub rect: Rect,
-    pub inner: Rect,
     pub body: Rect,
     pub footer: Rect,
 }
@@ -76,12 +75,7 @@ impl Modal {
             content_width,
             footer_y.saturating_sub(inner.y),
         );
-        Some(Modal {
-            rect,
-            inner,
-            body,
-            footer,
-        })
+        Some(Modal { rect, body, footer })
     }
 }
 
@@ -146,14 +140,5 @@ pub fn section_title(buf: &mut Buffer, x: u16, y: u16, max: u16, text: &str, the
             .fg(theme.text_muted())
             .bg(theme.panel())
             .add_modifier(Modifier::BOLD),
-    );
-}
-
-pub fn rule(buf: &mut Buffer, area: Rect, y: u16, theme: &Theme) {
-    widgets::hline(
-        buf,
-        Rect::new(area.x, y, area.width, 1),
-        y,
-        Style::new().fg(theme.divider()).bg(theme.panel()),
     );
 }

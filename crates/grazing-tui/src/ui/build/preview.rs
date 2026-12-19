@@ -26,11 +26,14 @@ pub(super) fn render(
     }
     hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Build)));
     if state.preview_loading && state.preview.is_none() {
-        let text = format!("{} {}", app.spinner(), app.t("loading preview…"));
+        let text = format!("{} {}", app.spinner(), app.t("Loading preview…"));
         widgets::center_lines(
             buf,
             body,
-            &[(&text, Style::new().fg(theme.accent_color()).bg(theme.panel()))],
+            &[(
+                &text,
+                Style::new().fg(theme.accent_color()).bg(theme.panel()),
+            )],
         );
         return;
     }
@@ -48,7 +51,7 @@ pub(super) fn render(
             buf,
             body,
             &[(
-                app.t("preview is not ready"),
+                app.t("Preview is not ready"),
                 Style::new().fg(theme.text_muted()).bg(theme.panel()),
             )],
         );
@@ -87,14 +90,14 @@ fn preview_lines(app: &App, preview: &BuildPreview) -> Vec<Line> {
     let mut push = |text: String, style: LineStyle| lines.push(Line { text, style });
     push(
         app.tr(
-            "workspace {workspace}",
+            "Workspace {workspace}",
             &[("workspace", &preview.workspace)],
         ),
         LineStyle::Title,
     );
     push(
         app.tr(
-            "path: {path}",
+            "Path: {path}",
             &[(
                 "path",
                 &crate::util::display_path(std::path::Path::new(&preview.path)),
@@ -102,10 +105,10 @@ fn preview_lines(app: &App, preview: &BuildPreview) -> Vec<Line> {
         ),
         LineStyle::Muted,
     );
-    let mut branch_line = app.tr("branch {branch}", &[("branch", &preview.branch)]);
+    let mut branch_line = app.tr("Branch {branch}", &[("branch", &preview.branch)]);
     if let Some(intent) = &preview.intent {
         branch_line.push_str(" · ");
-        branch_line.push_str(&app.tr("intent {intent}", &[("intent", intent)]));
+        branch_line.push_str(&app.tr("Intent {intent}", &[("intent", intent)]));
     }
     push(branch_line, LineStyle::Text);
     let agents = match &preview.agents {
@@ -116,16 +119,16 @@ fn preview_lines(app: &App, preview: &BuildPreview) -> Vec<Line> {
                 &crate::util::display_path(std::path::Path::new(path)),
             )],
         ),
-        None => app.t("no AGENTS.md copied").to_string(),
+        None => app.t("No AGENTS.md copied").to_string(),
     };
     push(agents, LineStyle::Text);
     push(String::new(), LineStyle::Muted);
     push(
         format!(
             "{:<16}  {:<16}  {}",
-            app.t("PROJECT"),
-            app.t("BASE"),
-            app.t("WORKTREE")
+            app.t("Project"),
+            app.t("Base"),
+            app.t("Worktree")
         ),
         LineStyle::Muted,
     );
@@ -170,7 +173,7 @@ fn conflict_text(app: &App, conflict: &BuildConflict) -> String {
         .unwrap_or_default();
     match conflict.code.as_str() {
         "workspace_exists" => app.tr(
-            "workspace directory already exists: {path}",
+            "Workspace directory already exists: {path}",
             &[("path", &path)],
         ),
         "dest_exists" => app.tr(
@@ -186,10 +189,10 @@ fn conflict_text(app: &App, conflict: &BuildConflict) -> String {
             &[("project", project), ("branch", branch)],
         ),
         "workspace_id_exists" => app
-            .t("workspace id already exists; choose another workspace name")
+            .t("Workspace id already exists; choose another workspace name")
             .to_string(),
         "group_is_workspace" => app.tr(
-            "cannot use {path} as the workspace group because it is an existing workspace",
+            "Cannot use {path} as the workspace group because it is an existing workspace",
             &[("path", &path)],
         ),
         "project_in_workspace" => app.tr(

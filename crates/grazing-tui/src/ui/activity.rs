@@ -14,7 +14,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
     }
     let page_x = area.x + design::PAGE_PAD;
     let page_width = area.width.saturating_sub(design::PAGE_PAD * 2);
-    let title = app.t("activity");
+    let title = app.t("Activity");
     widgets::put(
         buf,
         page_x,
@@ -63,9 +63,9 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         Style::new().fg(theme.divider()).bg(theme.page()),
     );
     let body = Rect::new(
-        area.x,
+        page_x,
         area.y + 2,
-        area.width,
+        page_width,
         area.height.saturating_sub(2),
     );
     hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Activity)));
@@ -76,11 +76,11 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             body,
             &[
                 (
-                    app.t("operations appear here"),
+                    app.t("Operations appear here"),
                     Style::new().fg(theme.text_muted()).bg(theme.page()),
                 ),
                 (
-                    app.t("x run command · n new workspace"),
+                    app.t("x Run command · n New workspace"),
                     Style::new().fg(theme.text_faint()).bg(theme.page()),
                 ),
             ],
@@ -101,9 +101,9 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         let text = line.text.replace('\t', "    ");
         widgets::put(
             buf,
-            body.x + design::PAGE_PAD,
+            body.x,
             y,
-            body.width.saturating_sub(design::PAGE_PAD + 1),
+            body.width.saturating_sub(2),
             &text,
             line_style(line.kind, &theme),
         );

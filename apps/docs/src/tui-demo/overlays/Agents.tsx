@@ -1,123 +1,133 @@
 import type { Dispatch } from 'react';
+import { tuiT, tuiTr } from '../copy';
 import { Spinner } from '../ui';
-import type { Action, Overlay } from '../types';
+import type { Action, Overlay, TuiState } from '../types';
 
 type Props = {
+  language: TuiState['language'];
   agents: Extract<Overlay, { kind: 'agents' }>;
   dispatch: Dispatch<Action>;
 };
 
-export function AgentsOverlay({ agents, dispatch }: Props) {
+export function AgentsOverlay({ language, agents, dispatch }: Props) {
+  const t = (en: string) => tuiT(language, en);
   const tool = agents.tools[agents.selected - 1];
+  const title = tuiTr(language, 'Agent tools · {workspace}', { workspace: agents.workspace });
+  const name = agents.value.trim() || 'demo';
   return (
-    <div className="tui-dialog tui-agents" role="dialog" aria-label="agent tools">
+    <div className="tui-dialog tui-agents" role="dialog" aria-label={title}>
       <div className="tui-dialog-bar">
-        <b>agent tools</b>
-        <span>attach this workspace to an agent tool</span>
+        <b>{title}</b>
       </div>
       {agents.step === 'tools' ? (
-        <div className="tui-build-body">
-          <div className="tui-field-label">
-            workspace
-            <span>{agents.workspace}</span>
-          </div>
-          <div className="tui-build-list">
-            <button
-              type="button"
-              tabIndex={-1}
-              className={`tui-build-row ${agents.selected === 0 ? 'is-cursor' : ''}`}
-              onClick={() => {
-                dispatch({ type: 'agentMove', delta: -agents.selected });
-                dispatch({ type: 'agentChoose' });
-              }}
-            >
-              <span>Nothing</span>
-              <em>skip</em>
-            </button>
-            {agents.tools.map((item, index) => (
+        <>
+          <div className="tui-build-body">
+            <div className="tui-section-note">{t('Attach this workspace to an agent tool')}</div>
+            <div className="tui-agents-list">
               <button
-                key={item.id}
                 type="button"
                 tabIndex={-1}
-                className={`tui-build-row ${agents.selected === index + 1 ? 'is-cursor' : ''}`}
+                className={`tui-row tui-agent-row ${agents.selected === 0 ? 'is-selected' : ''}`}
                 onClick={() => {
-                  dispatch({ type: 'agentMove', delta: index + 1 - agents.selected });
+                  dispatch({ type: 'agentMove', delta: -agents.selected });
                   dispatch({ type: 'agentChoose' });
                 }}
               >
-                <span>{item.name}</span>
-                <em>{item.available ? item.description : (item.reason ?? 'not available')}</em>
+                <span className="tui-row-mark">{agents.selected === 0 ? '▸' : ' '}</span>
+                <span className="tui-row-label">{t('Nothing')}</span>
+                <em>{t('Skip')}</em>
               </button>
-            ))}
-          </div>
-          {agents.loading ? (
-            <div className="tui-loading">
-              <Spinner active /> fetching agent tools…
+              {agents.tools.map((item, index) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  tabIndex={-1}
+                  className={`tui-row tui-agent-row ${agents.selected === index + 1 ? 'is-selected' : ''} ${item.available ? '' : 'is-disabled'}`}
+                  onClick={() => {
+                    dispatch({ type: 'agentMove', delta: index + 1 - agents.selected });
+                    dispatch({ type: 'agentChoose' });
+                  }}
+                >
+                  <span className="tui-row-mark">{agents.selected === index + 1 ? '▸' : ' '}</span>
+                  <span className="tui-row-label">{item.name}</span>
+                  <em>
+                    {item.available
+                      ? item.id === 'orca'
+                        ? t('Create an Orca project for this workspace')
+                        : item.description
+                      : item.reason ?? t('Not available')}
+                  </em>
+                </button>
+              ))}
             </div>
-          ) : null}
-          {agents.error ? <div className="tui-error">! {agents.error}</div> : null}
-          <div className="tui-build-note">the workspace path is added as a folder project</div>
-        </div>
+            {agents.loading ? (
+              <div className="tui-loading">
+                <Spinner active /> {t('Fetching agent tools…')}
+              </div>
+            ) : null}
+            {agents.error ? <div className="tui-error">! {agents.error}</div> : null}
+          </div>
+          <div className="tui-dialog-foot">
+            <span>
+              ↑↓ {t('Move')} · ↵ {t('Choose')} · esc {t('Skip')}
+            </span>
+          </div>
+        </>
       ) : (
         <div className="tui-build-body">
-          <div className="tui-field-label">tool</div>
-          <div className="tui-build-note">{tool?.name ?? ''}</div>
-          <div className="tui-field-label">
-            project name
-            <span>{agents.path}</span>
+          <div className="tui-def-row">
+            <span>{t('Workspace path')}</span>
+            <em>{agents.path}</em>
           </div>
-          <div className="tui-field">
-            <input
-              autoFocus
-              value={agents.value}
-              spellCheck={false}
-              onChange={(event) => dispatch({ type: 'agentValue', value: event.target.value })}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  dispatch({ type: 'agentSubmit' });
-                } else if (event.key === 'Escape') {
-                  event.preventDefault();
-                  dispatch({ type: 'agentBack' });
-                }
-              }}
-              aria-label="project name"
-            />
+          <div className="tui-def-row">
+            <span>{t('Tool')}</span>
+            <strong>{tool?.name ?? ''}</strong>
           </div>
-          <div className="tui-build-note">
-            will create a new Orca project named “{agents.value.trim() || 'demo'}”
+          <div className="tui-def-row is-field">
+            <span>{t('Project name')}</span>
+            <div className="tui-field">
+              <input
+                autoFocus
+                value={agents.value}
+                spellCheck={false}
+                onChange={(event) => dispatch({ type: 'agentValue', value: event.target.value })}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    dispatch({ type: 'agentSubmit' });
+                  } else if (event.key === 'Escape') {
+                    event.preventDefault();
+                    dispatch({ type: 'agentBack' });
+                  }
+                }}
+                aria-label={t('Project name')}
+              />
+            </div>
           </div>
-          <div className="tui-build-note">confirming attaches the workspace folder and opens or switches to Orca</div>
+          <div className="tui-build-note is-accent">
+            {tuiTr(language, 'Will create a new Orca project named “{name}”', { name })}
+          </div>
+          <div className="tui-build-note">{t('Confirming attaches the workspace folder and opens or switches to Orca')}</div>
           {agents.error ? <div className="tui-error">! {agents.error}</div> : null}
           {agents.attaching ? (
             <div className="tui-loading">
-              <Spinner active /> attaching…
+              <Spinner active /> {t('Attaching…')}
             </div>
           ) : (
-            <div className="tui-build-note">attach registers the folder project, then switches to Orca</div>
+            <div className="tui-build-note is-dim">{t('The workspace path is added as a folder project')}</div>
           )}
         </div>
       )}
-      <div className="tui-dialog-actions">
-        {agents.step === 'name' ? (
-          <>
-            <button type="button" tabIndex={-1} className="tui-button is-ghost" onClick={() => dispatch({ type: 'agentBack' })}>
-              back <kbd>esc</kbd>
-            </button>
-            <button type="button" tabIndex={-1} className="tui-button is-accent" onClick={() => dispatch({ type: 'agentSubmit' })}>
-              attach <kbd>↵</kbd>
-            </button>
-          </>
-        ) : (
-          <button type="button" tabIndex={-1} className="tui-button is-ghost" onClick={() => dispatch({ type: 'closeOverlay' })}>
-            skip <kbd>esc</kbd>
+      {agents.step === 'name' ? (
+        <div className="tui-dialog-actions">
+          <button type="button" tabIndex={-1} className="tui-button is-accent" onClick={() => dispatch({ type: 'agentSubmit' })}>
+            ↵ {t('Attach')}
           </button>
-        )}
-      </div>
-      <div className="tui-dialog-foot">
-        {agents.step === 'tools' ? <span>↑↓ move · ↵ choose · esc skip</span> : <span>type name · ↵ attach · esc back</span>}
-        <span>{tool ? tool.name : 'Nothing'}</span>
-      </div>
+          <button type="button" tabIndex={-1} className="tui-button is-secondary" onClick={() => dispatch({ type: 'agentBack' })}>
+            esc {t('Back')}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

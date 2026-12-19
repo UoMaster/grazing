@@ -1,4 +1,5 @@
 import { applyCommand, quitRequest } from './commands';
+import { tuiT } from './copy';
 import { buildChangeTree, type ChangeTreeRow } from './changesTree';
 import { diffFiles } from './data';
 import { finishJob, initialState, selectedWorkspace, toastState, visibleWorkspaces } from './state';
@@ -210,7 +211,7 @@ export function reducer(state: TuiState, action: Action): TuiState {
       return {
         ...state,
         pendingCopy: { text: action.text, label: action.label },
-        toast: { id: state.seq + 1, text: `copied ${action.label}`, kind: 'success' },
+        toast: { id: state.seq + 1, text: `Copied ${action.label}`, kind: 'success' },
         seq: state.seq + 1
       };
     case 'clearCopy':
@@ -298,8 +299,8 @@ export function reducer(state: TuiState, action: Action): TuiState {
         ...state,
         job: null,
         overlays: [],
-        lines: [...state.lines, { text: '· job stopped by user', kind: 'dim' }],
-        toast: { id: state.seq + 1, text: 'job stopped', kind: 'info' },
+        lines: [...state.lines, { text: `· ${tuiT(state.language, 'Job stopped by user')}`, kind: 'dim' }],
+        toast: { id: state.seq + 1, text: tuiT(state.language, 'Job stopped'), kind: 'info' },
         seq: state.seq + 1
       };
     }

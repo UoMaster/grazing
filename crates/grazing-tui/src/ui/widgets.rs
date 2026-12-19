@@ -1,7 +1,7 @@
 use crate::input::{TextInput, fit};
-use crate::ui::design;
 use crate::select::Selection;
 use crate::theme::Theme;
+use crate::ui::design;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
@@ -159,7 +159,11 @@ pub fn field(buf: &mut Buffer, rect: Rect, input: &TextInput, active: bool, them
             } else {
                 &symbol
             })
-            .set_style(Style::new().fg(theme.accent_foreground()).bg(theme.accent_color()));
+            .set_style(
+                Style::new()
+                    .fg(theme.accent_foreground())
+                    .bg(theme.accent_color()),
+            );
         }
     }
 }
@@ -176,7 +180,14 @@ pub fn button(buf: &mut Buffer, rect: Rect, label: &str, style: Style) {
     fill(buf, rect, style);
     let width = console::measure_text_width(label) as u16;
     let x = rect.x + rect.width.saturating_sub(width) / 2;
-    put(buf, x, rect.y, rect.width.saturating_sub(x.saturating_sub(rect.x)), label, style);
+    put(
+        buf,
+        x,
+        rect.y,
+        rect.width.saturating_sub(x.saturating_sub(rect.x)),
+        label,
+        style,
+    );
 }
 
 pub fn draw_button(
@@ -222,9 +233,13 @@ pub fn hover(buf: &mut Buffer, rect: Rect, theme: &Theme) {
     let area = buf.area.intersection(rect);
     for y in area.y..area.bottom() {
         for x in area.x..area.right() {
-            let bg = theme.hover_bg(buf[(x, y)].bg);
             let cell = &mut buf[(x, y)];
-            cell.set_style(cell.style().bg(bg));
+            if theme.is_monochrome() {
+                cell.set_style(cell.style().add_modifier(Modifier::UNDERLINED));
+            } else {
+                let bg = theme.hover_bg(cell.bg);
+                cell.set_style(cell.style().bg(bg));
+            }
         }
     }
 }
@@ -242,7 +257,11 @@ pub fn selection(buf: &mut Buffer, selection: &Selection, color: Color) {
             if x <= to && next > from {
                 for cell_x in x..next {
                     let cell = &mut buf[(cell_x, y)];
-                    cell.set_style(cell.style().bg(color));
+                    if color == Color::Reset {
+                        cell.set_style(cell.style().add_modifier(Modifier::REVERSED));
+                    } else {
+                        cell.set_style(cell.style().bg(color));
+                    }
                 }
             }
             x = next;

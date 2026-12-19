@@ -138,6 +138,8 @@ export type BuildProject = {
   name: string;
   branch: string;
   exists: boolean;
+  changes: number;
+  hasCommits: boolean;
 };
 
 export type BuildState = {

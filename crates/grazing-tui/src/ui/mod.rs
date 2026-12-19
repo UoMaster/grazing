@@ -1,7 +1,7 @@
 mod activity;
 mod build;
-pub(crate) mod design;
 mod changes;
+pub(crate) mod design;
 mod footer;
 mod logo;
 pub(crate) mod modal;
@@ -10,6 +10,9 @@ mod overview;
 mod sidebar;
 mod update;
 mod widgets;
+
+#[cfg(test)]
+mod tests;
 
 use crate::app::{App, View};
 use crate::hit::{self, Hit, HitAction};
@@ -20,6 +23,18 @@ use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
 pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
+    if crate::theme::no_color() {
+        let original = app.theme;
+        app.theme = app.theme.monochrome();
+        let hits = render_frame(app, frame);
+        app.theme = original;
+        hits
+    } else {
+        render_frame(app, frame)
+    }
+}
+
+fn render_frame(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
     let area = frame.area();
     app.screen = (area.width, area.height);
     let theme = app.theme;
@@ -129,7 +144,7 @@ fn render_small(app: &App, area: Rect, buf: &mut Buffer, theme: Theme) {
         .bg(theme.page())
         .add_modifier(Modifier::BOLD);
     if area.height > 2 {
-        let title = app.t("terminal too small");
+        let title = app.t("Terminal too small");
         let detail = app.tr(
             "{width}x{height} · resize to at least 40x8",
             &[
@@ -159,7 +174,7 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     } else {
         Some(match app.selected_details() {
             Some(details) => format!("▥ {}", details.reference),
-            None => format!("▥ {}", app.t("workspaces")),
+            None => format!("▥ {}", app.t("Workspaces")),
         })
     };
     let chip_width = chip
@@ -170,15 +185,15 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
         Some(_) => {
             let text = app.status_summary();
             if text.is_empty() {
-                app.t("clean").to_string()
+                app.t("Clean").to_string()
             } else {
                 text
             }
         }
-        None => app.t("inspecting").to_string(),
+        None => app.t("Inspecting").to_string(),
     };
     if area.width >= 100 {
-        summary.push_str(&format!("  ·  {}", app.updated_ago()));
+        summary.push_str(&format!(" · {}", app.updated_ago()));
     }
     let summary_width = console::measure_text_width(&summary) as u16;
     let mut tabs = Vec::with_capacity(3);
@@ -226,7 +241,10 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
             continue;
         }
         let width = full.min(room);
-        let text = crate::input::fit(&label, width.saturating_sub(design::BUTTON_PAD * 2) as usize);
+        let text = crate::input::fit(
+            &label,
+            width.saturating_sub(design::BUTTON_PAD * 2) as usize,
+        );
         let rect = Rect::new(x, area.y, width, 1);
         let style = if view == app.view {
             theme.segment_active()

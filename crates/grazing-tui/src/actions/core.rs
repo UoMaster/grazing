@@ -22,7 +22,7 @@ impl App {
 
     pub fn open_build_add(&mut self) {
         let Some(details) = self.selected_details().cloned() else {
-            self.toast(ToastKind::Error, self.t("select a workspace first"));
+            self.toast(ToastKind::Error, self.t("Select a workspace first"));
             return;
         };
         let existing = details
@@ -108,11 +108,11 @@ impl App {
             return;
         };
         let Some(remote) = job.remote_id.clone() else {
-            self.toast(ToastKind::Info, self.t("job is still starting"));
+            self.toast(ToastKind::Info, self.t("Job is still starting"));
             return;
         };
         match task::cancel(&self.client, &remote) {
-            Ok(()) => self.toast(ToastKind::Info, self.t("stopping job")),
+            Ok(()) => self.toast(ToastKind::Info, self.t("Stopping job")),
             Err(error) => self.toast(ToastKind::Error, format!("{error:#}")),
         }
     }
@@ -127,10 +127,10 @@ impl App {
 
     pub fn copy_text(&mut self, text: String, label: &str) {
         if crate::clipboard::copy(&text) {
-            let message = self.tr("copied {label}", &[("label", label)]);
+            let message = self.tr("Copied {label}", &[("label", &lower_first(label))]);
             self.toast(ToastKind::Success, message);
         } else {
-            self.toast(ToastKind::Error, self.t("clipboard unavailable"));
+            self.toast(ToastKind::Error, self.t("Clipboard unavailable"));
         }
     }
 
@@ -142,14 +142,14 @@ impl App {
         }
         match task::open_path(path) {
             Ok(()) => {
-                let message = self.tr("opened {label}", &[("label", label)]);
+                let message = self.tr("Opened {label}", &[("label", &lower_first(label))]);
                 self.toast(ToastKind::Info, message);
             }
             Err(error) => {
                 let detail = format!("{error:#}");
                 let message = self.tr(
-                    "cannot open {label}: {error}",
-                    &[("label", label), ("error", &detail)],
+                    "Cannot open {label}: {error}",
+                    &[("label", &lower_first(label)), ("error", &detail)],
                 );
                 self.toast(ToastKind::Error, message);
             }
@@ -158,7 +158,7 @@ impl App {
 
     pub fn status_summary(&self) -> String {
         let Some(snapshot) = self.selected_snapshot() else {
-            return self.t("inspecting…").to_string();
+            return self.t("Inspecting…").to_string();
         };
         let summary = &snapshot.summary;
         let mut parts = Vec::new();
@@ -170,7 +170,7 @@ impl App {
                 parts.push(self.tr("{count} conflicts", &[("count", &count)]));
             }
         } else if summary.behind > 0 {
-            parts.push(self.t("sync").to_string());
+            parts.push(self.t("Sync").to_string());
         }
         if summary.dirty > 0 {
             let count = summary.dirty.to_string();
@@ -181,5 +181,13 @@ impl App {
             parts.push(self.tr("{count} missing", &[("count", &count)]));
         }
         parts.join(" · ")
+    }
+}
+
+fn lower_first(value: &str) -> String {
+    let mut chars = value.chars();
+    match chars.next() {
+        Some(first) => first.to_lowercase().chain(chars).collect(),
+        None => String::new(),
     }
 }

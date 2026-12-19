@@ -1,6 +1,7 @@
 import type { Dispatch, KeyboardEvent } from 'react';
 import { visibleBuildProjects } from '../state';
 import { branchesFor } from '../data';
+import { tuiT, tuiTr } from '../copy';
 import { Spinner } from '../ui';
 import type { Action, BuildState, TuiState } from '../types';
 
@@ -10,8 +11,8 @@ type Props = {
   dispatch: Dispatch<Action>;
 };
 
-const createSteps = ['source', 'intent', 'name', 'base', 'preview'];
-const addSteps = ['projects', 'base', 'preview'];
+const createSteps = ['Source', 'Intent', 'Name', 'Base', 'Preview'];
+const addSteps = ['Projects', 'Base', 'Preview'];
 
 function stepIndex(build: BuildState) {
   if (build.step === 'projects') return 0;
@@ -32,70 +33,77 @@ function inputKeys(event: KeyboardEvent<HTMLInputElement>, run: () => void, back
 }
 
 export function BuildOverlay({ state, build, dispatch }: Props) {
+  const language = state.language;
+  const t = (en: string) => tuiT(language, en);
+  const tr = (en: string, args: Record<string, string | number>) => tuiTr(language, en, args);
   const steps = build.mode === 'create' ? createSteps : addSteps;
   const current = stepIndex(build);
   const visible = visibleBuildProjects(build);
   const selectedProjects = build.projects.filter((item) => build.selected.includes(item.name));
-  const cursorProject = build.projects[visible[build.cursor] ?? -1];
   const baseProject = selectedProjects[build.baseCursor];
   const group = build.dir.split('/').filter(Boolean).pop() ?? 'apps';
   const workspace = state.workspaces.find((entry) => entry.id === build.targetId);
   const workspaceName = build.mode === 'create' ? build.chosen.trim() : workspace?.branch ?? '';
+  const reference = build.mode === 'create' ? `${group}/${workspaceName}` : workspace?.reference ?? '';
   const previewPath = build.mode === 'create' ? `~/.grazing/workspace/${group}/${workspaceName}` : workspace?.path ?? '';
   const previewProjects = selectedProjects.map((item) => ({
     name: item.name,
     base: build.bases[item.name] ?? item.branch,
     worktree: `${previewPath}/${item.name}`
   }));
-  const conflicts: string[] = [];
+  const conflicts: { text: string; path?: string }[] = [];
   if (build.step === 'preview') {
     if (build.mode === 'create') {
       if (state.workspaces.some((entry) => entry.group === group && entry.name === workspaceName)) {
-        conflicts.push(`workspace directory already exists: ${previewPath}`);
+        conflicts.push({ text: tr('Workspace directory already exists: {path}', { path: previewPath }) });
       }
       for (const item of selectedProjects) {
-        if (branchesFor(item.name).includes(workspaceName)) conflicts.push(`${item.name}: branch ${workspaceName} already exists`);
+        if (branchesFor(item.name).includes(workspaceName)) {
+          conflicts.push({
+            text: tr('{project}: branch {branch} already exists', { project: item.name, branch: workspaceName })
+          });
+        }
       }
     } else if (workspace) {
       for (const item of selectedProjects) {
         if (workspace.projects.some((entry) => entry.name === item.name)) {
-          conflicts.push(`${item.name} is already in the workspace`);
+          conflicts.push({ text: tr('{project} is already in the workspace', { project: item.name }) });
         }
-        if (branchesFor(item.name).includes(workspaceName)) conflicts.push(`${item.name}: branch ${workspaceName} already exists`);
+        if (branchesFor(item.name).includes(workspaceName)) {
+          conflicts.push({
+            text: tr('{project}: branch {branch} already exists', { project: item.name, branch: workspaceName })
+          });
+        }
       }
     }
   }
-
   const nextLabel =
-    build.step === 'projects'
-      ? 'next'
-      : build.step === 'intent'
-        ? '3 names'
-        : build.step === 'name'
-          ? 'use name'
-          : build.step === 'bases'
-            ? 'preview'
-            : 'confirm';
+    build.step === 'bases'
+      ? `c ${t('Preview')}`
+      : build.step === 'preview'
+        ? `↵ ${t('Confirm')}`
+        : `↵ ${t('Next')}`;
+  const title = build.mode === 'create' ? t('New workspace') : t('Add projects');
 
   return (
-    <div className="tui-dialog tui-build" role="dialog" aria-label={build.mode === 'create' ? 'new workspace' : 'add projects'}>
+    <div className="tui-dialog tui-build" role="dialog" aria-label={title}>
       <div className="tui-dialog-bar">
-        <b>{build.mode === 'create' ? 'new workspace' : 'add projects'}</b>
-        <div className="tui-steps">
-          {steps.map((step, index) => (
-            <span key={step} className={index === current ? 'is-active' : index < current ? 'is-done' : ''}>
-              {index > 0 ? '› ' : ''}
-              {index + 1}. {step}
-            </span>
-          ))}
-        </div>
+        <b>{title}</b>
+      </div>
+      <div className="tui-steps">
+        {steps.map((step, index) => (
+          <span key={step} className={index === current ? 'is-active' : index < current ? 'is-done' : ''}>
+            {index > 0 ? '› ' : ''}
+            {index + 1}. {t(step)}
+          </span>
+        ))}
       </div>
       <div className="tui-build-body">
         {build.step === 'projects' ? (
           <>
             <div className="tui-field-label">
-              directory
-              <span>enter scan · esc close</span>
+              {t('Directory')}
+              <span>{t('enter Scan · tab Projects')}</span>
             </div>
             <div className="tui-field">
               <input
@@ -103,31 +111,36 @@ export function BuildOverlay({ state, build, dispatch }: Props) {
                 spellCheck={false}
                 onChange={(event) => dispatch({ type: 'buildDir', value: event.target.value })}
                 onKeyDown={(event) => inputKeys(event, () => dispatch({ type: 'buildScan' }), () => dispatch({ type: 'buildBack' }))}
-                aria-label="source directory"
+                aria-label={t('Directory')}
               />
             </div>
             <div className="tui-build-meta">
               {build.scanning ? (
                 <span className="tui-loading">
-                  <Spinner active /> scanning directory…
+                  <Spinner active /> {t('Scanning directory…')}
                 </span>
               ) : (
                 <span>
-                  {build.projects.length} projects · {build.selected.length} selected
+                  {build.projects.length === 1
+                    ? tr('1 project · {selected} selected', { selected: build.selected.length })
+                    : tr('{count} projects · {selected} selected', {
+                        count: build.projects.length,
+                        selected: build.selected.length
+                      })}
                 </span>
               )}
               {build.error ? <span className="tui-error">! {build.error}</span> : null}
             </div>
             <div className="tui-field-label">
-              projects
-              <span>/ filter · space select · a all</span>
+              {t('Projects')}
+              <span>/ {t('Filter')} · space {t('Select')} · a {t('All')}</span>
             </div>
             <div className="tui-field is-filter">
               <span>/</span>
               <input
                 value={build.filter}
                 spellCheck={false}
-                placeholder="filter"
+                placeholder={t('Filter')}
                 onChange={(event) => dispatch({ type: 'buildFilter', value: event.target.value })}
                 onKeyDown={(event) => {
                   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -141,31 +154,41 @@ export function BuildOverlay({ state, build, dispatch }: Props) {
                     dispatch({ type: 'buildBack' });
                   }
                 }}
-                aria-label="filter projects"
+                aria-label={t('Type to filter')}
               />
             </div>
             <div className="tui-build-list">
-              {visible.length === 0 ? <div className="tui-row-note">{build.scanning ? 'scanning…' : 'no projects · change the directory'}</div> : null}
+              {visible.length === 0 ? (
+                <div className="tui-row-note">{build.scanning ? t('Scanning…') : t('No projects · change the directory')}</div>
+              ) : null}
               {visible.map((index, position) => {
                 const item = build.projects[index];
                 if (!item) return null;
                 const selected = build.selected.includes(item.name);
                 const marker = item.exists ? '·' : selected ? '●' : '○';
+                const status = item.exists
+                  ? t('In workspace')
+                  : !item.hasCommits
+                    ? t('No commits')
+                    : item.changes === 0
+                      ? t('Clean')
+                      : tr('{count} changes', { count: item.changes });
                 return (
                   <button
                     key={item.name}
                     type="button"
                     tabIndex={-1}
-                    className={`tui-build-row ${position === build.cursor ? 'is-cursor' : ''} ${item.exists ? 'is-existing' : ''}`}
+                    className={`tui-row tui-build-row ${position === build.cursor ? 'is-selected' : ''} ${item.exists ? 'is-existing' : ''}`}
                     onClick={() => {
                       if (item.exists) return;
                       dispatch({ type: 'buildMove', delta: position - build.cursor });
                       dispatch({ type: 'buildToggle' });
                     }}
                   >
+                    <span className="tui-row-mark">{position === build.cursor ? '▸' : ' '}</span>
                     <span className={`tui-marker ${selected ? 'is-on' : ''}`}>{marker}</span>
-                    <span>{item.name}</span>
-                    <em>{item.exists ? 'already added' : item.branch}</em>
+                    <span className="tui-row-label">{item.name}</span>
+                    <em>{status}</em>
                   </button>
                 );
               })}
@@ -175,13 +198,13 @@ export function BuildOverlay({ state, build, dispatch }: Props) {
 
         {build.step === 'intent' ? (
           <>
-            <div className="tui-build-kicker">What are you working on?</div>
+            <div className="tui-build-kicker">{t('What are you working on?')}</div>
             <div className="tui-field is-large">
               <input
                 autoFocus
                 value={build.intent}
                 spellCheck={false}
-                placeholder="add passkey login"
+                placeholder={t('Add passkey login')}
                 onChange={(event) => dispatch({ type: 'buildIntent', value: event.target.value })}
                 onKeyDown={(event) => {
                   if (event.key === 'Tab') {
@@ -192,13 +215,11 @@ export function BuildOverlay({ state, build, dispatch }: Props) {
                     inputKeys(event, () => dispatch({ type: 'buildNext' }), () => dispatch({ type: 'buildBack' }));
                   }
                 }}
-                aria-label="workspace intent"
+                aria-label={t('Intent')}
               />
             </div>
-            <div className="tui-build-note">
-              <span className="tui-chip">deepseek-flash</span> thinking disabled · three names come back fast
-            </div>
-            <div className="tui-build-note">describe the work · tab type a name instead</div>
+            <div className="tui-build-note">{t('Describe the change in any language · the model returns three branch names')}</div>
+            <div className="tui-build-note">{t('enter Generate · tab Type a name yourself · esc Back')}</div>
             {build.error ? <div className="tui-error">! {build.error}</div> : null}
           </>
         ) : null}
@@ -207,14 +228,14 @@ export function BuildOverlay({ state, build, dispatch }: Props) {
           build.namesLoading ? (
             <>
               <div className="tui-loading is-large">
-                <Spinner active /> asking the model for three branch names…
+                <Spinner active /> {t('Asking the model for three branch names…')}
               </div>
               <div className="tui-build-intent">↳ {build.intent}</div>
-              <div className="tui-build-note">tab type a name · esc back</div>
+              <div className="tui-build-note">{t('tab Type a name · esc Back')}</div>
             </>
           ) : build.manualMode || build.names.length === 0 ? (
             <>
-              <div className="tui-build-kicker">branch name</div>
+              <div className="tui-build-kicker">{t('Branch name')}</div>
               <div className="tui-field is-large">
                 <input
                   autoFocus
@@ -230,16 +251,15 @@ export function BuildOverlay({ state, build, dispatch }: Props) {
                       inputKeys(event, () => dispatch({ type: 'buildNameUse' }), () => dispatch({ type: 'buildBack' }));
                     }
                   }}
-                  aria-label="branch name"
+                  aria-label={t('Branch name')}
                 />
               </div>
-              <div className="tui-build-note">lowercase letters, digits, and single hyphens · also the directory name</div>
+              <div className="tui-build-note">{t('Lowercase letters, digits, and single hyphens · this is also the directory name')}</div>
               {build.error ? <div className="tui-error">! {build.error}</div> : null}
-              <div className="tui-build-note">enter use · tab suggestions · esc back</div>
             </>
           ) : (
             <>
-              <div className="tui-build-kicker">branch name</div>
+              <div className="tui-build-kicker">{t('Branch name')}</div>
               <div className="tui-build-note">↳ {build.intent}</div>
               <div className="tui-build-list is-names">
                 {build.names.map((name, index) => (
@@ -247,21 +267,22 @@ export function BuildOverlay({ state, build, dispatch }: Props) {
                     key={name}
                     type="button"
                     tabIndex={-1}
-                    className={`tui-build-row ${index === build.nameCursor ? 'is-cursor' : ''}`}
+                    className={`tui-row tui-build-row ${index === build.nameCursor ? 'is-selected' : ''}`}
                     onClick={() => {
                       dispatch({ type: 'buildNameMove', delta: index - build.nameCursor });
                       dispatch({ type: 'buildNameUse' });
                     }}
                   >
+                    <span className="tui-row-mark">{index === build.nameCursor ? '▸' : ' '}</span>
                     <span className="tui-marker is-on">{index === build.nameCursor ? '●' : '○'}</span>
-                    <span>
-                      {index + 1} &nbsp; {name}
+                    <span className="tui-row-label">
+                      {index + 1} {name}
                     </span>
                   </button>
                 ))}
               </div>
               {build.error ? <div className="tui-error">! {build.error}</div> : null}
-              <div className="tui-build-note">enter use · r regenerate · tab type a name · esc back</div>
+              <div className="tui-build-note">{t('enter Use · r Regenerate · tab Type a name · esc Back')}</div>
             </>
           )
         ) : null}
@@ -269,23 +290,24 @@ export function BuildOverlay({ state, build, dispatch }: Props) {
         {build.step === 'bases' ? (
           <>
             <div className="tui-field-label">
-              base branches
-              <span>enter change · c preview</span>
+              {t('Base branches')}
+              <span>{t('enter Change · c Preview')}</span>
             </div>
             <div className="tui-build-list is-bases">
-              {selectedProjects.length === 0 ? <div className="tui-row-note">no projects selected</div> : null}
+              {selectedProjects.length === 0 ? <div className="tui-row-note">{t('No projects')}</div> : null}
               {selectedProjects.map((item, index) => (
                 <button
                   key={item.name}
                   type="button"
                   tabIndex={-1}
-                  className={`tui-build-row ${index === build.baseCursor ? 'is-cursor' : ''}`}
+                  className={`tui-row tui-build-row ${index === build.baseCursor ? 'is-selected' : ''}`}
                   onClick={() => {
                     dispatch({ type: 'baseMove', delta: index - build.baseCursor });
                     dispatch({ type: 'pickerOpen', project: item.name });
                   }}
                 >
-                  <span>{item.name}</span>
+                  <span className="tui-row-mark">{index === build.baseCursor ? '▸' : ' '}</span>
+                  <span className="tui-row-label">{item.name}</span>
                   <em>{build.bases[item.name] ?? item.branch}</em>
                 </button>
               ))}
@@ -293,73 +315,62 @@ export function BuildOverlay({ state, build, dispatch }: Props) {
             {build.error ? <div className="tui-error">! {build.error}</div> : null}
             <div className="tui-build-note">
               {baseProject
-                ? `${baseProject.name} will branch from ${build.bases[baseProject.name] ?? baseProject.branch}`
-                : 'choose a base branch for each project'}
+                ? tr('Choose a base branch for {project}', { project: baseProject.name })
+                : t('Select at least one project')}
             </div>
-            <div className="tui-build-note">enter change base · c preview · esc back</div>
           </>
         ) : null}
 
         {build.step === 'preview' ? (
           <>
-            <div className="tui-build-kicker">workspace {build.mode === 'create' ? `${group}/${workspaceName}` : workspace?.reference}</div>
-            <div className="tui-build-note">path: {previewPath}</div>
+            <div className="tui-build-kicker">{tr('Workspace {workspace}', { workspace: reference })}</div>
+            <div className="tui-build-note">{tr('Path: {path}', { path: previewPath })}</div>
             <div className="tui-build-note">
-              branch {workspaceName}
-              {build.intent.trim() ? ` · intent ${build.intent.trim()}` : ''}
+              {tr('Branch {branch}', { branch: workspaceName })}
+              {build.intent.trim() ? ` · ${tr('Intent {intent}', { intent: build.intent.trim() })}` : ''}
             </div>
             <div className="tui-build-note">
-              {build.mode === 'create' ? `AGENTS.md copied from ${build.dir}/AGENTS.md` : 'no AGENTS.md copied'}
+              {build.mode === 'create'
+                ? tr('AGENTS.md copied from {path}', { path: `${build.dir}/AGENTS.md` })
+                : t('No AGENTS.md copied')}
             </div>
-            <div className="tui-build-list is-bases">
+            <div className="tui-preview-table">
+              <div className="tui-preview-row is-head">
+                <span>{t('Project')}</span>
+                <span>{t('Base')}</span>
+                <span>{t('Worktree')}</span>
+              </div>
               {previewProjects.map((item) => (
-                <div key={item.name} className="tui-build-row">
+                <div key={item.name} className="tui-preview-row">
                   <span>{item.name}</span>
-                  <em>
-                    {item.base} → {item.worktree}
-                  </em>
+                  <span>{item.base}</span>
+                  <span>{item.worktree}</span>
                 </div>
               ))}
             </div>
-            {conflicts.map((conflict) => (
-              <div key={conflict} className="tui-error">
-                ! {conflict}
-              </div>
-            ))}
             {conflicts.length > 0 ? (
-              <div className="tui-build-note">resolve conflicts before continuing</div>
-            ) : (
-              <div className="tui-build-note">confirm to run; nothing is changed before this step</div>
-            )}
+              <div className="tui-preflight is-error">
+                <b>{tr('{count} conflict(s) must be resolved before continuing', { count: conflicts.length })}</b>
+                {conflicts.map((conflict) => (
+                  <span key={conflict.text}>! {conflict.text}</span>
+                ))}
+              </div>
+            ) : null}
           </>
         ) : null}
       </div>
-      <div className="tui-dialog-actions">
-        <button type="button" tabIndex={-1} className="tui-button is-ghost" onClick={() => dispatch({ type: 'buildBack' })}>
-          back <kbd>esc</kbd>
+      <div className="tui-dialog-actions tui-build-actions">
+        <button type="button" tabIndex={-1} className="tui-button is-secondary" onClick={() => dispatch({ type: 'buildBack' })}>
+          esc {build.step === 'projects' ? t('Close') : t('Back')}
         </button>
-        {build.step === 'name' && !build.manualMode && !build.namesLoading && build.names.length > 0 ? (
-          <button type="button" tabIndex={-1} className="tui-button is-ghost" onClick={() => dispatch({ type: 'buildNamesLoading' })}>
-            regenerate <kbd>r</kbd>
+        {build.step === 'projects' ? (
+          <button type="button" tabIndex={-1} className="tui-button is-secondary" onClick={() => dispatch({ type: 'buildToggleAll' })}>
+            a {t('All')}
           </button>
         ) : null}
-        <button
-          type="button"
-          tabIndex={-1}
-          className="tui-button is-accent"
-          onClick={() => dispatch({ type: 'buildNext' })}
-        >
-          {nextLabel} <kbd>{build.step === 'bases' ? 'c' : '↵'}</kbd>
+        <button type="button" tabIndex={-1} className="tui-button is-accent tui-build-next" onClick={() => dispatch({ type: 'buildNext' })}>
+          {nextLabel}
         </button>
-      </div>
-      <div className="tui-dialog-foot">
-        {build.step === 'projects' ? <span>space select · a all · ↵ next</span> : null}
-        {build.step === 'intent' ? <span>↵ 3 names · tab type a name</span> : null}
-        {build.step === 'name' ? <span>↵ use · r regenerate · tab manual</span> : null}
-        {build.step === 'bases' ? <span>↵ base · c preview</span> : null}
-        {build.step === 'preview' ? <span>↵ confirm · esc back</span> : null}
-        <span>esc back</span>
-        {build.step === 'bases' && baseProject ? <span>{baseProject.name}</span> : cursorProject ? <span>{cursorProject.name}</span> : null}
       </div>
     </div>
   );

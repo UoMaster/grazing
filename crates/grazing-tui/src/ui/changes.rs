@@ -1,4 +1,4 @@
-use crate::app::{App, Command};
+use crate::app::{App, Command, Focus};
 use crate::data::DiffMode;
 use crate::hit::{Hit, HitAction, ScrollArea};
 use crate::theme::Theme;
@@ -8,7 +8,6 @@ use crate::ui::widgets;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
-use unicode_width::UnicodeWidthChar;
 
 mod patch;
 
@@ -127,7 +126,11 @@ fn render_header(
     let page_width = area.width.saturating_sub(design::PAGE_PAD * 2);
     let mut x = page_x;
     for mode in [DiffMode::Working, DiffMode::Staged, DiffMode::Base] {
-        let label = app.t(mode.label());
+        let label = app.t(match mode {
+            DiffMode::Working => "Working",
+            DiffMode::Staged => "Staged",
+            DiffMode::Base => "Base",
+        });
         let width = widgets::button_width(label).min(area.right().saturating_sub(x));
         if width < 4 {
             break;
@@ -146,9 +149,9 @@ fn render_header(
         x = rect.right().saturating_add(design::COLUMN_GAP);
     }
     let full_label = if app.changes.fullscreen {
-        format!("f {}", app.t("exit full"))
+        format!("f {}", app.t("Exit full"))
     } else {
-        format!("f {}", app.t("full"))
+        format!("f {}", app.t("Full"))
     };
     let full_width = widgets::button_width(&full_label);
     let full_rect = if x + full_width + 2 <= area.right() {
@@ -172,16 +175,16 @@ fn render_header(
         .changes
         .project
         .clone()
-        .unwrap_or_else(|| app.t("all projects").to_string());
+        .unwrap_or_else(|| app.t("All projects").to_string());
     let age = app.diff_updated_ago();
     let files_text = files.to_string();
     let additions_text = additions.to_string();
     let deletions_text = deletions.to_string();
     let right = format!(
-        "{}  ·  {}",
+        "{} · {}",
         age,
         app.tr(
-            "{files} files  +{additions}  −{deletions}  ·  {scope}",
+            "{files} files  +{additions}  −{deletions} · {scope}",
             &[
                 ("files", &files_text),
                 ("additions", &additions_text),
@@ -191,7 +194,7 @@ fn render_header(
         )
     );
     let compact = app.tr(
-        "{files}f +{additions} −{deletions}",
+        "{files} files +{additions} −{deletions}",
         &[
             ("files", &files_text),
             ("additions", &additions_text),
@@ -223,12 +226,13 @@ fn render_header(
         }
     }
     if let Some(notice) = notice {
+        let text = format!("! {notice}");
         widgets::put(
             buf,
             page_x,
             area.y + 1,
             page_width,
-            notice,
+            &text,
             Style::new().fg(theme.warning()).bg(theme.page()),
         );
     }
@@ -241,7 +245,6 @@ fn render_header(
     );
 }
 
-
 fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>, theme: &Theme) {
     if area.height == 0 {
         return;
@@ -249,13 +252,13 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
     if app.changes.snapshot.is_none() {
         let (text, color) = if app.changes.loading {
             (
-                format!("{} {}", app.spinner(), app.t("reading diff…")),
+                format!("{} {}", app.spinner(), app.t("Reading diff…")),
                 theme.text_muted(),
             )
         } else if let Some(error) = &app.changes.error {
             (format!("! {error}"), theme.danger())
         } else {
-            (app.t("no diff loaded").to_string(), theme.text_muted())
+            (app.t("No diff loaded").to_string(), theme.text_muted())
         };
         widgets::center_lines(
             buf,
@@ -274,13 +277,14 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
     let state = &app.changes;
     let scroll = state.scroll;
     let cursor = state.cursor;
+    let list_focused = app.focus == Focus::Main && !app.changes.patch_focus;
     let show_stats = area.width >= 40;
     if state.rows.is_empty() {
         widgets::center_lines(
             buf,
             body,
             &[(
-                app.t("no changes"),
+                app.t("No changes"),
                 Style::new().fg(theme.text_muted()).bg(theme.page()),
             )],
         );
@@ -293,21 +297,38 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
         let index = scroll + offset;
         let selected = index == cursor;
         let bg = if selected {
-            theme.selection()
+            if list_focused {
+                theme.selection()
+            } else {
+                theme.active_row_bg
+            }
         } else {
             theme.page()
         };
-        let rect = Rect::new(area.x, y, area.width, 1);
-        widgets::fill(buf, rect, Style::new().bg(bg));
-        let row_fg = if selected {
+        let selected_fg = if list_focused {
             theme.selection_fg()
+        } else {
+            theme.text_primary()
+        };
+        let row_fg = if selected {
+            selected_fg
         } else {
             theme.text_secondary()
         };
+        let rect = Rect::new(area.x, y, area.width, 1);
+        widgets::fill(buf, rect, Style::new().bg(bg));
+        widgets::put(
+            buf,
+            area.x,
+            y,
+            1,
+            if selected { "▸" } else { " " },
+            Style::new().fg(selected_fg).bg(bg),
+        );
         let depth = row.depth();
-        let base = 1usize
+        let base = 2usize
             .saturating_add(depth.saturating_mul(2))
-            .min((area.width as usize).saturating_sub(5));
+            .min((area.width as usize).saturating_sub(6));
         let base = base as u16;
         match row {
             TreeRow::Dir(dir) => {
@@ -318,12 +339,13 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                     y,
                     1,
                     arrow,
-                    Style::new().fg(if selected {
-                        theme.selection_fg()
-                    } else {
-                        theme.text_muted()
-                    })
-                    .bg(bg),
+                    Style::new()
+                        .fg(if selected {
+                            selected_fg
+                        } else {
+                            theme.text_muted()
+                        })
+                        .bg(bg),
                 );
                 let stats = format!("+{} −{}", dir.additions, dir.deletions);
                 let stats_width = if show_stats {
@@ -340,10 +362,7 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                     y,
                     label_width,
                     &label_text,
-                    Style::new()
-                        .fg(row_fg)
-                        .bg(bg)
-                        .add_modifier(Modifier::BOLD),
+                    Style::new().fg(row_fg).bg(bg).add_modifier(Modifier::BOLD),
                 );
                 if show_stats {
                     widgets::put_right(
@@ -351,13 +370,19 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                         Rect::new(area.x, y, area.width.saturating_sub(2), 1),
                         y,
                         &stats,
-                        Style::new().fg(theme.text_muted()).bg(bg),
+                        Style::new()
+                            .fg(if selected {
+                                selected_fg
+                            } else {
+                                theme.text_muted()
+                            })
+                            .bg(bg),
                     );
                 }
             }
             TreeRow::File(file) => {
                 let stats = if file.binary {
-                    app.t("binary").to_string()
+                    app.t("Binary").to_string()
                 } else {
                     format!("+{} −{}", file.additions, file.deletions)
                 };
@@ -387,7 +412,13 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                         Rect::new(area.x, y, area.width.saturating_sub(2), 1),
                         y,
                         &stats,
-                        Style::new().fg(theme.text_muted()).bg(bg),
+                        Style::new()
+                            .fg(if selected {
+                                selected_fg
+                            } else {
+                                theme.text_muted()
+                            })
+                            .bg(bg),
                     );
                 }
             }

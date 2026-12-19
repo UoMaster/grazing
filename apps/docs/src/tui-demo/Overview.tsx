@@ -1,6 +1,7 @@
 import { useEffect, useRef, type Dispatch, type MouseEvent } from 'react';
-import { diffFiles, projectStatusText } from './data';
+import { projectStatusText } from './data';
 import { selectedWorkspace } from './state';
+import { tuiT, tuiTr } from './copy';
 import type { Action, TuiState } from './types';
 
 type Props = {
@@ -12,6 +13,9 @@ type Props = {
 export function Overview({ state, dispatch, onContext }: Props) {
   const workspace = selectedWorkspace(state);
   const listRef = useRef<HTMLDivElement>(null);
+  const language = state.language;
+  const t = (en: string) => tuiT(language, en);
+  const tr = (en: string, args: Record<string, string | number>) => tuiTr(language, en, args);
 
   useEffect(() => {
     if (!state.project) return;
@@ -24,17 +28,17 @@ export function Overview({ state, dispatch, onContext }: Props) {
       <div className="tui-view tui-overview">
         <div className="tui-empty is-large">
           <b>grazing</b>
-          <span className="tui-empty-sub">multi-project git worktrees</span>
+          <span className="tui-empty-sub">{t('Multi-project Git worktrees')}</span>
           <button
             type="button"
             tabIndex={-1}
             className="tui-link"
             onClick={() => dispatch({ type: 'runCommand', command: { kind: 'newWorkspace' } })}
           >
-            n &nbsp; create your first workspace
+            {t('n   Create your first workspace')}
           </button>
           <button type="button" tabIndex={-1} className="tui-link is-dim" onClick={() => dispatch({ type: 'runCommand', command: { kind: 'help' } })}>
-            ? &nbsp; keys
+            {t('?   Keys')}
           </button>
         </div>
       </div>
@@ -42,40 +46,42 @@ export function Overview({ state, dispatch, onContext }: Props) {
   }
 
   const project = workspace.projects.find((item) => item.name === state.project);
-  const files = project ? diffFiles(workspace, 'working', project.name) : [];
+  const projectCount = workspace.projects.length;
 
   return (
     <div className="tui-view tui-overview">
       <div className="tui-ov-head">
         <b>{workspace.reference}</b>
-        <span>branch {workspace.branch}</span>
+        <span>{tr('Branch {branch}', { branch: workspace.branch })}</span>
         {workspace.agents ? <em>AGENTS</em> : null}
       </div>
-      <div className="tui-ov-sub">{workspace.intent ? `↳ ${workspace.intent}` : `${workspace.projects.length} projects`}</div>
-      <div className="tui-ov-path">
-        {workspace.path} &nbsp;·&nbsp; source {workspace.source}
+      <div className="tui-ov-sub">
+        {workspace.intent
+          ? `↳ ${workspace.intent}`
+          : projectCount === 1
+            ? tr('1 project', { count: projectCount })
+            : tr('{count} projects', { count: projectCount })}
       </div>
       <div className="tui-ov-path">
-        ahead/behind vs local base ref (not fetched) &nbsp;·&nbsp; F fetch
+        {workspace.path} · {tr('Source {source}', { source: workspace.source })}
       </div>
+      <div className="tui-ov-path">{t('Ahead/behind vs local base ref (not fetched) · F fetch')}</div>
       <div className="tui-rule" />
       <div className="tui-table-wrap" ref={listRef}>
         <div className="tui-table">
           <div className="tui-tr tui-th">
             <span />
-            <span className="tui-col-project">project</span>
-            <span className="tui-col-changes">changes</span>
-            <span className="tui-col-ahead">ahead</span>
-            <span className="tui-col-sync">sync</span>
-            <span className="tui-col-pull">pull</span>
-            <span className="tui-col-push">push</span>
-            <span className="tui-col-conflict">conflict</span>
-            <span className="tui-col-last">last</span>
+            <span className="tui-col-project">{t('Project')}</span>
+            <span className="tui-col-changes">{t('Changes')}</span>
+            <span className="tui-col-ahead">{t('Ahead')}</span>
+            <span className="tui-col-sync">{t('Sync')}</span>
+            <span className="tui-col-pull">{t('Pull')}</span>
+            <span className="tui-col-push">{t('Push')}</span>
+            <span className="tui-col-conflict">{t('Conflict')}</span>
+            <span className="tui-col-last">{t('Last')}</span>
           </div>
           {workspace.projects.length === 0 ? (
-            <div className="tui-row-note">
-              no projects in this workspace · press a to add one
-            </div>
+            <div className="tui-row-note">{t('No projects in this workspace · press a to add one')}</div>
           ) : null}
           {workspace.projects.map((item) => {
             const selected = item.name === state.project;
@@ -95,16 +101,17 @@ export function Overview({ state, dispatch, onContext }: Props) {
                   onContext(item.name, event);
                 }}
               >
+                <span className="tui-row-mark">{selected ? '▸' : ' '}</span>
                 <span className={`tui-dot is-${health}`} />
                 <span className="tui-col-project">{item.name}</span>
                 <span className={`tui-col-changes ${!item.present || item.error ? 'is-red' : item.dirty > 0 ? 'is-yellow' : ''}`}>
-                  {!item.present ? 'missing' : item.error ? 'error' : item.dirty > 0 ? item.dirty : 'clean'}
+                  {!item.present ? t('Missing') : item.error ? t('Error') : item.dirty > 0 ? item.dirty : t('Clean')}
                 </span>
                 <span className={`tui-col-ahead ${(item.ahead ?? 0) > 0 ? 'is-blue' : ''}`}>
                   {(item.ahead ?? 0) > 0 ? item.ahead : '-'}
                 </span>
                 <span className={`tui-col-sync ${(item.behind ?? 0) > 0 ? 'is-yellow' : ''}`}>
-                  {(item.behind ?? 0) > 0 ? 'yes' : '-'}
+                  {(item.behind ?? 0) > 0 ? t('Yes') : '-'}
                 </span>
                 <span className={`tui-col-pull ${(item.behind ?? 0) > 0 ? 'is-blue' : ''}`}>
                   {(item.behind ?? 0) > 0 ? item.behind : '-'}
@@ -128,24 +135,32 @@ export function Overview({ state, dispatch, onContext }: Props) {
           <>
             <div className="tui-detail-head">
               <b>{project.name}</b>
-              <span>{workspace.path}/{project.name}</span>
+              <span>
+                {workspace.path}/{project.name}
+              </span>
             </div>
             <div className="tui-detail-status">
-              {project.branch || 'detached'} · base {project.base || '-'} · {projectStatusText(project)}
+              {tr('{branch} · base {base} · {status}', {
+                branch: project.branch || t('Detached'),
+                base: project.base || '-',
+                status: projectStatusText(project, language)
+              })}
             </div>
             <div className="tui-detail-files">
-              {files.length > 0
-                ? files.slice(0, 3).map((file) => (
-                    <span key={file.path}>
-                      <b>M</b> {file.path}
-                    </span>
-                  ))
-                : <span className="is-dim">working tree clean</span>}
+              {project.last ? (
+                <span>
+                  {tr('Last {hash} {subject} · {when}', {
+                    hash: project.last.hash,
+                    subject: project.last.subject,
+                    when: project.last.when
+                  })}
+                </span>
+              ) : (
+                <span className="is-dim">{t('No commits')}</span>
+              )}
             </div>
           </>
-        ) : (
-          <div className="tui-detail-status">select a project</div>
-        )}
+        ) : null}
       </div>
     </div>
   );

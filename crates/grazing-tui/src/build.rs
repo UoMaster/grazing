@@ -149,15 +149,15 @@ impl BuildState {
 
     pub fn title(&self) -> &'static str {
         match self.mode {
-            BuildMode::Create => "new workspace",
-            BuildMode::Add => "add projects",
+            BuildMode::Create => "New workspace",
+            BuildMode::Add => "Add projects",
         }
     }
 
     pub fn steps(&self) -> &'static [&'static str] {
         match self.mode {
-            BuildMode::Create => &["source", "intent", "name", "base", "preview"],
-            BuildMode::Add => &["projects", "base", "preview"],
+            BuildMode::Create => &["Source", "Intent", "Name", "Base", "Preview"],
+            BuildMode::Add => &["Projects", "Base", "Preview"],
         }
     }
 
@@ -327,12 +327,12 @@ impl BuildState {
 
     pub fn advance_projects(&mut self, lang: Language) -> bool {
         if !self.dir_matches_scan() {
-            self.error = Some(i18n::t(lang, "scan the directory first").to_string());
+            self.error = Some(i18n::t(lang, "Scan the directory first").to_string());
             self.dir_focus = true;
             return false;
         }
         if self.selected.is_empty() {
-            self.error = Some(i18n::t(lang, "select at least one project").to_string());
+            self.error = Some(i18n::t(lang, "Select at least one project").to_string());
             return false;
         }
         self.error = None;
@@ -350,18 +350,18 @@ impl BuildState {
 
     pub fn begin_preview(&mut self, lang: Language) -> Result<(u64, BuildPreviewRequest), String> {
         if self.branches_loading {
-            return Err(i18n::t(lang, "branches are still loading").to_string());
+            return Err(i18n::t(lang, "Branches are still loading").to_string());
         }
         let projects = self.selected_projects();
         if projects.is_empty() {
-            return Err(i18n::t(lang, "select at least one project").to_string());
+            return Err(i18n::t(lang, "Select at least one project").to_string());
         }
         let mut entries = Vec::with_capacity(projects.len());
         for project in &projects {
             let base = self.bases.get(&project.name).cloned().ok_or_else(|| {
                 i18n::tr(
                     lang,
-                    "choose a base branch for {project}",
+                    "Choose a base branch for {project}",
                     &[("project", &project.name)],
                 )
             })?;
@@ -376,9 +376,9 @@ impl BuildState {
                     let name = self
                         .chosen_name
                         .clone()
-                        .ok_or_else(|| i18n::t(lang, "branch name is missing").to_string())?;
+                        .ok_or_else(|| i18n::t(lang, "Branch name is missing").to_string())?;
                     let dir = self.scanned_dir.clone().ok_or_else(|| {
-                        i18n::t(lang, "scan the source directory first").to_string()
+                        i18n::t(lang, "Scan the source directory first").to_string()
                     })?;
                     let intent = self.intent.value.trim().to_string();
                     BuildPreviewRequest {
@@ -394,9 +394,9 @@ impl BuildState {
                     let workspace = self
                         .workspace
                         .clone()
-                        .ok_or_else(|| i18n::t(lang, "workspace is missing").to_string())?;
+                        .ok_or_else(|| i18n::t(lang, "Workspace is missing").to_string())?;
                     let dir = self.scanned_dir.clone().ok_or_else(|| {
-                        i18n::t(lang, "scan the source directory first").to_string()
+                        i18n::t(lang, "Scan the source directory first").to_string()
                     })?;
                     BuildPreviewRequest {
                         mode: "add".to_string(),

@@ -1,6 +1,7 @@
 import type { Dispatch } from 'react';
 import { relativeUpdated, workspaceHealth, workspaceSummary } from './data';
 import { selectedWorkspace } from './state';
+import { tuiT } from './copy';
 import type { Action, TuiState, View } from './types';
 import { Spinner } from './ui';
 
@@ -9,20 +10,15 @@ type Props = {
   dispatch: Dispatch<Action>;
 };
 
-const labels = (language: TuiState['language']) =>
-  language === '简体中文'
-    ? { overview: '概览', changes: '改动', activity: '活动' }
-    : { overview: 'overview', changes: 'changes', activity: 'activity' };
-
 export function TuiTabs({ state, dispatch }: Props) {
   const workspace = selectedWorkspace(state);
+  const language = state.language;
   const health = workspace ? workspaceHealth(workspace) : 'yellow';
-  const summary = workspace ? workspaceSummary(workspace) : 'no workspace';
-  const copy = labels(state.language);
+  const summary = workspace ? workspaceSummary(workspace, language) : tuiT(language, 'No workspace');
   const tabs: { view: View; index: string; label: string }[] = [
-    { view: 'overview', index: '1', label: copy.overview },
-    { view: 'changes', index: '2', label: copy.changes },
-    { view: 'activity', index: '3', label: copy.activity }
+    { view: 'overview', index: '1', label: tuiT(language, 'Overview') },
+    { view: 'changes', index: '2', label: tuiT(language, 'Changes') },
+    { view: 'activity', index: '3', label: tuiT(language, 'Activity') }
   ];
   return (
     <div className="tui-tabs" role="tablist" aria-label="dashboard views">
@@ -44,7 +40,7 @@ export function TuiTabs({ state, dispatch }: Props) {
       <div className="tui-tabs-summary">
         <span className={`tui-dot is-${health}`} />
         <span>{summary}</span>
-        <em>{relativeUpdated(state.refreshedAt)}</em>
+        {state.view !== 'activity' || !state.job ? <em>{relativeUpdated(state.refreshedAt, language)}</em> : null}
       </div>
     </div>
   );

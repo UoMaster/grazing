@@ -21,7 +21,7 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
         area,
         ModalWidth::Narrow,
         height,
-        app.t("theme"),
+        app.t("Theme"),
         Tone::Normal,
         &theme,
     ) else {
@@ -74,18 +74,20 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
                 })
                 .bg(bg),
         );
+        let show_swatches = row.width >= 36;
+        let show_current = row.width >= 46;
         widgets::put(
             buf,
             row.x + 4,
             y,
-            22,
+            if show_swatches {
+                22
+            } else {
+                row.width.saturating_sub(4)
+            },
             name,
             Style::new()
-                .fg(if active {
-                    theme.selection_fg()
-                } else {
-                    fg
-                })
+                .fg(if active { theme.selection_fg() } else { fg })
                 .bg(bg)
                 .add_modifier(if active {
                     Modifier::BOLD
@@ -93,32 +95,37 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
                     Modifier::empty()
                 }),
         );
-        let (preview, _) = resolve_manual(&app.theme_config, name);
-        for (slot, color) in [
-            preview.accent_color(),
-            preview.success(),
-            preview.special(),
-        ]
-        .into_iter()
-        .enumerate()
-        {
+        if show_swatches {
+            let (preview, _) = resolve_manual(&app.theme_config, name);
+            let preview = if app.theme.is_monochrome() {
+                preview.monochrome()
+            } else {
+                preview
+            };
+            for (slot, color) in [preview.accent_color(), preview.success(), preview.special()]
+                .into_iter()
+                .enumerate()
+            {
+                widgets::put(
+                    buf,
+                    row.x + 27 + slot as u16 * 3,
+                    y,
+                    2,
+                    "██",
+                    Style::new().fg(color).bg(bg),
+                );
+            }
+        }
+        if show_current && active {
             widgets::put(
                 buf,
-                row.x + 27 + slot as u16 * 3,
+                row.x + 38,
                 y,
-                2,
-                "██",
-                Style::new().fg(color).bg(bg),
+                row.width.saturating_sub(38),
+                app.t("Current"),
+                Style::new().fg(fg).bg(bg),
             );
         }
-        widgets::put(
-            buf,
-            row.x + 38,
-            y,
-            row.width.saturating_sub(38),
-            if active { app.t("current") } else { "" },
-            Style::new().fg(fg).bg(bg),
-        );
         hits.push(Hit::new(row, HitAction::ThemeSelect(index)));
     }
     if view > 0 && THEME_NAMES.len() > view {
@@ -130,8 +137,8 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
             &theme,
         );
     }
-    let apply_label = format!("↵ {}", app.t("apply"));
-    let cancel_label = format!("esc {}", app.t("cancel"));
+    let apply_label = format!("↵ {}", app.t("Apply"));
+    let cancel_label = format!("esc {}", app.t("Cancel"));
     let rects = modal::button_row(
         buf,
         modal.footer.x,
@@ -158,7 +165,6 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
         .unwrap_or(modal.footer.x);
     let room = modal.footer.right().saturating_sub(used);
     if room >= 8 {
-        let rect = Rect::new(used, modal.footer.y, room, 1);
         widgets::put(
             buf,
             used,
@@ -173,6 +179,5 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
                 })
                 .bg(theme.panel()),
         );
-        let _ = rect;
     }
 }

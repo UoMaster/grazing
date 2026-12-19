@@ -58,7 +58,17 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
 fn render_empty(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let width = area.width.saturating_sub(design::MODAL_MARGIN_X).min(58);
     let height = area.height.saturating_sub(design::MODAL_MARGIN_Y).min(9);
-    if width < 8 || height < 4 {
+    if width < 8 || height < 3 {
+        widgets::center_lines(
+            buf,
+            area,
+            &[(
+                app.t("n   Create your first workspace"),
+                Style::new()
+                    .fg(app.theme.text_primary())
+                    .bg(app.theme.page()),
+            )],
+        );
         return;
     }
     let rect = Rect::new(
@@ -76,10 +86,12 @@ fn render_empty(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
     ) {
         let x = inner.x + design::PAGE_PAD;
         let max = inner.width.saturating_sub(design::PAGE_PAD * 2);
+        let compact = inner.height < 7;
+        let top = if compact { inner.y } else { inner.y + 1 };
         widgets::put(
             buf,
             x,
-            inner.y + 1,
+            top,
             max,
             "grazing",
             Style::new()
@@ -87,32 +99,40 @@ fn render_empty(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
                 .bg(theme.page())
                 .add_modifier(Modifier::BOLD),
         );
-        widgets::put(
-            buf,
-            x,
-            inner.y + 2,
-            max,
-            app.t("multi-project git worktrees"),
-            Style::new().fg(theme.text_muted()).bg(theme.page()),
-        );
-        widgets::put(
-            buf,
-            x,
-            inner.y + 4,
-            max,
-            app.t("n   create your first workspace"),
-            Style::new().fg(theme.text_primary()).bg(theme.page()),
-        );
-        widgets::put(
-            buf,
-            x,
-            inner.y + 5,
-            max,
-            app.t("?   keys"),
-            Style::new().fg(theme.text_muted()).bg(theme.page()),
-        );
-        let hit = Rect::new(inner.x, inner.y + 4, inner.width, 1);
-        hits.push(Hit::new(hit, HitAction::Footer(Command::NewWorkspace)));
+        if inner.height >= 2 {
+            widgets::put(
+                buf,
+                x,
+                top + 1,
+                max,
+                app.t("Multi-project Git worktrees"),
+                Style::new().fg(theme.text_muted()).bg(theme.page()),
+            );
+        }
+        let action_y = if compact { top + 2 } else { top + 3 };
+        if action_y < inner.bottom() {
+            widgets::put(
+                buf,
+                x,
+                action_y,
+                max,
+                app.t("n   Create your first workspace"),
+                Style::new().fg(theme.text_primary()).bg(theme.page()),
+            );
+            let hit = Rect::new(inner.x, action_y, inner.width, 1);
+            hits.push(Hit::new(hit, HitAction::Footer(Command::NewWorkspace)));
+        }
+        let keys_y = action_y + 1;
+        if keys_y < inner.bottom() {
+            widgets::put(
+                buf,
+                x,
+                keys_y,
+                max,
+                app.t("?   Keys"),
+                Style::new().fg(theme.text_muted()).bg(theme.page()),
+            );
+        }
     }
 }
 
@@ -153,7 +173,7 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, _hits: &mut Vec<Hit>, 
             branch_x,
             area.y,
             branch_room,
-            &app.tr("branch {branch}", &[("branch", &details.branch)]),
+            &app.tr("Branch {branch}", &[("branch", &details.branch)]),
             Style::new().fg(theme.text_muted()).bg(theme.page()),
         );
     }
@@ -209,8 +229,8 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, _hits: &mut Vec<Hit>, 
         let path = util::display_path(Path::new(&details.path));
         let source = util::display_path(Path::new(&details.source));
         let text = format!(
-            "{path}  ·  {}",
-            app.tr("source {source}", &[("source", &source)])
+            "{path} · {}",
+            app.tr("Source {source}", &[("source", &source)])
         );
         widgets::put(
             buf,
@@ -227,7 +247,7 @@ fn render_header(app: &App, area: Rect, buf: &mut Buffer, _hits: &mut Vec<Hit>, 
             page_x,
             area.y + 3,
             page_width,
-            app.t("ahead/behind vs local base ref (not fetched) · F fetch"),
+            app.t("Ahead/behind vs local base ref (not fetched) · F fetch"),
             Style::new().fg(theme.text_faint()).bg(theme.page()),
         );
     }
@@ -285,7 +305,7 @@ fn render_detail(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
     let branch = status
         .and_then(|status| status.branch.clone())
         .or_else(|| project.branch.clone())
-        .unwrap_or_else(|| app.t("detached").to_string());
+        .unwrap_or_else(|| app.t("Detached").to_string());
     let base = status
         .and_then(|status| status.base.clone())
         .or_else(|| project.base.clone())
@@ -330,7 +350,7 @@ fn render_detail(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
                 format!("! {error}")
             } else if let Some(commit) = &status.last_commit {
                 app.tr(
-                    "last {hash} {subject} · {when}",
+                    "Last {hash} {subject} · {when}",
                     &[
                         ("hash", &commit.hash[..commit.hash.len().min(7)]),
                         ("subject", &commit.subject),
@@ -338,10 +358,10 @@ fn render_detail(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
                     ],
                 )
             } else {
-                app.t("no commits").to_string()
+                app.t("No commits").to_string()
             }
         } else {
-            app.t("inspecting workspace…").to_string()
+            app.t("Inspecting workspace…").to_string()
         };
         widgets::put(
             buf,
@@ -366,11 +386,11 @@ fn render_detail(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
 
 fn string_status(app: &App, status: &ProjectStatus) -> String {
     if !status.present {
-        return app.t("worktree is missing").to_string();
+        return app.t("Worktree is missing").to_string();
     }
     let mut parts = Vec::new();
     if status.dirty == 0 {
-        parts.push(app.t("clean").to_string());
+        parts.push(app.t("Clean").to_string());
     } else {
         let changes = status.dirty.to_string();
         let staged = status.staged.to_string();
@@ -396,15 +416,15 @@ fn string_status(app: &App, status: &ProjectStatus) -> String {
     }
     if status.ahead.unwrap_or(0) > 0 {
         let count = status.ahead.unwrap_or(0).to_string();
-        parts.push(app.tr("ahead {count}", &[("count", &count)]));
+        parts.push(app.tr("Ahead {count}", &[("count", &count)]));
     }
     if status.behind.unwrap_or(0) > 0 {
         let count = status.behind.unwrap_or(0).to_string();
-        parts.push(app.tr("pull {count}", &[("count", &count)]));
+        parts.push(app.tr("Pull {count}", &[("count", &count)]));
     }
     if status.unpushed.unwrap_or(0) > 0 {
         let count = status.unpushed.unwrap_or(0).to_string();
-        parts.push(app.tr("push {count}", &[("count", &count)]));
+        parts.push(app.tr("Push {count}", &[("count", &count)]));
     }
     if let Some(error) = status.error.as_ref().or(status.base_error.as_ref()) {
         parts.push(format!("! {error}"));

@@ -33,7 +33,7 @@ fn renders_update_notice_and_opens_the_upgrade_confirm() {
         .map(|x| buffer[(x, 0)].symbol())
         .collect::<String>();
     assert!(row.contains("v0.9.0 available"), "{row}");
-    assert!(row.contains("u upgrade"), "{row}");
+    assert!(row.contains("u Upgrade"), "{row}");
     crate::keys::key(&mut app, key(KeyCode::Char('u')));
     match app.overlays.last() {
         Some(Overlay::Confirm(confirm)) => {
@@ -56,7 +56,7 @@ fn finishes_an_upgrade_with_a_restart_notice() {
         app.update
             .notice(grazing_schema::Language::English)
             .map(|notice| notice.0),
-        Some("✓ updated to v0.9.0 · restart grazing".to_string())
+        Some("✓ Updated to v0.9.0 · restart grazing".to_string())
     );
     assert!(
         app.update

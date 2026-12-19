@@ -1,4 +1,5 @@
 use crate::hit::{Hit, HitAction};
+use crate::input::fit;
 use crate::overlay::{AgentStep, AgentToolsOverlay};
 use crate::ui::design;
 use crate::ui::design::ModalWidth;
@@ -18,7 +19,7 @@ pub(super) fn render(app: &App, state: &AgentToolsOverlay, buf: &mut Buffer, hit
         AgentStep::Name => design::AGENT_NAME_HEIGHT.min(max).max(3),
     };
     let title = app.tr(
-        "agent tools · {workspace}",
+        "Agent tools · {workspace}",
         &[("workspace", &state.workspace)],
     );
     let Some(modal) = Modal::render(
@@ -55,12 +56,12 @@ fn render_tools(
         body.x,
         body.y,
         body.width,
-        app.t("attach this workspace to an agent tool"),
+        app.t("Attach this workspace to an agent tool"),
         Style::new().fg(theme.text_muted()).bg(theme.panel()),
     );
     let message = if state.loading {
         Some((
-            format!("{} {}", app.spinner(), app.t("fetching agent tools…")),
+            format!("{} {}", app.spinner(), app.t("Fetching agent tools…")),
             theme.accent_color(),
         ))
     } else {
@@ -107,7 +108,7 @@ fn render_tools(
                 Some(tool) => {
                     let detail = if tool.available {
                         if tool.id == "orca" {
-                            app.t("create an Orca project for this workspace")
+                            app.t("Create an Orca project for this workspace")
                                 .to_string()
                         } else {
                             tool.description.clone()
@@ -115,21 +116,20 @@ fn render_tools(
                     } else {
                         tool.reason
                             .clone()
-                            .unwrap_or_else(|| app.t("not available").to_string())
+                            .unwrap_or_else(|| app.t("Not available").to_string())
                     };
                     (tool.name.clone(), detail, tool.available)
                 }
                 None => (
                     app.t("Nothing").to_string(),
-                    app.t("skip").to_string(),
+                    app.t("Skip").to_string(),
                     true,
                 ),
             };
+            let detail_max = list.width.saturating_sub(4 + 12 + 2);
+            let detail = fit(&detail, detail_max as usize);
             let detail_width = console::measure_text_width(&detail) as u16;
-            let label_width = list
-                .width
-                .saturating_sub(4 + detail_width + 2)
-                .max(4);
+            let label_width = list.width.saturating_sub(4 + detail_width + 2).max(4);
             widgets::put(
                 buf,
                 list.x + 2,
@@ -151,10 +151,11 @@ fn render_tools(
                         Modifier::empty()
                     }),
             );
-            widgets::put_right(
+            widgets::put(
                 buf,
-                Rect::new(list.x, y, list.width.saturating_sub(1), 1),
+                list.x + list.width.saturating_sub(1 + detail_width),
                 y,
+                detail_width,
                 &detail,
                 Style::new()
                     .fg(if selected {
@@ -183,9 +184,9 @@ fn render_tools(
     }
     let hint = format!(
         "↑↓ {} · ↵ {} · esc {}",
-        app.t("move"),
-        app.t("choose"),
-        app.t("skip")
+        app.t("Move"),
+        app.t("Choose"),
+        app.t("Skip")
     );
     modal::footer_hint(buf, modal.footer, &hint, theme);
     hits.push(Hit::new(modal.footer, HitAction::OverlayClose));
@@ -213,7 +214,7 @@ fn render_name(
             body.x,
             body.y,
             body.width,
-            app.t("workspace path"),
+            app.t("Workspace path"),
             label_style,
         );
         widgets::put(
@@ -231,7 +232,7 @@ fn render_name(
             body.x,
             body.y + 1,
             body.width,
-            app.t("tool"),
+            app.t("Tool"),
             label_style,
         );
         widgets::put(
@@ -249,7 +250,7 @@ fn render_name(
             body.x,
             body.y + 3,
             body.width,
-            app.t("project name"),
+            app.t("Project name"),
             label_style,
         );
         let field = Rect::new(body.x, body.y + 4, body.width, 1);
@@ -260,11 +261,11 @@ fn render_name(
             format!(
                 "{} {}",
                 app.spinner(),
-                app.t("checking existing Orca projects…")
+                app.t("Checking existing Orca projects…")
             )
         } else if let Some(error) = &state.preview_error {
             app.tr(
-                "cannot check existing Orca projects: {error}",
+                "Cannot check existing Orca projects: {error}",
                 &[("error", error)],
             )
         } else if let Some(preview) = &state.preview {
@@ -276,23 +277,23 @@ fn render_name(
                     .unwrap_or_else(|| preview.name.clone());
                 if name != existing {
                     app.tr(
-                        "will reuse existing Orca project “{existing}” and rename it to “{name}”",
+                        "Will reuse existing Orca project “{existing}” and rename it to “{name}”",
                         &[("existing", &existing), ("name", &name)],
                     )
                 } else {
                     app.tr(
-                        "will reuse existing Orca project “{existing}”",
+                        "Will reuse existing Orca project “{existing}”",
                         &[("existing", &existing)],
                     )
                 }
             } else {
                 app.tr(
-                    "will create a new Orca project named “{name}”",
+                    "Will create a new Orca project named “{name}”",
                     &[("name", &name)],
                 )
             }
         } else {
-            app.t("will check existing Orca projects before attaching")
+            app.t("Will check existing Orca projects before attaching")
                 .to_string()
         };
         widgets::put(
@@ -316,7 +317,7 @@ fn render_name(
             body.x,
             body.y + 7,
             body.width,
-            app.t("confirming attaches the workspace folder and opens or switches to Orca"),
+            app.t("Confirming attaches the workspace folder and opens or switches to Orca"),
             Style::new().fg(theme.text_muted()).bg(theme.panel()),
         );
     }
@@ -324,7 +325,7 @@ fn render_name(
         let message = state
             .error
             .as_deref()
-            .unwrap_or(app.t("the workspace path is added as a folder project"));
+            .unwrap_or(app.t("The workspace path is added as a folder project"));
         widgets::put(
             buf,
             body.x,
@@ -341,7 +342,7 @@ fn render_name(
         );
     }
     if state.attaching && body.height > 10 {
-        let text = format!("{} {}", app.spinner(), app.t("attaching…"));
+        let text = format!("{} {}", app.spinner(), app.t("Attaching…"));
         widgets::put(
             buf,
             body.x,
@@ -351,8 +352,8 @@ fn render_name(
             Style::new().fg(theme.accent_color()).bg(theme.panel()),
         );
     }
-    let primary_label = format!("↵ {}", app.t("attach"));
-    let back_label = format!("esc {}", app.t("back"));
+    let primary_label = format!("↵ {}", app.t("Attach"));
+    let back_label = format!("esc {}", app.t("Back"));
     let rects = modal::button_row(
         buf,
         modal.footer.x,

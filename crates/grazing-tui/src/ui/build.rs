@@ -4,7 +4,7 @@ use crate::hit::{Hit, HitAction, ScrollArea};
 use crate::theme::Theme;
 use crate::ui::design;
 use crate::ui::design::ModalWidth;
-use crate::ui::modal::{self, ButtonKind, Modal, Tone};
+use crate::ui::modal::{Modal, Tone};
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -23,7 +23,7 @@ pub fn render(app: &App, state: &BuildState, buf: &mut Buffer, hits: &mut Vec<Hi
         area,
         ModalWidth::Wide,
         height,
-        &title,
+        title,
         Tone::Normal,
         &theme,
     ) else {
@@ -84,14 +84,7 @@ fn render_steps(app: &App, state: &BuildState, area: Rect, buf: &mut Buffer, the
         }
         let text = format!("{}. {}", index + 1, app.t(step));
         let width = console::measure_text_width(&text) as u16;
-        widgets::put(
-            buf,
-            x,
-            area.y,
-            area.right().saturating_sub(x),
-            &text,
-            style,
-        );
+        widgets::put(buf, x, area.y, area.right().saturating_sub(x), &text, style);
         x += width;
     }
     if let Some(error) = &state.error {
@@ -125,14 +118,14 @@ fn render_projects(
         body.x,
         body.y,
         body.width,
-        app.t("directory"),
+        app.t("Directory"),
         Style::new().fg(theme.text_muted()).bg(theme.panel()),
     );
     widgets::put_right(
         buf,
         Rect::new(body.x, body.y, body.width, 1),
         body.y,
-        app.t("enter scan · tab projects"),
+        app.t("enter Scan · tab Projects"),
         Style::new().fg(theme.text_faint()).bg(theme.panel()),
     );
     let field = Rect::new(body.x, body.y + 1, body.width, 1);
@@ -140,7 +133,7 @@ fn render_projects(
     hits.push(Hit::new(field, HitAction::BuildDirFocus));
     let mut y = body.y + 2;
     if state.scan_loading {
-        let text = format!("{} {}", app.spinner(), app.t("scanning directory…"));
+        let text = format!("{} {}", app.spinner(), app.t("Scanning directory…"));
         widgets::put(
             buf,
             body.x,
@@ -170,10 +163,17 @@ fn render_projects(
     } else {
         let count = state.scan.len().to_string();
         let selected = state.selected.len().to_string();
-        let text = app.tr(
-            "{count} projects · {selected} selected",
-            &[("count", &count), ("selected", &selected)],
-        );
+        let text = if state.scan.len() == 1 {
+            app.tr(
+                "1 project · {selected} selected",
+                &[("selected", &selected)],
+            )
+        } else {
+            app.tr(
+                "{count} projects · {selected} selected",
+                &[("count", &count), ("selected", &selected)],
+            )
+        };
         widgets::put(
             buf,
             body.x,
@@ -193,8 +193,10 @@ fn render_projects(
                 header.x + 1,
                 y,
                 header.width.saturating_sub(1),
-                &format!("/ {}", app.t("filter")),
-                Style::new().fg(theme.text_faint()).bg(theme.control_active()),
+                &format!("/ {}", app.t("Filter")),
+                Style::new()
+                    .fg(theme.text_faint())
+                    .bg(theme.control_active()),
             );
         }
         hits.push(Hit::new(header, HitAction::BuildFilterFocus));
@@ -204,7 +206,7 @@ fn render_projects(
             body.x,
             y,
             body.width,
-            app.t("projects"),
+            app.t("Projects"),
             Style::new()
                 .fg(theme.text_muted())
                 .bg(theme.panel())
@@ -214,7 +216,7 @@ fn render_projects(
             buf,
             Rect::new(body.x, y, body.width, 1),
             y,
-            &format!("/ {}", app.t("filter")),
+            &format!("/ {}", app.t("Filter")),
             Style::new().fg(theme.text_faint()).bg(theme.panel()),
         );
         hits.push(Hit::new(header, HitAction::BuildFilterFocus));
@@ -233,9 +235,9 @@ fn render_projects(
             list,
             &[(
                 if state.scan_loading {
-                    app.t("scanning…")
+                    app.t("Scanning…")
                 } else {
-                    app.t("no projects · change the directory")
+                    app.t("No projects · change the directory")
                 },
                 Style::new().fg(theme.text_muted()).bg(theme.panel()),
             )],
@@ -296,11 +298,11 @@ fn render_projects(
             Style::new().fg(marker_color).bg(bg),
         );
         let status = if exists {
-            app.t("in workspace").to_string()
+            app.t("In workspace").to_string()
         } else if !project.has_commits {
-            app.t("no commits").to_string()
+            app.t("No commits").to_string()
         } else if project.changes == 0 {
-            app.t("clean").to_string()
+            app.t("Clean").to_string()
         } else {
             let changes = project.changes.to_string();
             app.tr("{count} changes", &[("count", &changes)])
@@ -357,7 +359,7 @@ fn render_intent(app: &App, state: &BuildState, body: Rect, buf: &mut Buffer, th
         body.x,
         body.y,
         body.width,
-        app.t("what are you working on?"),
+        app.t("What are you working on?"),
         Style::new()
             .fg(theme.text_primary())
             .bg(theme.panel())
@@ -371,7 +373,7 @@ fn render_intent(app: &App, state: &BuildState, body: Rect, buf: &mut Buffer, th
             body.x,
             body.y + 3,
             body.width,
-            app.t("describe the change in any language · the model returns three branch names"),
+            app.t("Describe the change in any language · the model returns three branch names"),
             Style::new().fg(theme.text_muted()).bg(theme.panel()),
         );
     }
@@ -381,7 +383,7 @@ fn render_intent(app: &App, state: &BuildState, body: Rect, buf: &mut Buffer, th
             body.x,
             body.y + 4,
             body.width,
-            app.t("enter generate · tab type a name yourself · esc back"),
+            app.t("enter Generate · tab Type a name yourself · esc Back"),
             Style::new().fg(theme.text_faint()).bg(theme.panel()),
         );
     }
@@ -397,19 +399,19 @@ fn render_buttons(
 ) {
     let footer = modal.footer;
     let back_action = if state.step == BuildStep::Projects {
-        app.t("close")
+        app.t("Close")
     } else {
-        app.t("back")
+        app.t("Back")
     };
     let back_label = format!("esc {back_action}");
     let back_width = widgets::button_width(&back_label);
     let next_label = match state.step {
         BuildStep::Projects if state.dir_focus => {
-            format!("↵ {}", app.t("scan"))
+            format!("↵ {}", app.t("Scan"))
         }
-        BuildStep::Bases => format!("c {}", app.t("preview")),
-        BuildStep::Preview => format!("↵ {}", app.t("confirm")),
-        _ => format!("↵ {}", app.t("next")),
+        BuildStep::Bases => format!("c {}", app.t("Preview")),
+        BuildStep::Preview => format!("↵ {}", app.t("Confirm")),
+        _ => format!("↵ {}", app.t("Next")),
     };
     let next_width = widgets::button_width(&next_label);
     let next_rect = Rect::new(
@@ -426,7 +428,7 @@ fn render_buttons(
         x = rect.right().saturating_add(design::BUTTON_GAP);
     }
     if state.step == BuildStep::Projects {
-        let all_label = format!("a {}", app.t("all"));
+        let all_label = format!("a {}", app.t("All"));
         let all_width = widgets::button_width(&all_label);
         if x + all_width + design::BUTTON_GAP <= next_rect.x {
             let rect = Rect::new(x, footer.y, all_width, 1);

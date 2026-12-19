@@ -38,6 +38,35 @@ impl Theme {
         palette::grazing()
     }
 
+    pub fn is_monochrome(&self) -> bool {
+        self.bg == Color::Reset && self.text == Color::Reset && self.accent == Color::Reset
+    }
+
+    pub fn monochrome(mut self) -> Self {
+        self.bg = Color::Reset;
+        self.panel_bg = Color::Reset;
+        self.sidebar_bg = Color::Reset;
+        self.active_row_bg = Color::Reset;
+        self.selection_bg = Color::Reset;
+        self.surface0 = Color::Reset;
+        self.surface1 = Color::Reset;
+        self.surface_dim = Color::Reset;
+        self.overlay0 = Color::Reset;
+        self.overlay1 = Color::Reset;
+        self.text = Color::Reset;
+        self.subtext0 = Color::Reset;
+        self.accent = Color::Reset;
+        self.accent_fg = None;
+        self.mauve = Color::Reset;
+        self.green = Color::Reset;
+        self.yellow = Color::Reset;
+        self.red = Color::Reset;
+        self.blue = Color::Reset;
+        self.teal = Color::Reset;
+        self.peach = Color::Reset;
+        self
+    }
+
     pub fn base(&self) -> Style {
         Style::new().fg(self.text).bg(self.bg)
     }
@@ -205,6 +234,11 @@ impl Theme {
     }
 }
 
+pub fn no_color() -> bool {
+    std::env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty())
+        || std::env::var("TERM").is_ok_and(|value| value == "dumb")
+}
+
 fn mix(base: u8, target: u8) -> u8 {
     ((base as u16 * 90 + target as u16 * 10) / 100) as u8
 }
@@ -212,7 +246,11 @@ fn mix(base: u8, target: u8) -> u8 {
 fn contrast(left: (u8, u8, u8), right: (u8, u8, u8)) -> f32 {
     let left = luminance(left);
     let right = luminance(right);
-    let (bright, dark) = if left > right { (left, right) } else { (right, left) };
+    let (bright, dark) = if left > right {
+        (left, right)
+    } else {
+        (right, left)
+    };
     (bright + 0.05) / (dark + 0.05)
 }
 
@@ -249,5 +287,17 @@ mod tests {
         assert_ne!(theme.hover_bg(theme.panel_bg), theme.panel_bg);
         assert_ne!(theme.hover_bg(Color::Reset), Color::Reset);
         assert_ne!(theme.selection(), theme.active_row_bg);
+        assert_ne!(theme.selection(), theme.hover_bg(theme.page()));
+    }
+
+    #[test]
+    fn monochrome_resets_every_color_role() {
+        let theme = Theme::grazing().monochrome();
+        assert_eq!(theme.page(), Color::Reset);
+        assert_eq!(theme.panel(), Color::Reset);
+        assert_eq!(theme.selection(), Color::Reset);
+        assert_eq!(theme.danger(), Color::Reset);
+        assert_eq!(theme.accent_color(), Color::Reset);
+        assert_eq!(theme.selection_fg(), Color::Reset);
     }
 }
