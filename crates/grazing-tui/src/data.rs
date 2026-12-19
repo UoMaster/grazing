@@ -1,12 +1,10 @@
 use crate::i18n::{self, Language};
-use grazing_schema::WorkspaceDetails;
-use grazing_schema::{ProjectStatus, StatusSummary as Summary};
+use grazing_schema::{ProjectStatus, StatusSummary as Summary, WorkspaceDetails};
 use ratatui::style::Color;
 use std::time::Instant;
 
 #[derive(Clone)]
 pub struct Snapshot {
-    pub details: WorkspaceDetails,
     pub projects: Vec<ProjectStatus>,
     pub summary: Summary,
     pub loaded_at: Instant,

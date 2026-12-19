@@ -205,7 +205,6 @@ pub fn load_snapshot(tx: Sender<Msg>, client: Client, details: WorkspaceDetails,
             Ok(output) => Msg::SnapshotLoaded {
                 workspace,
                 snapshot: Snapshot {
-                    details,
                     projects: output.projects,
                     summary: output.summary,
                     loaded_at: Instant::now(),

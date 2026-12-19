@@ -322,22 +322,7 @@ fn agent_name_step_shows_path_and_orca_plan() {
 
 #[test]
 fn snapshot_helpers_keep_the_selected_workspace() {
-    let details = WorkspaceDetails {
-        id: "abc".to_string(),
-        reference: "parent/demo".to_string(),
-        name: "demo".to_string(),
-        group: Some("parent".to_string()),
-        source: "/tmp/parent".to_string(),
-        path: "/tmp/home/.grazing/workspace/parent/demo".to_string(),
-        branch: "demo".to_string(),
-        intent: None,
-        agents: false,
-        created_at: 0,
-        updated_at: 0,
-        projects: Vec::new(),
-    };
     let snapshot = Snapshot {
-        details: details.clone(),
         projects: vec![ProjectStatus {
             name: "A".to_string(),
             source: "/tmp/parent/A".to_string(),
@@ -363,7 +348,7 @@ fn snapshot_helpers_keep_the_selected_workspace() {
         },
         loaded_at: Instant::now(),
     };
-    assert_eq!(snapshot.details.id, details.id);
+    assert_eq!(snapshot.project("A").unwrap().name, "A");
     let _ = HitAction::ConfirmToggleForceBranch;
     let _ = ConfirmAction::Quit;
 }

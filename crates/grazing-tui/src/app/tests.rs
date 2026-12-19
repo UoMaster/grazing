@@ -195,7 +195,6 @@ fn app_with_snapshot() -> App {
     app.workspaces[0].projects.push(project.clone());
     app.project = Some(project.name.clone());
     let snapshot = Snapshot {
-        details: app.workspaces[0].clone(),
         projects: vec![ProjectStatus {
             name: project.name.clone(),
             source: project.source.clone(),

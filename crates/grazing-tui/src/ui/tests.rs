@@ -82,7 +82,6 @@ fn sample_app() -> App {
         base_error: None,
     };
     let snapshot = Snapshot {
-        details,
         projects: vec![status("grazing-core", 4), status("grazing-web", 1)],
         summary: StatusSummary {
             projects: 2,
