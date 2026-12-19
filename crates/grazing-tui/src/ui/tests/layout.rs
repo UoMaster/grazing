@@ -412,7 +412,8 @@ fn full_screen_snapshots_match_fixtures() {
             continue;
         }
         let expected = std::fs::read_to_string(&path)
-            .unwrap_or_else(|error| panic!("missing snapshot {}: {error}", path.display()));
+            .unwrap_or_else(|error| panic!("missing snapshot {}: {error}", path.display()))
+            .replace("\r\n", "\n");
         assert_eq!(actual, expected, "snapshot mismatch: {name}");
     }
 }
