@@ -13,10 +13,20 @@ use ratatui::style::{Modifier, Style};
 pub(super) fn render(app: &App, state: &AgentToolsOverlay, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let theme = app.theme;
     let area = buf.area;
-    let max = area.height.saturating_sub(design::MODAL_MARGIN_Y);
+    let message = if state.loading {
+        Some((
+            format!("{} {}", app.spinner(), app.t("Fetching agent tools…")),
+            theme.accent_color(),
+        ))
+    } else {
+        state
+            .error
+            .as_ref()
+            .map(|error| (format!("! {error}"), theme.danger()))
+    };
     let height = match state.step {
-        AgentStep::Tools => (state.rows() as u16 + 6).min(max).max(3),
-        AgentStep::Name => design::AGENT_NAME_HEIGHT.min(max).max(3),
+        AgentStep::Tools => design::agents_tools_height(area, state.rows(), message.is_some()),
+        AgentStep::Name => design::agents_name_height(area),
     };
     let title = app.tr(
         "Agent tools · {workspace}",
@@ -34,7 +44,9 @@ pub(super) fn render(app: &App, state: &AgentToolsOverlay, buf: &mut Buffer, hit
         return;
     };
     match state.step {
-        AgentStep::Tools => render_tools(app, state, &modal, buf, hits, &theme),
+        AgentStep::Tools => {
+            render_tools(app, state, &modal, message, buf, hits, &theme);
+        }
         AgentStep::Name => render_name(app, state, &modal, buf, hits, &theme),
     }
 }
@@ -43,6 +55,7 @@ fn render_tools(
     app: &App,
     state: &AgentToolsOverlay,
     modal: &Modal,
+    message: Option<(String, ratatui::style::Color)>,
     buf: &mut Buffer,
     hits: &mut Vec<Hit>,
     theme: &Theme,
@@ -59,19 +72,9 @@ fn render_tools(
         app.t("Attach this workspace to an agent tool"),
         Style::new().fg(theme.text_muted()).bg(theme.panel()),
     );
-    let message = if state.loading {
-        Some((
-            format!("{} {}", app.spinner(), app.t("Fetching agent tools…")),
-            theme.accent_color(),
-        ))
-    } else {
-        state
-            .error
-            .as_ref()
-            .map(|error| (format!("! {error}"), theme.danger()))
-    };
-    let list_height = body.height.saturating_sub(2 + u16::from(message.is_some()));
-    if list_height > 0 {
+    let reserved = 2u16 + if message.is_some() { 2 } else { 0 };
+    let list_height = body.height.saturating_sub(reserved);
+    if list_height > 0 && body.height >= 2 {
         let rows = state.rows();
         let visible = (rows as u16).min(list_height) as usize;
         let start = state.selected.saturating_sub(visible.saturating_sub(1));
@@ -153,7 +156,7 @@ fn render_tools(
             );
             widgets::put(
                 buf,
-                list.x + list.width.saturating_sub(1 + detail_width),
+                list.x + list.width.saturating_sub(detail_width),
                 y,
                 detail_width,
                 &detail,
@@ -182,13 +185,16 @@ fn render_tools(
             Style::new().fg(color).bg(theme.panel()),
         );
     }
-    let hint = format!(
-        "↑↓ {} · ↵ {} · esc {}",
-        app.t("Move"),
-        app.t("Choose"),
-        app.t("Skip")
+    modal::hints(
+        buf,
+        modal.footer,
+        &[
+            ("↑↓", app.t("Move")),
+            ("↵", app.t("Choose")),
+            ("esc", app.t("Skip")),
+        ],
+        theme,
     );
-    modal::footer_hint(buf, modal.footer, &hint, theme);
     hits.push(Hit::new(modal.footer, HitAction::OverlayClose));
 }
 
@@ -208,51 +214,39 @@ fn render_name(
     let label_style = Style::new().fg(theme.text_muted()).bg(theme.panel());
     let value_x = body.x + 16;
     let value_width = body.width.saturating_sub(16);
-    if body.height > 0 {
-        widgets::put(
-            buf,
-            body.x,
-            body.y,
-            body.width,
-            app.t("Workspace path"),
-            label_style,
-        );
-        widgets::put(
-            buf,
-            value_x,
-            body.y,
-            value_width,
-            &state.path,
-            Style::new().fg(theme.text_secondary()).bg(theme.panel()),
-        );
-    }
-    if body.height > 1 {
-        widgets::put(
-            buf,
-            body.x,
-            body.y + 1,
-            body.width,
-            app.t("Tool"),
-            label_style,
-        );
-        widgets::put(
-            buf,
-            value_x,
-            body.y + 1,
-            value_width,
-            &tool,
-            Style::new().fg(theme.text_primary()).bg(theme.panel()),
-        );
-    }
+    put_row(buf, body, 0, app.t("Workspace path"), label_style);
+    put_value(
+        buf,
+        body,
+        value_x,
+        value_width,
+        0,
+        &state.path,
+        Style::new().fg(theme.text_secondary()).bg(theme.panel()),
+        true,
+    );
+    put_row(buf, body, 1, app.t("Tool"), label_style);
+    put_value(
+        buf,
+        body,
+        value_x,
+        value_width,
+        1,
+        &tool,
+        Style::new().fg(theme.text_primary()).bg(theme.panel()),
+        false,
+    );
+    put_row(
+        buf,
+        body,
+        3,
+        app.t("Project name"),
+        Style::new()
+            .fg(theme.text_primary())
+            .bg(theme.panel())
+            .add_modifier(Modifier::BOLD),
+    );
     if body.height > 4 {
-        widgets::put(
-            buf,
-            body.x,
-            body.y + 3,
-            body.width,
-            app.t("Project name"),
-            label_style,
-        );
         let field = Rect::new(body.x, body.y + 4, body.width, 1);
         widgets::field(buf, field, &state.input, !state.attaching, theme);
     }
@@ -277,30 +271,26 @@ fn render_name(
                     .unwrap_or_else(|| preview.name.clone());
                 if name != existing {
                     app.tr(
-                        "Will reuse existing Orca project “{existing}” and rename it to “{name}”",
+                        "Reuse “{existing}” as “{name}”",
                         &[("existing", &existing), ("name", &name)],
                     )
                 } else {
                     app.tr(
-                        "Will reuse existing Orca project “{existing}”",
+                        "Reuse Orca project “{existing}”",
                         &[("existing", &existing)],
                     )
                 }
             } else {
-                app.tr(
-                    "Will create a new Orca project named “{name}”",
-                    &[("name", &name)],
-                )
+                app.tr("Create Orca project “{name}”", &[("name", &name)])
             }
         } else {
             app.t("Will check existing Orca projects before attaching")
                 .to_string()
         };
-        widgets::put(
+        put_row(
             buf,
-            body.x,
-            body.y + 6,
-            body.width,
+            body,
+            6,
             &preview_text,
             Style::new()
                 .fg(if state.preview_error.is_some() {
@@ -311,45 +301,34 @@ fn render_name(
                 .bg(theme.panel()),
         );
     }
-    if body.height > 7 {
-        widgets::put(
-            buf,
-            body.x,
-            body.y + 7,
-            body.width,
-            app.t("Confirming attaches the workspace folder and opens or switches to Orca"),
-            Style::new().fg(theme.text_muted()).bg(theme.panel()),
-        );
-    }
+    put_row(
+        buf,
+        body,
+        7,
+        app.t("Confirming attaches the workspace folder and opens or switches to Orca"),
+        Style::new().fg(theme.text_muted()).bg(theme.panel()),
+    );
     if body.height > 9 {
-        let message = state
-            .error
-            .as_deref()
-            .unwrap_or(app.t("The workspace path is added as a folder project"));
-        widgets::put(
+        let (message, color) = if let Some(error) = state.error.as_deref() {
+            (format!("! {error}"), theme.danger())
+        } else if state.attaching {
+            (
+                format!("{} {}", app.spinner(), app.t("Attaching…")),
+                theme.accent_color(),
+            )
+        } else {
+            (
+                app.t("The workspace path is added as a folder project")
+                    .to_string(),
+                theme.text_faint(),
+            )
+        };
+        put_row(
             buf,
-            body.x,
-            body.y + 9,
-            body.width,
-            message,
-            Style::new()
-                .fg(if state.error.is_some() {
-                    theme.danger()
-                } else {
-                    theme.text_faint()
-                })
-                .bg(theme.panel()),
-        );
-    }
-    if state.attaching && body.height > 10 {
-        let text = format!("{} {}", app.spinner(), app.t("Attaching…"));
-        widgets::put(
-            buf,
-            body.x,
-            body.y + 10,
-            body.width,
-            &text,
-            Style::new().fg(theme.accent_color()).bg(theme.panel()),
+            body,
+            9,
+            &message,
+            Style::new().fg(color).bg(theme.panel()),
         );
     }
     let primary_label = format!("↵ {}", app.t("Attach"));
@@ -370,5 +349,34 @@ fn render_name(
     }
     if let Some(rect) = rects.get(1) {
         hits.push(Hit::new(*rect, HitAction::AgentCancel));
+    }
+}
+
+fn put_row(buf: &mut Buffer, body: Rect, row: u16, text: &str, style: Style) {
+    let y = body.y.saturating_add(row);
+    if y < body.bottom() {
+        widgets::put(buf, body.x, y, body.width, text, style);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn put_value(
+    buf: &mut Buffer,
+    body: Rect,
+    x: u16,
+    width: u16,
+    row: u16,
+    text: &str,
+    style: Style,
+    elide: bool,
+) {
+    let y = body.y.saturating_add(row);
+    if y < body.bottom() && width > 0 {
+        let text = if elide {
+            widgets::elide_start(text, width as usize)
+        } else {
+            text.to_string()
+        };
+        widgets::put(buf, x, y, width, &text, style);
     }
 }

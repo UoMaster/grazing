@@ -1,0 +1,36 @@
+ grazing
+ 工作区              │  1 概览  2 改动  3 活动                                       ● 1 个冲突 · 5 个改动 · 状态 刚刚
+ / 筛选              │
+─────────────────────│  apps/demo  分支 demo                                                                    AGENTS
+ ▸ ●demo    1 个冲突 │  ↳ polish the dashboard typography and spacing
+    ↳ polish the das…│  /tmp/home/.grazing/workspace/apps/demo · 来源 /tmp/apps
+                     │  领先/落后相对本地 base 引用（未 fetch）· F 获取最新
+                     │  ┌─ 删除工作区 ─────────────────────────────────────────────────────────┐
+                     │  │                                                                      │──────────────────────
+                     │  │  工作区 apps/demo                                                    │
+                     │  │  路径：/tmp/home/.grazing/workspace/apps/demo                        │e dashboard · 57年前
+                     │  │  将删除整个工作区目录，包括非 Git 文件（AGENTS.md、被忽略的文件等）  │e dashboard · 57年前
+                     │  │  分支将保留在源项目中                                                │
+                     │  │                                                                      │──────────────────────
+                     │  │  grazing-core · 分支 demo                                            │
+                     │  │    /tmp/home/.grazing/workspace/apps/demo/grazing-core               │
+                     │  │    保留 · 改动 0 · 未推送 0 · 未合并 0（base main）                  │
+                     │  │  grazing-web · 分支 demo                                             │
+                     │  │    /tmp/home/.grazing/workspace/apps/demo/grazing-web                │
+                     │  │    保留 · 改动 0 · 未推送 0 · 未合并 0（base main）                  │
+                     │  │                                                                      │
+                     │  │  ● b 保留分支                                                        │
+                     │  │  ○ f 强制移除有改动的工作树                                          │
+                     │  │  ○ x 强制删除分支                                                    │
+                     │  │                                                                      │
+                     │  │    ↵ 确认     esc 取消                                               │
+                     │  │                                                                      │
+                     │  └──────────────────────────────────────────────────────────────────────┘
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+─────────────────────│
+ 内存 …       磁盘 … │

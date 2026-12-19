@@ -20,7 +20,7 @@ pub enum Overlay {
 
 impl Overlay {
     pub fn dims_background(&self) -> bool {
-        !matches!(self, Overlay::Palette(_) | Overlay::Context(_))
+        !matches!(self, Overlay::Context(_))
     }
 }
 
@@ -163,7 +163,6 @@ pub struct PickerOverlay {
     pub scroll: usize,
     pub kind: PickerKind,
     pub current: Option<String>,
-    pub hint: String,
 }
 
 pub enum PickerKind {

@@ -13,6 +13,34 @@ enum LineStyle {
     Error,
 }
 
+pub(super) fn content_rows(state: &BuildState) -> u16 {
+    if state.preview_loading && state.preview.is_none() {
+        return 1;
+    }
+    if state.preview_error.is_some() {
+        return 1;
+    }
+    let Some(preview) = &state.preview else {
+        return 1;
+    };
+    let conflicts = if preview.conflicts.is_empty() {
+        0
+    } else {
+        2 + preview.conflicts.len()
+    };
+    let intent = usize::from(preview.intent.is_some());
+    (6 + intent + preview.projects.len() + conflicts) as u16
+}
+
+fn line_count(preview: &BuildPreview) -> usize {
+    let conflicts = if preview.conflicts.is_empty() {
+        0
+    } else {
+        2 + preview.conflicts.len()
+    };
+    6 + usize::from(preview.intent.is_some()) + preview.projects.len() + conflicts
+}
+
 pub(super) fn render(
     app: &App,
     state: &BuildState,
@@ -21,7 +49,7 @@ pub(super) fn render(
     hits: &mut Vec<Hit>,
     theme: &Theme,
 ) {
-    if body.height < 2 {
+    if body.height < 1 {
         return;
     }
     hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Build)));
@@ -58,6 +86,7 @@ pub(super) fn render(
         return;
     };
     let lines = preview_lines(app, preview);
+    debug_assert_eq!(lines.len(), line_count(preview));
     let view = body.height as usize;
     let max_scroll = lines.len().saturating_sub(view);
     let scroll = state.preview_scroll.min(max_scroll);
@@ -85,6 +114,14 @@ pub(super) fn render(
     }
 }
 
+fn pad(text: &str, width: usize) -> String {
+    let width_used = console::measure_text_width(text);
+    if width_used >= width {
+        return text.to_string();
+    }
+    format!("{text}{}", " ".repeat(width - width_used))
+}
+
 fn preview_lines(app: &App, preview: &BuildPreview) -> Vec<Line> {
     let mut lines = Vec::new();
     let mut push = |text: String, style: LineStyle| lines.push(Line { text, style });
@@ -105,12 +142,16 @@ fn preview_lines(app: &App, preview: &BuildPreview) -> Vec<Line> {
         ),
         LineStyle::Muted,
     );
-    let mut branch_line = app.tr("Branch {branch}", &[("branch", &preview.branch)]);
+    push(
+        app.tr("Branch {branch}", &[("branch", &preview.branch)]),
+        LineStyle::Text,
+    );
     if let Some(intent) = &preview.intent {
-        branch_line.push_str(" · ");
-        branch_line.push_str(&app.tr("Intent {intent}", &[("intent", intent)]));
+        push(
+            app.tr("Intent {intent}", &[("intent", intent)]),
+            LineStyle::Text,
+        );
     }
-    push(branch_line, LineStyle::Text);
     let agents = match &preview.agents {
         Some(path) => app.tr(
             "AGENTS.md copied from {path}",
@@ -123,21 +164,42 @@ fn preview_lines(app: &App, preview: &BuildPreview) -> Vec<Line> {
     };
     push(agents, LineStyle::Text);
     push(String::new(), LineStyle::Muted);
+    let project_header = app.t("Project");
+    let base_header = app.t("Base");
+    let worktree_header = app.t("Worktree");
+    let project_width = preview
+        .projects
+        .iter()
+        .map(|project| console::measure_text_width(&project.name))
+        .chain(std::iter::once(console::measure_text_width(project_header)))
+        .max()
+        .unwrap_or(6)
+        .max(8)
+        + 2;
+    let base_width = preview
+        .projects
+        .iter()
+        .map(|project| console::measure_text_width(&project.base))
+        .chain(std::iter::once(console::measure_text_width(base_header)))
+        .max()
+        .unwrap_or(4)
+        .max(6)
+        + 2;
     push(
         format!(
-            "{:<16}  {:<16}  {}",
-            app.t("Project"),
-            app.t("Base"),
-            app.t("Worktree")
+            "{}{}{}",
+            pad(project_header, project_width),
+            pad(base_header, base_width),
+            worktree_header
         ),
         LineStyle::Muted,
     );
     for project in &preview.projects {
         push(
             format!(
-                "{:<16}  {:<16}  {}",
-                project.name,
-                project.base,
+                "{}{}{}",
+                pad(&project.name, project_width),
+                pad(&project.base, base_width),
                 crate::util::display_path(std::path::Path::new(&project.worktree))
             ),
             LineStyle::Text,

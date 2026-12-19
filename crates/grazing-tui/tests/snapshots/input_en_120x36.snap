@@ -1,0 +1,36 @@
+ grazing
+ Workspaces          │  1 Overview  2 Changes  3 Activity                   ● 1 conflict · 5 changes · Status just now
+ / Filter            │
+─────────────────────│  apps/demo  Branch demo                                                                  AGENTS
+ ▸ ●demo  1 conflict │  ↳ polish the dashboard typography and spacing
+    ↳ polish the das…│  /tmp/home/.grazing/workspace/apps/demo · Source /tmp/apps
+                     │  Ahead/behind vs local base ref (not fetched) · F fetch
+                     │
+                     │  ──────────────────────────────────────────────────────────────────────────────────────────────
+                     │      Project      Changes Ahead Sync Pull Push Conflict Last
+                     │  ▸ ● grazing-core       4     2  Yes    1    1        1 0123456 polish the dashboard · 57y ago
+                     │    ● gr┌─ Run in all projects ────────────────────────────────────┐ish the dashboard · 57y ago
+                     │        │                                                          │
+                     │  ──────│  Command                                                 │────────────────────────────
+                     │  grazin│                                                          │
+                     │  demo ·│                                                          │
+                     │  1 conf│  Runs in all 2 projects: grazing-core, grazing-web       │
+                     │  Last 0│  Workspace: apps/demo                                    │
+                     │        │                                                          │
+                     │        │  Runs through sh -c                                      │
+                     │        │                                                          │
+                     │        │    ↵ Run      esc Cancel                                 │
+                     │        │                                                          │
+                     │        └──────────────────────────────────────────────────────────┘
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+─────────────────────│
+ Mem …        Disk … │

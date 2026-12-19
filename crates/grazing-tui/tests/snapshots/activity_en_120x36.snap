@@ -1,0 +1,36 @@
+ grazing
+ Workspaces          │  1 Overview  2 Changes  3 Activity                   ● 1 conflict · 5 changes · Status just now
+ / Filter            │
+─────────────────────│  Activity                                                                               3 lines
+ ▸ ●demo  1 conflict │
+    ↳ polish the das…│  ──────────────────────────────────────────────────────────────────────────────────────────────
+                     │  ▸ cargo test --workspace
+                     │  running 104 tests
+                     │  ✓ all tests passed
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+─────────────────────│
+ Mem …        Disk … │  j/k Scroll  g/G Ends                           ? Keys  ^p Command  t Theme  s Settings  q Quit

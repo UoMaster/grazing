@@ -16,6 +16,7 @@ mod tests;
 
 use crate::app::{App, View};
 use crate::hit::{self, Hit, HitAction};
+use crate::overlay::Overlay;
 use crate::theme::Theme;
 use ratatui::Frame;
 use ratatui::buffer::Buffer;
@@ -50,14 +51,37 @@ fn render_frame(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
     if fullscreen {
         app.sidebar_visible = false;
         app.focus = crate::app::Focus::Main;
-        let content = Rect::new(area.x, area.y, area.width, area.height.saturating_sub(1));
+        let content = Rect::new(
+            area.x,
+            area.y + 1,
+            area.width,
+            area.height.saturating_sub(2),
+        );
         changes::render(app, content, buf, &mut hits);
-        let footer = Rect::new(area.x, area.height - 1, area.width, 1);
-        let hints = footer::hints(app);
-        footer::render(buf, footer, &hints, &mut hits, theme, app);
-        main = content;
+        render_footer(
+            app,
+            Rect::new(area.x, area.height - 1, area.width, 1),
+            buf,
+            &mut hits,
+            theme,
+        );
+        main = Rect::new(area.x, area.y, area.width, area.height);
     } else {
-        logo::render(buf, Rect::new(area.x, area.y, area.width, 1), theme);
+        let sidebar_width = app.sidebar_width(area.width);
+        app.sidebar_visible = sidebar_width > 0;
+        if !app.sidebar_visible {
+            app.focus = crate::app::Focus::Main;
+        }
+        logo::render(
+            buf,
+            Rect::new(area.x, area.y, area.width, 1),
+            theme,
+            if app.sidebar_visible {
+                design::SIDEBAR_PAD
+            } else {
+                design::PAGE_PAD
+            },
+        );
         update::render_notice(
             app,
             Rect::new(area.x, area.y, area.width, 1),
@@ -70,12 +94,7 @@ fn render_frame(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
             area.width,
             area.height.saturating_sub(1),
         );
-        let sidebar_width = app.sidebar_width(area.width);
-        app.sidebar_visible = sidebar_width > 0;
-        if !app.sidebar_visible {
-            app.focus = crate::app::Focus::Main;
-        }
-        main = Rect::new(
+        let main_rect = Rect::new(
             sidebar_width,
             body.y,
             area.width.saturating_sub(sidebar_width),
@@ -91,24 +110,31 @@ fn render_frame(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
         }
         render_tabs(
             app,
-            Rect::new(main.x, main.y, main.width, 1),
+            Rect::new(main_rect.x, main_rect.y, main_rect.width, 1),
             buf,
             &mut hits,
         );
+        let content_y = main_rect.y + 1 + design::CHROME_GAP;
+        let content_bottom = area.height.saturating_sub(1);
         let content = Rect::new(
-            main.x,
-            main.y + 1,
-            main.width,
-            main.height.saturating_sub(2),
+            main_rect.x,
+            content_y,
+            main_rect.width,
+            content_bottom.saturating_sub(content_y),
         );
         match app.view {
             View::Overview => overview::render(app, content, buf, &mut hits),
             View::Changes => changes::render(app, content, buf, &mut hits),
             View::Activity => activity::render(app, content, buf, &mut hits),
         }
-        let footer = Rect::new(main.x, area.height - 1, main.width, 1);
-        let hints = footer::hints(app);
-        footer::render(buf, footer, &hints, &mut hits, theme, app);
+        render_footer(
+            app,
+            Rect::new(main_rect.x, area.height - 1, main_rect.width, 1),
+            buf,
+            &mut hits,
+            theme,
+        );
+        main = main_rect;
     }
     if app.overlays.iter().any(|overlay| overlay.dims_background()) {
         widgets::dim(buf, area);
@@ -136,6 +162,17 @@ fn render_frame(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
         app.mouse_state.text = crate::select::capture(buf);
     }
     hits
+}
+
+fn render_footer(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>, theme: Theme) {
+    if let Some(overlay) = app.overlays.last()
+        && !matches!(overlay, Overlay::Context(_))
+    {
+        widgets::fill(buf, area, Style::new().bg(theme.panel()));
+        return;
+    }
+    let hints = footer::hints(app);
+    footer::render(buf, area, &hints, hits, theme, app);
 }
 
 fn render_small(app: &App, area: Rect, buf: &mut Buffer, theme: Theme) {
@@ -169,35 +206,41 @@ fn render_small(app: &App, area: Rect, buf: &mut Buffer, theme: Theme) {
 fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let theme = app.theme;
     widgets::fill(buf, area, Style::new().bg(theme.panel()));
-    let chip = if app.sidebar_visible {
-        None
-    } else {
-        Some(match app.selected_details() {
-            Some(details) => format!("▥ {}", details.reference),
-            None => format!("▥ {}", app.t("Workspaces")),
-        })
-    };
-    let chip_width = chip
-        .as_ref()
-        .map(|chip| console::measure_text_width(chip) as u16 + design::BUTTON_PAD * 2)
-        .unwrap_or(0);
-    let mut summary = match app.selected_snapshot() {
-        Some(_) => {
-            let text = app.status_summary();
-            if text.is_empty() {
-                app.t("Clean").to_string()
-            } else {
-                text
-            }
-        }
-        None => app.t("Inspecting").to_string(),
-    };
-    if area.width >= 100 {
-        summary.push_str(&format!(" · {}", app.updated_ago()));
+    if area.height == 0 || area.width == 0 {
+        return;
     }
-    let summary_width = console::measure_text_width(&summary) as u16;
+    let inner_left = area.x + design::PAGE_PAD;
+    let inner_right = area.right().saturating_sub(design::PAGE_PAD);
+    let mut label_x = inner_left;
+    if !app.sidebar_visible {
+        let name = match app.selected_details() {
+            Some(details) => details.reference.clone(),
+            None => app.t("Workspaces").to_string(),
+        };
+        let width = 2 + console::measure_text_width(&name) as u16;
+        if label_x + width <= inner_right {
+            let rect = Rect::new(label_x, area.y, width, 1);
+            widgets::put(
+                buf,
+                label_x,
+                area.y,
+                1,
+                "▥",
+                Style::new().fg(theme.accent_color()).bg(theme.panel()),
+            );
+            widgets::put(
+                buf,
+                label_x + 2,
+                area.y,
+                width.saturating_sub(2),
+                &name,
+                Style::new().fg(theme.text_secondary()).bg(theme.panel()),
+            );
+            hits.push(Hit::new(rect, HitAction::WorkspaceSwitcher));
+            label_x = label_x + width + design::INLINE_GAP;
+        }
+    }
     let mut tabs = Vec::with_capacity(3);
-    let mut tabs_width = 0u16;
     for view in [View::Overview, View::Changes, View::Activity] {
         let spinner = view == View::Activity && app.activity.running();
         let label = if spinner {
@@ -210,55 +253,71 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
         } else {
             format!("{} {}", view.index() + 1, app.t(view.label()))
         };
-        let width = console::measure_text_width(&label) as u16 + design::BUTTON_PAD * 2;
-        tabs_width += width + 1;
+        let width = console::measure_text_width(&label) as u16 + design::TAB_PAD * 2;
         tabs.push((view, label, width));
     }
-    let base = area.x + 1 + chip_width + if chip.is_some() { 1 } else { 0 };
-    let show_summary = !app.workspaces.is_empty()
-        && area.width >= 72
-        && base + tabs_width + summary_width + 3 <= area.right();
-    let separator = if show_summary {
-        area.right().saturating_sub(summary_width + 2)
-    } else {
-        area.right().saturating_sub(1)
-    };
-    let mut x = area.x + 1;
-    if let Some(chip) = chip {
-        let room = separator.saturating_sub(x);
-        let width = chip_width.min(room);
-        if width >= 6 {
-            let rect = Rect::new(x, area.y, width, 1);
-            let label = crate::input::fit(&chip, width.saturating_sub(2) as usize);
-            widgets::button(buf, rect, &label, theme.button_secondary());
-            hits.push(Hit::new(rect, HitAction::WorkspaceSwitcher));
-            x += width + 1;
-        }
-    }
-    for (view, label, full) in tabs {
-        let room = separator.saturating_sub(x);
-        if full > room && (view != app.view || room < 6) {
+    let start_rect_x = label_x.saturating_sub(design::TAB_PAD).max(area.x);
+    let mut cursor = start_rect_x;
+    for (view, label, full_width) in tabs {
+        let room = inner_right.saturating_sub(cursor);
+        if full_width > room && (view != app.view || room < 6) {
             continue;
         }
-        let width = full.min(room);
-        let text = crate::input::fit(
-            &label,
-            width.saturating_sub(design::BUTTON_PAD * 2) as usize,
-        );
-        let rect = Rect::new(x, area.y, width, 1);
+        let width = full_width.min(room);
+        let text_room = width.saturating_sub(design::TAB_PAD * 2) as usize;
+        let text = crate::input::fit(&label, text_room);
+        let rect = Rect::new(cursor, area.y, width, 1);
         let style = if view == app.view {
-            theme.segment_active()
+            theme.tab_active()
         } else {
-            theme.segment_idle()
+            theme.tab_idle()
         };
-        widgets::button(buf, rect, &text, style);
+        widgets::put(
+            buf,
+            rect.x + design::TAB_PAD,
+            area.y,
+            width.saturating_sub(design::TAB_PAD * 2),
+            &text,
+            style,
+        );
         hits.push(Hit::new(rect, HitAction::Tab(view)));
-        x += width + 1;
+        cursor = rect.right();
     }
-    if !show_summary {
+    let tabs_end = cursor;
+    if app.workspaces.is_empty() {
         return;
     }
-    let dot_x = area.right().saturating_sub(summary_width + 2);
+    let summary = match app.selected_snapshot() {
+        Some(_) => {
+            let text = app.status_summary();
+            if text.is_empty() {
+                app.t("Clean").to_string()
+            } else {
+                text
+            }
+        }
+        None => app.t("Inspecting").to_string(),
+    };
+    let full = if app.selected_snapshot().is_some() {
+        let age = app.updated_ago();
+        let age = lower_first(&age);
+        format!("{} · {}", summary, app.tr("Status {age}", &[("age", &age)]))
+    } else {
+        summary.clone()
+    };
+    let candidates = [full, summary];
+    let mut chosen = None;
+    for candidate in &candidates {
+        let width = 2u16.saturating_add(console::measure_text_width(candidate) as u16);
+        if tabs_end + design::INLINE_GAP + width <= inner_right {
+            chosen = Some((candidate.as_str(), width));
+            break;
+        }
+    }
+    let Some((text, width)) = chosen else {
+        return;
+    };
+    let x = inner_right.saturating_sub(width);
     let color = app
         .selected_snapshot()
         .map(|snapshot| {
@@ -275,7 +334,7 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
         .unwrap_or(theme.text_muted());
     widgets::put(
         buf,
-        dot_x,
+        x,
         area.y,
         1,
         if app.selected_snapshot().is_some() {
@@ -287,10 +346,10 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     );
     widgets::put(
         buf,
-        dot_x + 2,
+        x + 2,
         area.y,
-        area.right().saturating_sub(dot_x + 2),
-        &summary,
+        width.saturating_sub(2),
+        text,
         Style::new().fg(theme.text_muted()).bg(theme.panel()),
     );
 }
@@ -313,12 +372,12 @@ fn render_toast(app: &App, main: Rect, buf: &mut Buffer) {
     let min = design::TOAST_MIN_WIDTH.min(max);
     let width = ((console::measure_text_width(&text) as u16 + 4).clamp(min, max)).max(1);
     let rect = Rect::new(
-        main.right().saturating_sub(width + 2),
-        main.bottom().saturating_sub(design::TOAST_HEIGHT + 1),
+        main.right().saturating_sub(width + design::PAGE_PAD),
+        main.bottom().saturating_sub(design::TOAST_HEIGHT + 2),
         width,
         design::TOAST_HEIGHT,
     );
-    if rect.width < 8 || rect.y < main.y {
+    if rect.width < 8 || rect.y < main.y + design::PAGE_PAD {
         return;
     }
     let border = Style::new().fg(color).bg(theme.panel());
@@ -331,5 +390,13 @@ fn render_toast(app: &App, main: Rect, buf: &mut Buffer) {
             &text,
             Style::new().fg(theme.text_primary()).bg(theme.panel()),
         );
+    }
+}
+
+fn lower_first(value: &str) -> String {
+    let mut chars = value.chars();
+    match chars.next() {
+        Some(first) => first.to_lowercase().chain(chars).collect(),
+        None => String::new(),
     }
 }

@@ -1,0 +1,30 @@
+ grazing
+ Workspaces          │  1 Overview  2 Changes  3 Activity                 ● 1 conflict · 5 changes
+ / Filter            │
+─────────────────────│  apps/demo  Branch demo                                              AGENTS
+ ▸ ●demo  1 conflict │  ↳ polish the dashboard typography and spacing
+    ↳ polish the das…│  /tmp/home/.grazing/workspace/apps/demo · Source /tmp/apps
+                     │  Ahead/behind vs local base ref (not fetched) · F fetch
+                     │
+      ┌─ New workspace ──────────────────────────────────────────────────────────────────────┐────
+      │                                                                                      │
+      │  1. Source › 2. Intent › 3. Name › 4. Base › 5. Preview                              │the…
+      │                                                                                      │the…
+      │  ──────────────────────────────────────────────────────────────────────────────────  │
+      │  What are you working on?                                                            │────
+      │   polish the dashboard typography and spacing                                        │
+      │                                                                                      │
+      │  Describe the change in any language · the model returns three branch names          │
+      │  tab Type a name yourself                                                            │
+      │                                                                                      │
+      │   esc Back                                                                 ↵ Next    │
+      │                                                                                      │
+      └──────────────────────────────────────────────────────────────────────────────────────┘
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+─────────────────────│
+ Mem …        Disk … │

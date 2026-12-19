@@ -441,3 +441,55 @@
   height: auto;
   max-height: min(37.7em, calc(100% - 16px));
 }
+
+.tui-build {
+  width: min(88ch, calc(100% - 16px));
+  height: auto;
+  max-height: min(43.5em, calc(100% - 16px));
+}
+
+.tui-steps {
+  justify-content: flex-start;
+  gap: 4px;
+  margin-left: 0;
+  padding: 2px 16px 10px;
+}
+
+.tui-build-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  gap: 8px;
+  padding: 10px 16px 4px;
+  border-top: 1px solid var(--tui-line);
+}
+
+.tui-build-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 180px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.tui-build-list.is-names,
+.tui-build-list.is-bases {
+  min-height: 0;
+  max-height: 160px;
+}
+
+.tui-hint-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.tui-hint-row .tui-hint {
+  color: var(--tui-muted);
+  font-size: 8.5px;
+}
+
+.tui-hint-row .tui-hint b {
+  color: var(--tui-accent);
+  font-weight: 600;
+}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type Dispatch, type MouseEvent } from 'react';
-import { projectStatusText } from './data';
+import { projectChangesText, projectGitText } from './data';
 import { selectedWorkspace } from './state';
 import { tuiT, tuiTr } from './copy';
 import type { Action, TuiState } from './types';
@@ -35,10 +35,12 @@ export function Overview({ state, dispatch, onContext }: Props) {
             className="tui-link"
             onClick={() => dispatch({ type: 'runCommand', command: { kind: 'newWorkspace' } })}
           >
-            {t('n   Create your first workspace')}
+            <b>n</b>
+            {t('Create your first workspace')}
           </button>
           <button type="button" tabIndex={-1} className="tui-link is-dim" onClick={() => dispatch({ type: 'runCommand', command: { kind: 'help' } })}>
-            {t('?   Keys')}
+            <b>?</b>
+            {t('Keys')}
           </button>
         </div>
       </div>
@@ -68,6 +70,14 @@ export function Overview({ state, dispatch, onContext }: Props) {
       <div className="tui-ov-path">{t('Ahead/behind vs local base ref (not fetched) · F fetch')}</div>
       <div className="tui-rule" />
       <div className="tui-table-wrap" ref={listRef}>
+        {workspace.projects.length === 0 ? (
+          <div className="tui-empty tui-table-empty">
+            <b>{t('No projects in this workspace · press a to add one')}</b>
+            <span>
+              <b>a</b> {t('Add project')}
+            </span>
+          </div>
+        ) : (
         <div className="tui-table">
           <div className="tui-tr tui-th">
             <span />
@@ -80,9 +90,6 @@ export function Overview({ state, dispatch, onContext }: Props) {
             <span className="tui-col-conflict">{t('Conflict')}</span>
             <span className="tui-col-last">{t('Last')}</span>
           </div>
-          {workspace.projects.length === 0 ? (
-            <div className="tui-row-note">{t('No projects in this workspace · press a to add one')}</div>
-          ) : null}
           {workspace.projects.map((item) => {
             const selected = item.name === state.project;
             const health = !item.present || item.error || item.conflicts > 0 ? 'red' : item.dirty > 0 ? 'yellow' : (item.ahead ?? 0) > 0 || (item.unpushed ?? 0) > 0 ? 'blue' : 'green';
@@ -129,8 +136,9 @@ export function Overview({ state, dispatch, onContext }: Props) {
             );
           })}
         </div>
+        )}
       </div>
-      <div className="tui-detail">
+      <div className="tui-detail" key={project?.name ?? 'none'}>
         {project ? (
           <>
             <div className="tui-detail-head">
@@ -143,8 +151,11 @@ export function Overview({ state, dispatch, onContext }: Props) {
               {tr('{branch} · base {base} · {status}', {
                 branch: project.branch || t('Detached'),
                 base: project.base || '-',
-                status: projectStatusText(project, language)
+                status: projectChangesText(project, language)
               })}
+            </div>
+            <div className={`tui-detail-git ${project.conflicts > 0 ? 'is-red' : ''}`}>
+              {projectGitText(project, language)}
             </div>
             <div className="tui-detail-files">
               {project.last ? (

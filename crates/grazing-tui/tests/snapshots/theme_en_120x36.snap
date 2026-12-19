@@ -1,0 +1,36 @@
+ grazing
+ Workspaces          │  1 Overview  2 Changes  3 Activity                   ● 1 conflict · 5 changes · Status just now
+ / Filter            │
+─────────────────────│  apps/demo  Branch demo                                                                  AGENTS
+ ▸ ●demo  1 conflict │  ↳ polish the dashboard typography and spacing
+    ↳ polish the das…│  /tmp/h┌─ Theme ──────────────────────────────────────────────────┐
+                     │  Ahead/│                                                          │
+                     │        │  ▸ ● grazing               ██ ██ ██  Current             │
+                     │  ──────│      catppuccin            ██ ██ ██                      │────────────────────────────
+                     │      Pr│      catppuccin-latte      ██ ██ ██                      │
+                     │  ▸ ● gr│      terminal              ██ ██ ██                      │ish the dashboard · 57y ago
+                     │    ● gr│      tokyo-night           ██ ██ ██                      │ish the dashboard · 57y ago
+                     │        │      tokyo-night-day       ██ ██ ██                      │
+                     │  ──────│      dracula               ██ ██ ██                      │────────────────────────────
+                     │  grazin│      nord                  ██ ██ ██                      │
+                     │  demo ·│      gruvbox               ██ ██ ██                      │
+                     │  1 conf│      gruvbox-light         ██ ██ ██                      │
+                     │  Last 0│      one-dark              ██ ██ ██                      │
+                     │        │      one-light             ██ ██ ██                      │
+                     │        │      solarized             ██ ██ ██                      │
+                     │        │      solarized-light       ██ ██ ██                      │
+                     │        │      kanagawa              ██ ██ ██                      │
+                     │        │      kanagawa-lotus        ██ ██ ██                      │
+                     │        │      rose-pine             ██ ██ ██                      │
+                     │        │      rose-pine-dawn        ██ ██ ██                      │
+                     │        │      vesper                ██ ██ ██                      │
+                     │        │                                                          │
+                     │        │   ↵ Apply     esc Cancel   19 built-in themes            │
+                     │        │                                                          │
+                     │        └──────────────────────────────────────────────────────────┘
+                     │
+                     │
+                     │
+                     │
+─────────────────────│
+ Mem …        Disk … │

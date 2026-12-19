@@ -1,0 +1,30 @@
+ grazing
+ Workspaces          │  1 Overview  2 Changes  3 Activity                 ● 1 conflict · 5 changes
+ / Filter            │
+─────────────────────│  apps/demo  Branch demo                                              AGENTS
+ ▸ ●demo  1 conflict │  ↳ polish the dashboard typography and spacing
+    ↳ polish the das…│  /tmp/home/.grazing/workspace/apps/demo · Source /tmp/apps
+                     │  Ahead/behind vs local base ref (not fetched) · F fetch
+      ┌─ Agent tools · apps/demo ────────────────────────────────────────────────────────────┐
+      │                                                                                      │────
+      │  Workspace path  /tmp/home/.grazing/workspace/apps/demo                              │
+      │  Tool            Orca                                                                │the…
+      │                                                                                      │the…
+      │  Project name                                                                        │
+      │   polish the dashboard typography and spacing                                        │────
+      │                                                                                      │
+      │  Create Orca project “polish the dashboard typography and spacing”                   │
+      │  Confirming attaches the workspace folder and opens or switches to Orca              │
+      │                                                                                      │
+      │  The workspace path is added as a folder project                                     │
+      │                                                                                      │
+      │   ↵ Attach    esc Back                                                               │
+      │                                                                                      │
+      └──────────────────────────────────────────────────────────────────────────────────────┘
+                     │
+                     │
+                     │
+                     │
+                     │
+─────────────────────│
+ Mem …        Disk … │

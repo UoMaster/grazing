@@ -230,7 +230,7 @@ pub fn render(
     app: &App,
 ) {
     widgets::fill(buf, area, Style::new().bg(theme.panel()));
-    let mut right = area.right().saturating_sub(1);
+    let mut right = area.right().saturating_sub(design::PAGE_PAD);
     let global = [
         ("?", app.t("Keys"), Command::Help),
         ("^p", app.t("Command"), Command::Palette),
@@ -271,8 +271,8 @@ pub fn render(
             HitAction::Footer(command),
         ));
     }
-    let limit = right.saturating_sub(1);
-    let mut x = area.x + 1;
+    let limit = right.saturating_sub(design::INLINE_GAP);
+    let mut x = area.x + design::PAGE_PAD;
     for hint in hints {
         let width = (console::measure_text_width(hint.key)
             + 1

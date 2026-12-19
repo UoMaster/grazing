@@ -1,0 +1,36 @@
+ grazing
+ Workspaces          │  1 Overview  2 Changes  3 Activity
+ / Filter            │
+─────────────────────│
+ No projects         │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │                     ┌──────────────────────────────────────────────────────┐
+                     │                     │                                                      │
+                     │                     │  grazing                                             │
+                     │                     │  Multi-project Git worktrees                         │
+                     │                     │                                                      │
+                     │                     │  n   Create your first workspace                     │
+                     │                     │                                                      │
+                     │                     │  ?   Keys                                            │
+                     │                     └──────────────────────────────────────────────────────┘
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+─────────────────────│
+ Mem …        Disk … │  j/k Workspace  ↵ Main  / Filter  n New         ? Keys  ^p Command  t Theme  s Settings  q Quit

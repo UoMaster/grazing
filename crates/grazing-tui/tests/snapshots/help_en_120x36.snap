@@ -1,0 +1,36 @@
+ grazing
+ Workspaces          │  1 Overview  2 Changes  3 Activity                   ● 1 conflict · 5 changes · Status just now
+ / Filter            │
+─────────────────────│  apps/demo  Branch demo                                                                  AGENTS
+ ▸ ●demo  1 conflict │  ┌─ Keys ───────────────────────────────────────────────────────────────┐
+    ↳ polish the das…│  │                                                                      │
+                     │  │  Navigation                                                        ▐ │
+                     │  │    j/k  ↑/↓    Move selection                                      ▐ │
+                     │  │    h/l  ←/→    Sidebar / main                                      ▐ │──────────────────────
+                     │  │    [ / ]       Previous / next workspace                           ▐ │
+                     │  │    g / G       First / last                                        ▐ │e dashboard · 57y ago
+                     │  │    tab         Next view                                           ▐ │e dashboard · 57y ago
+                     │  │    1 / 2 / 3   Overview / Changes / Activity                       ▐ │
+                     │  │    m           Context menu                                        ▐ │──────────────────────
+                     │  │    ↵           Open, menu, or patch                                ▐ │
+                     │  │    esc         Back                                                ▐ │
+                     │  │    z           Show or hide the sidebar                            ▐ │
+                     │  │                                                                    ▐ │
+                     │  │  Mouse                                                             ▐ │
+                     │  │    Click       Open, focus, or run                                 ▐ │
+                     │  │    Drag        Select and copy text                                ▐ │
+                     │  │                                                                    ▐ │
+                     │  │  Workspaces                                                        ▐ │
+                     │  │    n           New workspace                                       ▐ │
+                     │  │    a           Add project                                         ▐ │
+                     │  │    x           Run command in every project                        ▐ │
+                     │  │    d / D       Changes · all / project                             ▐ │
+                     │  │    y / o       Copy / open path                                    ▐ │
+                     │  │                                                                      │
+                     │  │   esc Close                                              j/k Scroll  │
+                     │  │                                                                      │
+                     │  └──────────────────────────────────────────────────────────────────────┘
+                     │
+                     │
+─────────────────────│
+ Mem …        Disk … │

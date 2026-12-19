@@ -948,3 +948,167 @@
   color: var(--tui-faint);
   font-style: normal;
 }
+
+.tui-dialog-bar {
+  height: 26px;
+  padding: 0 16px;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.tui-dialog-bar > b {
+  color: var(--tui-accent);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.tui-dialog.is-danger .tui-dialog-bar > b {
+  color: var(--tui-red);
+}
+
+.tui-dialog-actions,
+.tui-dialog-foot {
+  margin-top: 6px;
+  padding: 6px 16px 10px;
+  border-top: 0;
+  gap: 4px 12px;
+}
+
+.tui-dialog-actions {
+  justify-content: flex-start;
+}
+
+.tui-dialog-foot .tui-hint {
+  gap: 4px;
+  color: var(--tui-muted);
+  font-size: 8.5px;
+}
+
+.tui-dialog-foot .tui-hint b {
+  color: var(--tui-accent);
+  font-weight: 600;
+}
+
+.tui-dialog-foot .tui-hint + .tui-hint {
+  margin-left: 12px;
+}
+
+.tui-foot-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--tui-muted);
+}
+
+.tui-foot-note .tui-hint b {
+  color: var(--tui-accent);
+  font-weight: 600;
+}
+
+.tui-palette {
+  height: auto;
+  max-height: min(37.7em, calc(100% - 16px));
+}
+
+.tui-palette-field {
+  height: 30px;
+  padding: 4px 16px 0;
+  gap: 8px;
+  background: transparent;
+}
+
+.tui-palette-field input {
+  height: 24px;
+  padding: 0 6px;
+  background: var(--tui-surface-hi);
+}
+
+.tui-list-rule {
+  margin: 8px 16px 0;
+}
+
+.tui-palette-list,
+.tui-picker-list {
+  padding: 6px 16px 2px;
+}
+
+.tui-picker {
+  height: auto;
+  max-height: min(37.7em, calc(100% - 16px));
+}
+
+.tui-theme-dialog {
+  height: auto;
+  max-height: min(37.7em, calc(100% - 16px));
+}
+
+.tui-theme-list {
+  padding: 6px 16px 2px;
+}
+
+.tui-help {
+  max-height: min(34.8em, calc(100% - 16px));
+}
+
+.tui-help-body {
+  padding: 10px 16px 4px;
+}
+
+.tui-context {
+  padding: 6px 0;
+}
+
+.tui-context-title {
+  padding: 0 16px 6px;
+}
+
+.tui-context-items {
+  padding: 0 8px;
+}
+
+.tui-context-item {
+  min-height: 22px;
+  padding: 0 8px;
+}
+
+.tui-context-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 6px 16px 0;
+  border-top: 0;
+}
+
+.tui-context-foot .tui-hint {
+  color: var(--tui-muted);
+  font-size: 8.5px;
+}
+
+.tui-context-foot .tui-hint b {
+  color: var(--tui-accent);
+  font-weight: 600;
+}
+
+.tui-agents .tui-build-body {
+  gap: 8px;
+  padding: 10px 16px 4px;
+}
+
+.tui-field-label span b {
+  color: var(--tui-accent);
+  font-weight: 600;
+}
+
+.tui-toggles {
+  margin-top: 10px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.tui-palette-list,
+.tui-picker-list,
+.tui-theme-list,
+.tui-agents-list {
+  flex: 0 1 auto;
+}

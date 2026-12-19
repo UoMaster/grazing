@@ -10,8 +10,7 @@ pub(super) fn render_input(
     theme: &Theme,
 ) {
     let area = buf.area;
-    let extra = input.detail.len() as u16;
-    let height = design::INPUT_BASE_HEIGHT + extra;
+    let height = design::input_height(area, input.detail.len());
     let Some(modal) = Modal::render(
         buf,
         area,
@@ -24,50 +23,43 @@ pub(super) fn render_input(
         return;
     };
     let body = modal.body;
-    if body.height > 0 {
-        widgets::put(
-            buf,
-            body.x,
-            body.y,
-            body.width,
-            &input.label,
-            Style::new().fg(theme.text_muted()).bg(theme.panel()),
-        );
-    }
+    put_row(
+        buf,
+        body,
+        0,
+        &input.label,
+        Style::new().fg(theme.text_muted()).bg(theme.panel()),
+    );
     if body.height > 1 {
         let field = Rect::new(body.x, body.y + 1, body.width, 1);
         widgets::field(buf, field, &input.input, true, theme);
     }
     for (index, detail) in input.detail.iter().enumerate() {
-        let y = body.y + 3 + index as u16;
-        if y >= body.bottom() {
-            break;
-        }
-        widgets::put(
+        put_row(
             buf,
-            body.x,
-            y,
-            body.width,
+            body,
+            3 + index as u16,
             detail,
             Style::new().fg(theme.text_muted()).bg(theme.panel()),
         );
     }
-    let message_y = body.y + 3 + extra;
-    if message_y < body.bottom() {
-        let message = input.error.as_deref().unwrap_or(&input.hint);
-        widgets::put(
+    let message_row = 4 + input.detail.len() as u16;
+    if input.error.is_some() {
+        let text = format!("! {}", input.error.as_deref().unwrap_or_default());
+        put_row(
             buf,
-            body.x,
-            message_y,
-            body.width,
-            message,
-            Style::new()
-                .fg(if input.error.is_some() {
-                    theme.danger()
-                } else {
-                    theme.text_faint()
-                })
-                .bg(theme.panel()),
+            body,
+            message_row,
+            &text,
+            Style::new().fg(theme.danger()).bg(theme.panel()),
+        );
+    } else {
+        put_row(
+            buf,
+            body,
+            message_row,
+            &input.hint,
+            Style::new().fg(theme.text_faint()).bg(theme.panel()),
         );
     }
     let primary_label = format!("↵ {}", app.t(input.action.primary()));
@@ -99,7 +91,7 @@ pub(super) fn render_picker(
     theme: &Theme,
 ) {
     let area = buf.area;
-    let height = design::list_modal_height(area, picker.items.len(), design::LIST_MIN_HEIGHT);
+    let height = design::list_modal_height(area, picker.items.len());
     let Some(modal) = Modal::render(
         buf,
         area,
@@ -112,13 +104,22 @@ pub(super) fn render_picker(
         return;
     };
     let body = modal.body;
-    if body.height < 3 {
-        modal::footer_hint(buf, modal.footer, &picker.hint, theme);
+    if body.height < design::LIST_HEADER_ROWS {
+        modal::hints(
+            buf,
+            modal.footer,
+            &[
+                ("type", app.t("Filter")),
+                ("↵", app.t("Choose")),
+                ("esc", app.t("Back")),
+            ],
+            theme,
+        );
         return;
     }
     let visible = picker.visible();
     let count = visible.len().to_string();
-    let count_width = console::measure_text_width(&count).min(4) as u16 + 1;
+    let count_width = console::measure_text_width(&count).min(4) as u16;
     widgets::put(
         buf,
         body.x,
@@ -130,7 +131,7 @@ pub(super) fn render_picker(
     let field = Rect::new(
         body.x + 2,
         body.y,
-        body.width.saturating_sub(2 + count_width),
+        body.width.saturating_sub(2 + count_width + 2).max(1),
         1,
     );
     widgets::field(buf, field, &picker.input, true, theme);
@@ -155,15 +156,15 @@ pub(super) fn render_picker(
     );
     widgets::hline(
         buf,
-        Rect::new(body.x, body.y + 1, body.width, 1),
-        body.y + 1,
+        Rect::new(body.x, body.y + 2, body.width, 1),
+        body.y + 2,
         Style::new().fg(theme.divider()).bg(theme.panel()),
     );
     let list = Rect::new(
         body.x,
-        body.y + 2,
+        body.y + design::LIST_HEADER_ROWS,
         body.width,
-        body.height.saturating_sub(2),
+        body.height.saturating_sub(design::LIST_HEADER_ROWS),
     );
     hits.push(Hit::new(list, HitAction::Scroll(ScrollArea::Picker)));
     let view = list.height as usize;
@@ -234,7 +235,16 @@ pub(super) fn render_picker(
             )],
         );
     }
-    modal::footer_hint(buf, modal.footer, &picker.hint, theme);
+    modal::hints(
+        buf,
+        modal.footer,
+        &[
+            ("type", app.t("Filter")),
+            ("↵", app.t("Choose")),
+            ("esc", app.t("Back")),
+        ],
+        theme,
+    );
     if visible.len() > view {
         widgets::scrollbar(
             buf,
@@ -245,4 +255,11 @@ pub(super) fn render_picker(
         );
     }
     hits.push(Hit::new(modal.footer, HitAction::OverlayClose));
+}
+
+fn put_row(buf: &mut Buffer, body: Rect, row: u16, text: &str, style: Style) {
+    let y = body.y.saturating_add(row);
+    if y < body.bottom() {
+        widgets::put(buf, body.x, y, body.width, text, style);
+    }
 }

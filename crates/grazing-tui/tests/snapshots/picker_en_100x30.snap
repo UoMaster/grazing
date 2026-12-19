@@ -1,0 +1,30 @@
+ grazing
+ Workspaces          │  1 Overview  2 Changes  3 Activity                 ● 1 conflict · 5 changes
+ / Filter            │
+─────────────────────│  apps/demo  Branch demo                                              AGENTS
+ ▸ ●demo  1 conflict │  ↳ polish the dashboard typography and spacing
+    ↳ polish the das…│  /tmp/home/.grazing/workspace/apps/demo · Source /tmp/apps
+                     │  Ahead/behind vs local base ref (not fetched) · F fetch
+                     │
+                     │  ──────────────────────────────────────────────────────────────────────────
+              ┌─ Base · grazing-core ────────────────────────────────────────────────┐
+              │                                                                      │ polish the…
+              │  /  Type to filter                                                3  │ polish the…
+              │                                                                      │
+              │  ──────────────────────────────────────────────────────────────────  │────────────
+              │    ● main                                                            │ore
+              │  ▸   dev                                                             │d 1)
+              │      release/v2                                                      │
+              │                                                                      │
+              │  type Filter  ↵ Choose  esc Back                                     │
+              │                                                                      │
+              └──────────────────────────────────────────────────────────────────────┘
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+─────────────────────│
+ Mem …        Disk … │

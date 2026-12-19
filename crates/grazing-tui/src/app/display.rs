@@ -39,10 +39,6 @@ impl App {
         }
     }
 
-    pub fn list_updated_ago(&self) -> String {
-        self.age_label(self.last_list.elapsed().as_secs())
-    }
-
     pub fn sidebar_width(&self, total: u16) -> u16 {
         let visible = match self.sidebar_override {
             Some(show) => show && total >= design::SIDEBAR_TOGGLE_WIDTH,

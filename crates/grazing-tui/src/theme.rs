@@ -205,12 +205,26 @@ impl Theme {
             .add_modifier(Modifier::BOLD)
     }
 
-    pub fn segment_active(&self) -> Style {
-        self.button_primary()
+    pub fn tab_active(&self) -> Style {
+        Style::new()
+            .fg(self.accent)
+            .bg(self.panel_bg)
+            .add_modifier(Modifier::BOLD | Modifier::UNDERLINED)
     }
 
-    pub fn segment_idle(&self) -> Style {
-        Style::new().fg(self.text_muted()).bg(self.surface0)
+    pub fn tab_idle(&self) -> Style {
+        Style::new().fg(self.text_muted()).bg(self.panel_bg)
+    }
+
+    pub fn mode_active(&self) -> Style {
+        Style::new()
+            .fg(self.text_primary())
+            .bg(self.control_active())
+            .add_modifier(Modifier::BOLD)
+    }
+
+    pub fn mode_idle(&self) -> Style {
+        Style::new().fg(self.text_muted()).bg(self.page())
     }
 
     pub fn hover_bg(&self, bg: Color) -> Color {

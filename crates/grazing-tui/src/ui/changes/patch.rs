@@ -1,3 +1,4 @@
+use super::header::stats_text;
 use crate::app::App;
 use crate::hit::{Hit, HitAction, ScrollArea};
 use crate::theme::Theme;
@@ -49,22 +50,15 @@ pub(super) fn render_patch(
         } else {
             format!("+{} −{}", file.additions, file.deletions)
         }),
-        (None, Some(dir)) => Some(app.tr(
-            "{files} files  +{additions}  −{deletions}",
-            &[
-                ("files", &dir.files.to_string()),
-                ("additions", &dir.additions.to_string()),
-                ("deletions", &dir.deletions.to_string()),
-            ],
-        )),
+        (None, Some(dir)) => Some(stats_text(app, dir.files, dir.additions, dir.deletions)),
         _ => None,
     };
     let overflow = !app.changes.wrap && app.changes.patch_width > app.changes.patch_code_width;
     let stats = stats.map(|stats| {
         if app.changes.patch_x > 0 {
-            format!("{stats}  ↔{}", app.changes.patch_x)
+            format!("{stats} ↔{}", app.changes.patch_x)
         } else if overflow {
-            format!("{stats}  ↔")
+            format!("{stats} ↔")
         } else {
             stats
         }
@@ -74,34 +68,36 @@ pub(super) fn render_patch(
         .map(|stats| console::measure_text_width(stats) as u16)
         .unwrap_or(0);
     let active = app.changes.patch_focus;
-    let title_text = if active {
-        format!("▸ {title}")
-    } else {
-        format!("  {title}")
-    };
     widgets::put(
         buf,
-        area.x + 1,
+        area.x,
         area.y,
-        area.width.saturating_sub(2 + stats_width + 2),
-        &title_text,
+        1,
+        if active { "▸" } else { " " },
         Style::new()
-            .fg(if active {
-                theme.accent_color()
-            } else {
-                theme.text_muted()
-            })
+            .fg(theme.accent_color())
             .bg(theme.page())
-            .add_modifier(if active {
-                Modifier::BOLD
-            } else {
-                Modifier::empty()
-            }),
+            .add_modifier(Modifier::BOLD),
     );
+    let title_style = Style::new()
+        .fg(if active {
+            theme.accent_color()
+        } else {
+            theme.text_muted()
+        })
+        .bg(theme.page())
+        .add_modifier(if active {
+            Modifier::BOLD
+        } else {
+            Modifier::empty()
+        });
+    let title_width = area.width.saturating_sub(2 + stats_width + 2);
+    let shown = fit_patch_title(&title, title_width.max(1) as usize);
+    widgets::put(buf, area.x + 2, area.y, title_width, &shown, title_style);
     if let Some(stats) = &stats {
         widgets::put_right(
             buf,
-            Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
+            Rect::new(area.x, area.y, area.width, 1),
             area.y,
             stats,
             Style::new().fg(theme.text_muted()).bg(theme.page()),
@@ -109,7 +105,7 @@ pub(super) fn render_patch(
     }
     widgets::hline(
         buf,
-        Rect::new(area.x, area.y + 1, area.width.saturating_sub(1), 1),
+        Rect::new(area.x, area.y + 1, area.width, 1),
         area.y + 1,
         Style::new().fg(theme.divider()).bg(theme.page()),
     );
@@ -308,4 +304,18 @@ fn patch_style(line: &str, theme: &Theme) -> Style {
 
 fn centered_text(buf: &mut Buffer, area: Rect, text: &str, style: Style) {
     widgets::center_lines(buf, area, &[(text, style)]);
+}
+
+fn fit_patch_title(title: &str, width: usize) -> String {
+    if console::measure_text_width(title) <= width {
+        return title.to_string();
+    }
+    if let Some((project, path)) = title.split_once('/') {
+        let leaf = path.rsplit('/').next().unwrap_or(path);
+        let short = format!("{project}/…/{leaf}");
+        if console::measure_text_width(&short) <= width {
+            return short;
+        }
+    }
+    widgets::elide_start(title, width)
 }

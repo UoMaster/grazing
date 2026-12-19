@@ -69,7 +69,7 @@ fn changes_renders_tree_patch_focus_and_bilingual_copy() {
         "Staged",
         "Base",
         "f Full",
-        "2 untracked files not included in this diff",
+        "2 untracked files not shown",
         "▾ grazing-core",
         "src",
         "README.md",
@@ -116,7 +116,7 @@ fn changes_renders_tree_patch_focus_and_bilingual_copy() {
         "已暂存",
         "基准",
         "全屏",
-        "有 2 个未跟踪文件未包含在此 diff 中",
+        "有 2 个未跟踪文件未显示",
     ] {
         assert!(has(&page, needle), "missing {needle:?}\n{page}");
     }

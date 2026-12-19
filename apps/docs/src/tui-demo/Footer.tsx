@@ -1,6 +1,6 @@
 import type { Dispatch, RefObject } from 'react';
 import { Hint } from './ui';
-import { selectedWorkspace } from './state';
+import { selectedWorkspace, topOverlay } from './state';
 import { tuiT } from './copy';
 import type { Action, DiffMode, TuiState } from './types';
 
@@ -20,6 +20,7 @@ export function Footer({ state, dispatch, activityRef, patchRef }: Props) {
   const language = state.language;
   const t = (en: string) => tuiT(language, en);
   const entries: Entry[] = [];
+  const top = topOverlay(state);
   const command = (kind: 'newWorkspace' | 'changes' | 'runAll' | 'help') => {
     dispatch({ type: 'runCommand', command: { kind } });
   };
@@ -90,6 +91,15 @@ export function Footer({ state, dispatch, activityRef, patchRef }: Props) {
     if (state.job) {
       entries.push({ keys: 'e', label: t('Stop'), run: () => dispatch({ type: 'openCancelJob' }) });
     }
+  }
+
+  if (top?.kind === 'context') {
+    entries.length = 0;
+    entries.push(
+      { keys: '↑↓', label: t('Move'), run: () => dispatch({ type: 'contextMove', delta: 1 }) },
+      { keys: '↵', label: t('Run'), run: () => dispatch({ type: 'contextRun' }) },
+      { keys: 'esc', label: t('Close'), run: () => dispatch({ type: 'closeOverlay' }) }
+    );
   }
 
   return (

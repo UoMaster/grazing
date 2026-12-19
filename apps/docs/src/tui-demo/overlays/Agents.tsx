@@ -1,6 +1,6 @@
 import type { Dispatch } from 'react';
 import { tuiT, tuiTr } from '../copy';
-import { Spinner } from '../ui';
+import { Hint, Spinner } from '../ui';
 import type { Action, Overlay, TuiState } from '../types';
 
 type Props = {
@@ -68,9 +68,9 @@ export function AgentsOverlay({ language, agents, dispatch }: Props) {
             {agents.error ? <div className="tui-error">! {agents.error}</div> : null}
           </div>
           <div className="tui-dialog-foot">
-            <span>
-              ↑↓ {t('Move')} · ↵ {t('Choose')} · esc {t('Skip')}
-            </span>
+            <Hint keys="↑↓" label={t('Move')} />
+            <Hint keys="↵" label={t('Choose')} />
+            <Hint keys="esc" label={t('Skip')} />
           </div>
         </>
       ) : (
@@ -105,7 +105,7 @@ export function AgentsOverlay({ language, agents, dispatch }: Props) {
             </div>
           </div>
           <div className="tui-build-note is-accent">
-            {tuiTr(language, 'Will create a new Orca project named “{name}”', { name })}
+            {tuiTr(language, 'Create Orca project “{name}”', { name })}
           </div>
           <div className="tui-build-note">{t('Confirming attaches the workspace folder and opens or switches to Orca')}</div>
           {agents.error ? <div className="tui-error">! {agents.error}</div> : null}

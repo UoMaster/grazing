@@ -11,16 +11,11 @@ use ratatui::style::{Modifier, Style};
 pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let area = buf.area;
     let theme = app.theme;
-    let max = area.height.saturating_sub(design::MODAL_MARGIN_Y);
-    let requested = (THEME_NAMES.len() as u16 + 4)
-        .clamp(12, design::LIST_MAX_HEIGHT)
-        .max(12);
-    let height = requested.min(max).max(3);
     let Some(modal) = Modal::render(
         buf,
         area,
         ModalWidth::Narrow,
-        height,
+        design::theme_height(area, THEME_NAMES.len()),
         app.t("Theme"),
         Tone::Normal,
         &theme,
@@ -74,17 +69,18 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
                 })
                 .bg(bg),
         );
-        let show_swatches = row.width >= 36;
-        let show_current = row.width >= 46;
+        let show_swatches = row.width >= 38;
+        let show_current = row.width >= 48;
+        let name_width = if show_swatches {
+            20
+        } else {
+            row.width.saturating_sub(4)
+        };
         widgets::put(
             buf,
             row.x + 4,
             y,
-            if show_swatches {
-                22
-            } else {
-                row.width.saturating_sub(4)
-            },
+            name_width,
             name,
             Style::new()
                 .fg(if active { theme.selection_fg() } else { fg })
@@ -108,7 +104,7 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
             {
                 widgets::put(
                     buf,
-                    row.x + 27 + slot as u16 * 3,
+                    row.x + 26 + slot as u16 * 3,
                     y,
                     2,
                     "██",
@@ -119,9 +115,9 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
         if show_current && active {
             widgets::put(
                 buf,
-                row.x + 38,
+                row.x + 36,
                 y,
-                row.width.saturating_sub(38),
+                row.width.saturating_sub(36),
                 app.t("Current"),
                 Style::new().fg(fg).bg(bg),
             );

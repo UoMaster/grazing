@@ -219,7 +219,7 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
             kind: 'input',
             title: t('Run in all projects'),
             label: t('Command'),
-            hint: t('Runs through sh -c · enter Run · esc Cancel'),
+            hint: t('Runs through sh -c'),
             detail: [
               tr('Runs in all {count} projects: {projects}', {
                 count: workspace.projects.length,
@@ -242,7 +242,7 @@ export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
             kind: 'input',
             title: tr('Run in {project}', { project: command.project }),
             label: t('Command'),
-            hint: t('Runs through sh -c · enter Run · esc Cancel'),
+            hint: t('Runs through sh -c'),
             detail: [
               tr('Runs in project: {project}', { project: command.project }),
               tr('Workspace: {reference}', { reference: workspace.reference })

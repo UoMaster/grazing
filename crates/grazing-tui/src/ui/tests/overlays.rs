@@ -8,7 +8,7 @@ fn modals_follow_width_tiers_and_footer_buttons() {
     app.open_help();
     let (rows, buffer, hits) = render(&mut app, 120, 36);
     let (x, _, width, height) = modal_box(&buffer, 120, 36).unwrap();
-    assert_eq!((x, width, height), (24, 72, 24));
+    assert_eq!((x, width, height), (24, 72, 28));
     let page = text(&rows);
     assert!(
         page.contains("Keys") && page.contains("Navigation") && page.contains("Move selection"),
@@ -25,13 +25,13 @@ fn modals_follow_width_tiers_and_footer_buttons() {
     let (rows, buffer, _) = render(&mut app, 120, 36);
     let (x, _, width, height) = modal_box(&buffer, 120, 36).unwrap();
     assert_eq!((x, width), (16, 88));
-    assert!((14..=26).contains(&height), "{height}");
+    assert_eq!(height, 29);
     let page = text(&rows);
     for needle in [
         "Command",
         "Type to filter commands and workspaces",
         "New workspace",
-        "enter Run · esc Close · type Search",
+        "enter Run  esc Close  type Search",
     ] {
         assert!(page.contains(needle), "missing {needle:?}\n{page}");
     }
@@ -40,20 +40,20 @@ fn modals_follow_width_tiers_and_footer_buttons() {
     app.open_settings();
     let (rows, buffer, _) = render(&mut app, 120, 36);
     let (_, _, width, height) = modal_box(&buffer, 120, 36).unwrap();
-    assert_eq!((width, height), (60, 10));
+    assert_eq!((width, height), (60, 11));
     let page = text(&rows);
     assert!(
         page.contains("Settings") && page.contains("General") && page.contains("Language"),
         "{page}"
     );
-    assert!(page.contains("j/k Move · ↵ Change · esc Close"), "{page}");
+    assert!(page.contains("j/k Move  ↵ Change  esc Close"), "{page}");
     app.overlays.clear();
 
     app.open_theme();
     let (rows, buffer, _) = render(&mut app, 120, 36);
     let (_, _, width, height) = modal_box(&buffer, 120, 36).unwrap();
     assert_eq!(width, 60);
-    assert!((12..=26).contains(&height), "{height}");
+    assert_eq!(height, 25);
     let page = text(&rows);
     assert!(
         page.contains("Theme") && page.contains("grazing") && page.contains("Current"),
@@ -93,7 +93,6 @@ fn modals_follow_width_tiers_and_footer_buttons() {
             project: "grazing-core".to_string(),
         },
         current: Some("main".to_string()),
-        hint: app.t("type Filter · ↵ Choose · esc Back").to_string(),
     }));
     let (rows, buffer, _) = render(&mut app, 120, 36);
     let (_, _, width, _) = modal_box(&buffer, 120, 36).unwrap();
@@ -103,7 +102,7 @@ fn modals_follow_width_tiers_and_footer_buttons() {
         page.contains("Base · grazing-core") && page.contains("●") && page.contains("▸"),
         "{page}"
     );
-    assert!(page.contains("type Filter · ↵ Choose · esc Back"), "{page}");
+    assert!(page.contains("type Filter  ↵ Choose  esc Back"), "{page}");
 }
 
 #[test]
@@ -213,7 +212,7 @@ fn agents_and_build_wizard_render_steps_and_footers() {
         "{page}"
     );
     assert!(page.contains("Nothing") && page.contains("Skip"), "{page}");
-    assert!(page.contains("↑↓ Move · ↵ Choose · esc Skip"), "{page}");
+    assert!(page.contains("↑↓ Move  ↵ Choose  esc Skip"), "{page}");
     app.handle(crate::task::Msg::AgentToolsLoaded {
         tools: vec![AgentTool {
             id: "orca".to_string(),
@@ -233,7 +232,7 @@ fn agents_and_build_wizard_render_steps_and_footers() {
     press(&mut app, crossterm::event::KeyCode::Enter);
     let (rows, buffer, _) = render(&mut app, 120, 36);
     let (_, _, width, height) = modal_box(&buffer, 120, 36).unwrap();
-    assert_eq!((width, height), (88, 14));
+    assert_eq!((width, height), (88, 16));
     let page = text(&rows);
     assert!(
         page.contains("Workspace path") && page.contains("Project name"),
@@ -347,7 +346,6 @@ fn overlays_render_in_chinese_without_overflow() {
             project: "grazing-core".to_string(),
         },
         current: Some("main".to_string()),
-        hint: app.t("type Filter · ↵ Choose · esc Back").to_string(),
     }));
     let (rows, _, _) = render(&mut app, 90, 28);
     assert!(has(&text(&rows), "基准"), "{}", text(&rows));

@@ -1,0 +1,30 @@
+ grazing
+ Workspaces          │  1 Overview  2 Changes  3 Activity                 ● 1 conflict · 5 changes
+ / Filter            │
+─────────────────────│  apps/demo  Branch demo                                              AGENTS
+ ▸ ●demo  1 conflict │  ↳ polish the dashboard typography and spacing
+    ↳ polish the das…│  /tmp/home/.grazing┌─ apps/demo ────────────────┐/tmp/apps
+                     │  Ahead/behind vs lo│                            │ fetch
+                     │                    │  ▸ Overview             1  │
+                     │  ──────────────────│    Changes              d  │──────────────────────────
+                     │      Project      C│    Activity             3  │nflict Last
+                     │  ▸ ● grazing-core  │    Run command          x  │     1 0123456 polish the…
+                     │    ● grazing-web   │    Add project          a  │     - 0123456 polish the…
+                     │                    │    Attach to agent tool    │
+                     │  ──────────────────│    Copy path            y  │──────────────────────────
+                     │  grazing-core  /tmp│    Open path            o  │demo/grazing-core
+                     │  demo · base main ·│    Remove workspace     X  │d 3 · untracked 1)
+                     │  1 conflict · Ahead│    Refresh              r  │
+                     │  Last 0123456 polis│    Fetch remotes        F  │
+                     │                    │                            │
+                     │                    └────────────────────────────┘
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+─────────────────────│
+ Mem …        Disk … │  ↑↓ Move  ↵ Run             ? Keys  ^p Command  t Theme  s Settings  q Quit

@@ -1,0 +1,36 @@
+ grazing
+ Workspaces          │  1 Overview  2 Changes  3 Activity                   ● 1 conflict · 5 changes · Status just now
+ / Filter            │
+─────────────────────│  apps/demo  Branch demo                                                                  AGENTS
+ ▸ ●demo  1 conflict │  ↳ polish the dashboard typography and spacing
+    ↳ polish the das…│  /tmp/home/.grazing/workspace/apps/demo · Source /tmp/apps
+                     │  Ahead/behind vs local base ref (not fetched) · F fetch
+                     │  ┌─ Remove workspace ───────────────────────────────────────────────────┐
+                     │  │                                                                      │──────────────────────
+                     │  │  Workspace apps/demo                                                 │
+                     │  │  Path: /tmp/home/.grazing/workspace/apps/demo                        │e dashboard · 57y ago
+                     │  │  Deletes the entire workspace directory, including non-Git files     │e dashboard · 57y ago
+                     │  │  (AGENTS.md, ignored files)                                          │
+                     │  │  Branches are kept in their source projects                          │──────────────────────
+                     │  │                                                                      │
+                     │  │  grazing-core · branch demo                                          │
+                     │  │    /tmp/home/.grazing/workspace/apps/demo/grazing-core               │
+                     │  │    Keep · changes 0 · unpushed 0 · unmerged 0 (base main)            │
+                     │  │  grazing-web · branch demo                                           │
+                     │  │    /tmp/home/.grazing/workspace/apps/demo/grazing-web                │
+                     │  │    Keep · changes 0 · unpushed 0 · unmerged 0 (base main)            │
+                     │  │                                                                      │
+                     │  │  ● b Keep branches                                                   │
+                     │  │  ○ f Force dirty worktrees                                           │
+                     │  │  ○ x Force branch delete                                             │
+                     │  │                                                                      │
+                     │  │   ↵ Confirm    esc Cancel                                            │
+                     │  │                                                                      │
+                     │  └──────────────────────────────────────────────────────────────────────┘
+                     │
+                     │
+                     │
+                     │
+                     │
+─────────────────────│
+ Mem …        Disk … │

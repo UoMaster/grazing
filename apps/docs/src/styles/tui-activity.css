@@ -116,3 +116,16 @@
   margin-left: auto;
   padding-right: 1ch;
 }
+
+.tui-activity-head {
+  min-height: 26px;
+  gap: 8px;
+}
+
+.tui-activity > .tui-rule {
+  margin-top: 6px;
+}
+
+.tui-activity-body {
+  padding-top: 2px;
+}

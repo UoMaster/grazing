@@ -1,5 +1,4 @@
 import type { CSSProperties, Dispatch } from 'react';
-import { tuiT } from '../copy';
 import type { Action, Overlay, TuiState } from '../types';
 
 type Props = {
@@ -8,8 +7,7 @@ type Props = {
   dispatch: Dispatch<Action>;
 };
 
-export function ContextOverlay({ language, context, dispatch }: Props) {
-  const t = (en: string) => tuiT(language, en);
+export function ContextOverlay({ context, dispatch }: Props) {
   const style: CSSProperties | undefined =
     context.x !== undefined && context.y !== undefined ? { left: context.x, top: context.y } : undefined;
   return (
@@ -30,7 +28,6 @@ export function ContextOverlay({ language, context, dispatch }: Props) {
           </button>
         ))}
       </div>
-      <div className="tui-context-foot">↑↓ {t('Move')} · ↵ {t('Run')} · esc {t('Close')}</div>
     </div>
   );
 }

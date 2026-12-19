@@ -119,22 +119,23 @@ export function workspaceSubtitle(workspace: Workspace, language: TuiLanguage): 
   return workspace.projects.map((item) => item.name).join(' · ') || tuiT(language, 'No projects');
 }
 
-export function projectStatusText(project: Project, language: TuiLanguage): string {
+export function projectChangesText(project: Project, language: TuiLanguage): string {
+  return project.dirty > 0
+    ? tuiTr(
+        language,
+        '{changes} changes (staged {staged} · unstaged {unstaged} · untracked {untracked})',
+        {
+          changes: project.dirty,
+          staged: project.staged,
+          unstaged: project.unstaged,
+          untracked: project.untracked
+        }
+      )
+    : tuiT(language, 'Clean');
+}
+
+export function projectGitText(project: Project, language: TuiLanguage): string {
   const parts: string[] = [];
-  parts.push(
-    project.dirty > 0
-      ? tuiTr(
-          language,
-          '{changes} changes (staged {staged} · unstaged {unstaged} · untracked {untracked})',
-          {
-            changes: project.dirty,
-            staged: project.staged,
-            unstaged: project.unstaged,
-            untracked: project.untracked
-          }
-        )
-      : tuiT(language, 'Clean')
-  );
   if (project.conflicts) {
     parts.push(
       tuiTr(language, project.conflicts === 1 ? '1 conflict' : '{count} conflicts', {

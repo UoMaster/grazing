@@ -2,7 +2,7 @@ import type { Dispatch, KeyboardEvent } from 'react';
 import { visibleBuildProjects } from '../state';
 import { branchesFor } from '../data';
 import { tuiT, tuiTr } from '../copy';
-import { Spinner } from '../ui';
+import { Hint, Spinner } from '../ui';
 import type { Action, BuildState, TuiState } from '../types';
 
 type Props = {
@@ -219,7 +219,7 @@ export function BuildOverlay({ state, build, dispatch }: Props) {
               />
             </div>
             <div className="tui-build-note">{t('Describe the change in any language · the model returns three branch names')}</div>
-            <div className="tui-build-note">{t('enter Generate · tab Type a name yourself · esc Back')}</div>
+            <div className="tui-build-note tui-hint-row"><Hint keys="tab" label={t('Type a name yourself')} /></div>
             {build.error ? <div className="tui-error">! {build.error}</div> : null}
           </>
         ) : null}
@@ -231,7 +231,6 @@ export function BuildOverlay({ state, build, dispatch }: Props) {
                 <Spinner active /> {t('Asking the model for three branch names…')}
               </div>
               <div className="tui-build-intent">↳ {build.intent}</div>
-              <div className="tui-build-note">{t('tab Type a name · esc Back')}</div>
             </>
           ) : build.manualMode || build.names.length === 0 ? (
             <>
@@ -282,7 +281,7 @@ export function BuildOverlay({ state, build, dispatch }: Props) {
                 ))}
               </div>
               {build.error ? <div className="tui-error">! {build.error}</div> : null}
-              <div className="tui-build-note">{t('enter Use · r Regenerate · tab Type a name · esc Back')}</div>
+              <div className="tui-build-note tui-hint-row"><Hint keys="1/2/3" label={t('Choose')} /><Hint keys="r" label={t('Regenerate')} /><Hint keys="tab" label={t('Type a name')} /></div>
             </>
           )
         ) : null}
@@ -291,7 +290,7 @@ export function BuildOverlay({ state, build, dispatch }: Props) {
           <>
             <div className="tui-field-label">
               {t('Base branches')}
-              <span>{t('enter Change · c Preview')}</span>
+              <span><b>enter</b> {t('Change')}</span>
             </div>
             <div className="tui-build-list is-bases">
               {selectedProjects.length === 0 ? <div className="tui-row-note">{t('No projects')}</div> : null}
@@ -325,10 +324,10 @@ export function BuildOverlay({ state, build, dispatch }: Props) {
           <>
             <div className="tui-build-kicker">{tr('Workspace {workspace}', { workspace: reference })}</div>
             <div className="tui-build-note">{tr('Path: {path}', { path: previewPath })}</div>
-            <div className="tui-build-note">
-              {tr('Branch {branch}', { branch: workspaceName })}
-              {build.intent.trim() ? ` · ${tr('Intent {intent}', { intent: build.intent.trim() })}` : ''}
-            </div>
+            <div className="tui-build-note">{tr('Branch {branch}', { branch: workspaceName })}</div>
+            {build.intent.trim() ? (
+              <div className="tui-build-note">{tr('Intent {intent}', { intent: build.intent.trim() })}</div>
+            ) : null}
             <div className="tui-build-note">
               {build.mode === 'create'
                 ? tr('AGENTS.md copied from {path}', { path: `${build.dir}/AGENTS.md` })

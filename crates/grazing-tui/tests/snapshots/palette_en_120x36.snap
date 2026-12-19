@@ -1,0 +1,36 @@
+ grazing
+ Workspaces          │  1 Overview  2 Changes  3 Activity                   ● 1 conflict · 5 changes · Status just now
+ / Filter            │
+────────────────┌─ Command ────────────────────────────────────────────────────────────────────────────┐        AGENTS
+ ▸ ●demo  1 conf│                                                                                      │
+    ↳ polish the│  /  Type to filter commands and workspaces                                       20  │
+                │                                                                                      │
+                │  ──────────────────────────────────────────────────────────────────────────────────  │
+                │  ▸ New workspace                                                                 n   │──────────────
+                │    Add project                                                                   a   │
+                │    Attach to agent tool                                                              │ard · 57y ago
+                │    Run command                                                                   x   │ard · 57y ago
+                │    Changes                                                                       d   │
+                │    Overview                                                                      1   │──────────────
+                │    Activity                                                                      3   │
+                │    Refresh                                                                       r   │
+                │    Fetch remotes                                                                 F   │
+                │    Upgrade                                                                       u   │
+                │    Copy workspace path                                                           y   │
+                │    Open workspace path                                                           o   │
+                │    Remove workspace                                                              X   │
+                │    Keys                                                                          ?   │
+                │    Theme                                                                         t   │
+                │    Settings                                                                      s   │
+                │    Quit                                                                          q   │
+                │    Workspace  apps/demo                                                 2 projects   │
+                │    Project  grazing-core · apps/demo                                          demo   │
+                │    Project  grazing-web · apps/demo                                           demo   │
+                │                                                                                      │
+                │  enter Run  esc Close  type Search                                                   │
+                │                                                                                      │
+                └──────────────────────────────────────────────────────────────────────────────────────┘
+                     │
+                     │
+─────────────────────│
+ Mem …        Disk … │

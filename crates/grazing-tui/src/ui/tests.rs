@@ -166,6 +166,26 @@ fn render(app: &mut App, width: u16, height: u16) -> (Vec<String>, Buffer, Vec<H
     (rows, buffer, hits)
 }
 
+fn render_colored(app: &mut App, width: u16, height: u16) -> (Vec<String>, Buffer, Vec<Hit>) {
+    let backend = TestBackend::new(width, height);
+    let mut terminal = Terminal::new(backend).unwrap();
+    let mut hits = Vec::new();
+    terminal
+        .draw(|frame| {
+            hits = crate::ui::render_frame(app, frame);
+        })
+        .unwrap();
+    let buffer = terminal.backend().buffer().clone();
+    let rows = (0..height)
+        .map(|y| {
+            (0..width)
+                .map(|x| buffer[(x, y)].symbol())
+                .collect::<String>()
+        })
+        .collect();
+    (rows, buffer, hits)
+}
+
 fn text(rows: &[String]) -> String {
     rows.join("\n")
 }
@@ -205,6 +225,8 @@ fn press(app: &mut App, code: crossterm::event::KeyCode) {
     );
 }
 
+mod layout;
 mod overlays;
 mod resilience;
+mod snapshots;
 mod views;

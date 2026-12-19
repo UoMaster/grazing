@@ -9,19 +9,22 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
+mod header;
 mod patch;
+
+const PANE_HEADER: u16 = 2;
 
 pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let theme = app.theme;
-    if area.height < 3 {
+    if area.height < 2 {
         return;
     }
-    let notice = untracked_notice(app);
-    let header_height = if notice.is_some() { 3 } else { 2 };
+    let notice = header::untracked_notice(app);
+    let header_height = if notice.is_some() { 4 } else { 3 };
     if area.height <= header_height {
         return;
     }
-    render_header(
+    header::render_header(
         app,
         Rect::new(area.x, area.y, area.width, header_height),
         buf,
@@ -35,6 +38,12 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         area.width.saturating_sub(design::PAGE_PAD * 2),
         area.height - header_height,
     );
+    if render_empty(app, body, buf, hits, &theme) {
+        return;
+    }
+    if body.height < 3 || body.width == 0 {
+        return;
+    }
     if body.width >= 84 && body.height >= 8 {
         let list_width = app.changes.list_width(body.width);
         app.changes.body_x = body.x;
@@ -67,13 +76,15 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             Rect::new(list.right(), body.y, 1, body.height),
             HitAction::ResizeList,
         ));
-        render_list(app, list, buf, hits, &theme);
+        render_list_pane(app, list, buf, hits, &theme);
         patch::render_patch(app, patch, buf, hits, &theme);
     } else {
         app.changes.body_width = 0;
-        let list_height = (body.height * 42 / 100)
-            .max(3)
-            .min(body.height.saturating_sub(2));
+        let max_list = (body.height * 42 / 100)
+            .max(4)
+            .min(body.height.saturating_sub(3));
+        let desired = PANE_HEADER.saturating_add(app.changes.rows.len() as u16);
+        let list_height = desired.clamp(4, max_list.max(4));
         let list = Rect::new(body.x, body.y, body.width, list_height);
         let patch = Rect::new(
             body.x,
@@ -87,173 +98,24 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             list.bottom(),
             Style::new().fg(theme.divider()).bg(theme.page()),
         );
-        render_list(app, list, buf, hits, &theme);
+        render_list_pane(app, list, buf, hits, &theme);
         patch::render_patch(app, patch, buf, hits, &theme);
     }
 }
 
-fn untracked_notice(app: &App) -> Option<String> {
-    if app.changes.mode == DiffMode::Base {
-        return None;
-    }
-    let snapshot = app.changes.snapshot.as_ref()?;
-    if snapshot.untracked == 0 {
-        return None;
-    }
-    let count = snapshot.untracked.to_string();
-    if snapshot.untracked == 1 {
-        Some(app.tr(
-            "1 untracked file not included in this diff · press b for the base diff including new files",
-            &[("count", &count)],
-        ))
-    } else {
-        Some(app.tr(
-            "{count} untracked files not included in this diff · press b for the base diff including new files",
-            &[("count", &count)],
-        ))
-    }
-}
-
-fn render_header(
+fn render_empty(
     app: &mut App,
-    area: Rect,
+    body: Rect,
     buf: &mut Buffer,
     hits: &mut Vec<Hit>,
-    notice: Option<&str>,
     theme: &Theme,
-) {
-    let page_x = area.x + design::PAGE_PAD;
-    let page_width = area.width.saturating_sub(design::PAGE_PAD * 2);
-    let mut x = page_x;
-    for mode in [DiffMode::Working, DiffMode::Staged, DiffMode::Base] {
-        let label = app.t(match mode {
-            DiffMode::Working => "Working",
-            DiffMode::Staged => "Staged",
-            DiffMode::Base => "Base",
-        });
-        let width = widgets::button_width(label).min(area.right().saturating_sub(x));
-        if width < 4 {
-            break;
-        }
-        let rect = Rect::new(x, area.y, width, 1);
-        let style = if app.changes.mode == mode {
-            theme.segment_active()
-        } else {
-            theme.segment_idle()
-        };
-        widgets::button(buf, rect, label, style);
-        hits.push(Hit::new(
-            rect,
-            HitAction::Footer(Command::SetDiffMode(mode)),
-        ));
-        x = rect.right().saturating_add(design::COLUMN_GAP);
-    }
-    let full_label = if app.changes.fullscreen {
-        format!("f {}", app.t("Exit full"))
-    } else {
-        format!("f {}", app.t("Full"))
-    };
-    let full_width = widgets::button_width(&full_label);
-    let full_rect = if x + full_width + 2 <= area.right() {
-        let rect = Rect::new(
-            area.right().saturating_sub(full_width + design::PAGE_PAD),
-            area.y,
-            full_width,
-            1,
-        );
-        widgets::button(buf, rect, &full_label, theme.segment_idle());
-        hits.push(Hit::new(rect, HitAction::ToggleFullscreen));
-        Some(rect)
-    } else {
-        None
-    };
-    let info_end = full_rect
-        .map(|rect| rect.x.saturating_sub(2))
-        .unwrap_or_else(|| area.right().saturating_sub(design::PAGE_PAD));
-    let (files, additions, deletions) = app.changes.totals();
-    let scope = app
-        .changes
-        .project
-        .clone()
-        .unwrap_or_else(|| app.t("All projects").to_string());
-    let age = app.diff_updated_ago();
-    let files_text = files.to_string();
-    let additions_text = additions.to_string();
-    let deletions_text = deletions.to_string();
-    let right = format!(
-        "{} · {}",
-        age,
-        app.tr(
-            "{files} files  +{additions}  −{deletions} · {scope}",
-            &[
-                ("files", &files_text),
-                ("additions", &additions_text),
-                ("deletions", &deletions_text),
-                ("scope", &scope),
-            ],
-        )
-    );
-    let compact = app.tr(
-        "{files} files +{additions} −{deletions}",
-        &[
-            ("files", &files_text),
-            ("additions", &additions_text),
-            ("deletions", &deletions_text),
-        ],
-    );
-    let compact = format!("{age} · {compact}");
-    let right_width = console::measure_text_width(&right) as u16;
-    let compact_width = console::measure_text_width(&compact) as u16;
-    let info_width = info_end.saturating_sub(area.x + design::PAGE_PAD);
-    if info_width > 0 {
-        let info = Rect::new(page_x, area.y, info_width, 1);
-        if x + right_width < info_end {
-            widgets::put_right(
-                buf,
-                info,
-                area.y,
-                &right,
-                Style::new().fg(theme.text_muted()).bg(theme.page()),
-            );
-        } else if x + compact_width < info_end {
-            widgets::put_right(
-                buf,
-                info,
-                area.y,
-                &compact,
-                Style::new().fg(theme.text_muted()).bg(theme.page()),
-            );
-        }
-    }
-    if let Some(notice) = notice {
-        let text = format!("! {notice}");
-        widgets::put(
-            buf,
-            page_x,
-            area.y + 1,
-            page_width,
-            &text,
-            Style::new().fg(theme.warning()).bg(theme.page()),
-        );
-    }
-    let rule_y = area.bottom().saturating_sub(1);
-    widgets::hline(
-        buf,
-        Rect::new(page_x, rule_y, page_width, 1),
-        rule_y,
-        Style::new().fg(theme.divider()).bg(theme.page()),
-    );
-}
-
-fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>, theme: &Theme) {
-    if area.height == 0 {
-        return;
-    }
+) -> bool {
     if app.changes.snapshot.is_none() {
+        hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Files)));
         let (text, color) = if app.changes.loading {
             (
                 format!("{} {}", app.spinner(), app.t("Reading diff…")),
-                theme.text_muted(),
+                theme.accent_color(),
             )
         } else if let Some(error) = &app.changes.error {
             (format!("! {error}"), theme.danger())
@@ -262,9 +124,97 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
         };
         widgets::center_lines(
             buf,
-            area,
+            body,
             &[(&text, Style::new().fg(color).bg(theme.page()))],
         );
+        return true;
+    }
+    let Some(snapshot) = &app.changes.snapshot else {
+        return true;
+    };
+    if !snapshot.files.is_empty() || !snapshot.errors.is_empty() {
+        return false;
+    }
+    hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Files)));
+    widgets::center_lines(
+        buf,
+        body,
+        &[(
+            app.t("No changes · working tree clean"),
+            Style::new().fg(theme.text_muted()).bg(theme.page()),
+        )],
+    );
+    if body.height >= 4 {
+        let key = "w/S/b";
+        let label = app.t("Mode");
+        let key_width = console::measure_text_width(key) as u16;
+        let width = key_width + 1 + console::measure_text_width(label) as u16;
+        let x = body.x + body.width.saturating_sub(width) / 2;
+        let y = body.y + body.height / 2 + 1;
+        if y < body.bottom() {
+            widgets::put(
+                buf,
+                x,
+                y,
+                key_width,
+                key,
+                Style::new()
+                    .fg(theme.accent_color())
+                    .bg(theme.page())
+                    .add_modifier(Modifier::BOLD),
+            );
+            widgets::put(
+                buf,
+                x + key_width + 1,
+                y,
+                console::measure_text_width(label) as u16,
+                label,
+                Style::new().fg(theme.text_muted()).bg(theme.page()),
+            );
+        }
+    }
+    true
+}
+
+fn render_list_pane(
+    app: &mut App,
+    area: Rect,
+    buf: &mut Buffer,
+    hits: &mut Vec<Hit>,
+    theme: &Theme,
+) {
+    if area.height <= PANE_HEADER {
+        render_list(app, area, buf, hits, theme);
+        return;
+    }
+    widgets::put(
+        buf,
+        area.x,
+        area.y,
+        area.width,
+        app.t("Files"),
+        Style::new()
+            .fg(theme.text_muted())
+            .bg(theme.page())
+            .add_modifier(Modifier::BOLD),
+    );
+    widgets::hline(
+        buf,
+        Rect::new(area.x, area.y + 1, area.width, 1),
+        area.y + 1,
+        Style::new().fg(theme.divider()).bg(theme.page()),
+    );
+    let body = Rect::new(
+        area.x,
+        area.y + PANE_HEADER,
+        area.width,
+        area.height - PANE_HEADER,
+    );
+    render_list(app, body, buf, hits, theme);
+}
+
+fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>, theme: &Theme) {
+    if area.height == 0 {
         return;
     }
     let body = area;
@@ -279,16 +229,6 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
     let cursor = state.cursor;
     let list_focused = app.focus == Focus::Main && !app.changes.patch_focus;
     let show_stats = area.width >= 40;
-    if state.rows.is_empty() {
-        widgets::center_lines(
-            buf,
-            body,
-            &[(
-                app.t("No changes"),
-                Style::new().fg(theme.text_muted()).bg(theme.page()),
-            )],
-        );
-    }
     let mut y = body.y;
     for (offset, row) in state.rows.iter().skip(scroll).take(view).enumerate() {
         if y >= body.bottom() {
@@ -426,6 +366,17 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
         hits.push(Hit::new(rect, HitAction::SelectRow(index)));
         y += 1;
     }
+    let total_rows = state.rows.len();
+    if total_rows > view {
+        let max_scroll = total_rows - view;
+        widgets::scrollbar(
+            buf,
+            Rect::new(area.right().saturating_sub(1), body.y, 1, body.height),
+            max_scroll.saturating_sub(scroll),
+            max_scroll,
+            theme,
+        );
+    }
     if let Some(snapshot) = &app.changes.snapshot {
         let mut errors = snapshot.errors.iter();
         while y < body.bottom() {
@@ -442,5 +393,13 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
             );
             y += 1;
         }
+    }
+}
+
+fn lower_first_age(value: &str) -> String {
+    let mut chars = value.chars();
+    match chars.next() {
+        Some(first) => first.to_lowercase().chain(chars).collect(),
+        None => String::new(),
     }
 }

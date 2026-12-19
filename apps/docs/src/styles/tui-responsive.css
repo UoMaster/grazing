@@ -270,3 +270,21 @@
     transform: rotate(360deg);
   }
 }
+
+@media (max-width: 780px) {
+  .tui-tabs {
+    padding: 0 10px;
+  }
+
+  .tui-tab {
+    padding: 0 6px;
+  }
+
+  .tui-view {
+    padding: 6px 12px 0;
+  }
+
+  .tui-dialog-foot .tui-hint + .tui-hint {
+    margin-left: 8px;
+  }
+}

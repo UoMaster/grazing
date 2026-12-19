@@ -145,7 +145,7 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
 
   const renderOverlay = (overlay: Overlay, index: number) => {
     const isTop = index === state.overlays.length - 1;
-    const clear = overlay.kind === 'palette' || overlay.kind === 'context';
+    const clear = overlay.kind === 'context';
     return (
       <div
         key={`${overlay.kind}-${index}`}
@@ -181,7 +181,7 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
     <div
       data-tui-theme={state.theme === 'grazing' ? undefined : state.theme}
       data-focus={state.focus}
-      className={`tui-window ${full ? 'is-full' : ''} ${focused ? 'is-focused' : ''} ${state.sidebar ? '' : 'is-sidebar-hidden'} ${state.view === 'changes' && state.changes.fullscreen ? 'is-changes-full' : ''}`}
+      className={`tui-window ${full ? 'is-full' : ''} ${focused ? 'is-focused' : ''} ${state.sidebar ? '' : 'is-sidebar-hidden'} ${state.view === 'changes' && state.changes.fullscreen ? 'is-changes-full' : ''} ${top && top.kind !== 'context' ? 'has-modal' : ''}`}
       ref={rootRef}
       tabIndex={0}
       role="application"

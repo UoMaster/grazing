@@ -1,6 +1,7 @@
 import { useEffect, useRef, type Dispatch, type KeyboardEvent } from 'react';
 import { paletteItems, visiblePalette } from '../commands';
 import { tuiT } from '../copy';
+import { Hint } from '../ui';
 import type { Action, TuiState } from '../types';
 
 type Props = {
@@ -78,7 +79,9 @@ export function PaletteOverlay({ state, dispatch }: Props) {
         })}
       </div>
       <div className="tui-dialog-foot">
-        <span>{t('enter Run · esc Close · type Search')}</span>
+        <Hint keys="enter" label={t('Run')} />
+        <Hint keys="esc" label={t('Close')} />
+        <Hint keys="type" label={t('Search')} />
       </div>
     </div>
   );

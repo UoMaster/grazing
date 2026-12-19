@@ -349,7 +349,7 @@ impl App {
     pub fn scroll_confirm(&mut self, delta: isize) {
         let (lines, toggles, scroll) = match self.overlays.last() {
             Some(Overlay::Confirm(confirm)) => (
-                crate::ui::overlay::confirm::display_lines(self, confirm).len(),
+                crate::ui::overlay::confirm::wrapped_lines(self, confirm, self.screen.0).len(),
                 confirm.toggles,
                 confirm.scroll,
             ),

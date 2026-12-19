@@ -156,7 +156,9 @@ impl App {
                         } else {
                             2 + preview.conflicts.len()
                         };
-                        6 + preview.projects.len() + conflicts
+                        6 + usize::from(preview.intent.is_some())
+                            + preview.projects.len()
+                            + conflicts
                     }
                     None => 0,
                 };
@@ -164,7 +166,7 @@ impl App {
             }
             _ => return,
         };
-        let body_height = crate::ui::design::build_body_height(self.screen.1);
+        let body_height = crate::ui::design::build_body_height(self.screen.1, lines as u16);
         let max_scroll = lines.saturating_sub(body_height);
         let current = scroll.min(max_scroll);
         let next = if delta >= 0 {
@@ -219,7 +221,6 @@ impl App {
             kind: PickerKind::BaseBranch {
                 project: project.name,
             },
-            hint: self.t("type Filter · ↵ Choose · esc Back").to_string(),
         }));
         self.dirty = true;
     }

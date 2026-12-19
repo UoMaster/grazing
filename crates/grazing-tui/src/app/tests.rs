@@ -124,7 +124,7 @@ fn run_command_opens_an_input() {
 }
 
 #[test]
-fn renders_a_centered_logo_bar_above_the_tabs() {
+fn renders_a_left_aligned_logo_bar_above_the_tabs() {
     let mut app = app_with(Some("parent"));
     let backend = TestBackend::new(100, 30);
     let mut terminal = Terminal::new(backend).unwrap();
@@ -141,7 +141,7 @@ fn renders_a_centered_logo_bar_above_the_tabs() {
     };
     let logo = row(0);
     assert_eq!(logo.trim(), "grazing");
-    assert_eq!(logo.find("grazing"), Some(46));
+    assert_eq!(logo.find("grazing"), Some(1));
     let tabs = row(1);
     assert!(tabs.contains("Overview"), "{tabs}");
 }
