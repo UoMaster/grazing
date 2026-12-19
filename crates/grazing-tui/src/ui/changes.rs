@@ -3,6 +3,7 @@ use crate::data::DiffMode;
 use crate::hit::{Hit, HitAction, ScrollArea};
 use crate::theme::Theme;
 use crate::tree::TreeRow;
+use crate::ui::design;
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -30,9 +31,9 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         &theme,
     );
     let body = Rect::new(
-        area.x,
+        area.x + design::PAGE_PAD,
         area.y + header_height,
-        area.width,
+        area.width.saturating_sub(design::PAGE_PAD * 2),
         area.height - header_height,
     );
     if body.width >= 84 && body.height >= 8 {
@@ -54,14 +55,14 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             Some(HitAction::ResizeList)
         );
         let divider = if dragging {
-            theme.accent
+            theme.accent_color()
         } else {
-            theme.surface1
+            theme.divider()
         };
         for y in body.y..body.bottom() {
             buf[(list.right(), y)]
                 .set_symbol("│")
-                .set_style(Style::new().fg(divider).bg(theme.bg));
+                .set_style(Style::new().fg(divider).bg(theme.page()));
         }
         hits.push(Hit::new(
             Rect::new(list.right(), body.y, 1, body.height),
@@ -85,7 +86,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             buf,
             Rect::new(body.x, list.bottom(), body.width, 1),
             list.bottom(),
-            Style::new().fg(theme.surface1).bg(theme.bg),
+            Style::new().fg(theme.divider()).bg(theme.page()),
         );
         render_list(app, list, buf, hits, &theme);
         patch::render_patch(app, patch, buf, hits, &theme);
@@ -122,46 +123,42 @@ fn render_header(
     notice: Option<&str>,
     theme: &Theme,
 ) {
-    let mut x = area.x + 2;
+    let page_x = area.x + design::PAGE_PAD;
+    let page_width = area.width.saturating_sub(design::PAGE_PAD * 2);
+    let mut x = page_x;
     for mode in [DiffMode::Working, DiffMode::Staged, DiffMode::Base] {
-        let label = format!(" {} ", app.t(mode.label()));
-        let width = console::measure_text_width(&label) as u16;
+        let label = app.t(mode.label());
+        let width = widgets::button_width(label).min(area.right().saturating_sub(x));
+        if width < 4 {
+            break;
+        }
         let rect = Rect::new(x, area.y, width, 1);
         let style = if app.changes.mode == mode {
-            Style::new()
-                .fg(theme.accent_foreground())
-                .bg(theme.accent)
-                .add_modifier(Modifier::BOLD)
+            theme.segment_active()
         } else {
-            Style::new().fg(theme.overlay1).bg(theme.surface0)
+            theme.segment_idle()
         };
-        widgets::button(buf, rect, &label, style);
+        widgets::button(buf, rect, label, style);
         hits.push(Hit::new(
             rect,
             HitAction::Footer(Command::SetDiffMode(mode)),
         ));
-        x += width + 1;
+        x = rect.right().saturating_add(design::COLUMN_GAP);
     }
     let full_label = if app.changes.fullscreen {
-        format!(" {} ", app.t("f exit"))
+        format!("f {}", app.t("exit full"))
     } else {
-        format!(" {} ", app.t("f full"))
+        format!("f {}", app.t("full"))
     };
-    let full_label = full_label.as_str();
-    let full_width = console::measure_text_width(full_label) as u16;
+    let full_width = widgets::button_width(&full_label);
     let full_rect = if x + full_width + 2 <= area.right() {
         let rect = Rect::new(
-            area.right().saturating_sub(full_width + 2),
+            area.right().saturating_sub(full_width + design::PAGE_PAD),
             area.y,
             full_width,
             1,
         );
-        widgets::button(
-            buf,
-            rect,
-            full_label,
-            Style::new().fg(theme.overlay1).bg(theme.surface0),
-        );
+        widgets::button(buf, rect, &full_label, theme.segment_idle());
         hits.push(Hit::new(rect, HitAction::ToggleFullscreen));
         Some(rect)
     } else {
@@ -169,7 +166,7 @@ fn render_header(
     };
     let info_end = full_rect
         .map(|rect| rect.x.saturating_sub(2))
-        .unwrap_or_else(|| area.right().saturating_sub(2));
+        .unwrap_or_else(|| area.right().saturating_sub(design::PAGE_PAD));
     let (files, additions, deletions) = app.changes.totals();
     let scope = app
         .changes
@@ -204,16 +201,16 @@ fn render_header(
     let compact = format!("{age} · {compact}");
     let right_width = console::measure_text_width(&right) as u16;
     let compact_width = console::measure_text_width(&compact) as u16;
-    let info_width = info_end.saturating_sub(area.x);
+    let info_width = info_end.saturating_sub(area.x + design::PAGE_PAD);
     if info_width > 0 {
-        let info = Rect::new(area.x, area.y, info_width, 1);
+        let info = Rect::new(page_x, area.y, info_width, 1);
         if x + right_width < info_end {
             widgets::put_right(
                 buf,
                 info,
                 area.y,
                 &right,
-                Style::new().fg(theme.overlay1).bg(theme.bg),
+                Style::new().fg(theme.text_muted()).bg(theme.page()),
             );
         } else if x + compact_width < info_end {
             widgets::put_right(
@@ -221,53 +218,29 @@ fn render_header(
                 info,
                 area.y,
                 &compact,
-                Style::new().fg(theme.overlay1).bg(theme.bg),
+                Style::new().fg(theme.text_muted()).bg(theme.page()),
             );
         }
     }
     if let Some(notice) = notice {
         widgets::put(
             buf,
-            area.x + 2,
+            page_x,
             area.y + 1,
-            area.width.saturating_sub(4),
+            page_width,
             notice,
-            Style::new().fg(theme.yellow).bg(theme.bg),
+            Style::new().fg(theme.warning()).bg(theme.page()),
         );
     }
     let rule_y = area.bottom().saturating_sub(1);
     widgets::hline(
         buf,
-        Rect::new(area.x + 2, rule_y, area.width.saturating_sub(4), 1),
+        Rect::new(page_x, rule_y, page_width, 1),
         rule_y,
-        Style::new().fg(theme.surface1).bg(theme.bg),
+        Style::new().fg(theme.divider()).bg(theme.page()),
     );
 }
 
-fn fit_path(label: &str, width: usize) -> String {
-    if width == 0 {
-        return String::new();
-    }
-    if console::measure_text_width(label) <= width {
-        return label.to_string();
-    }
-    if width == 1 {
-        return "…".to_string();
-    }
-    let budget = width - 1;
-    let mut chars = Vec::new();
-    let mut used = 0usize;
-    for ch in label.chars().rev() {
-        let char_width = ch.width().unwrap_or(0);
-        if used + char_width > budget {
-            break;
-        }
-        chars.push(ch);
-        used += char_width;
-    }
-    let tail = chars.into_iter().rev().collect::<String>();
-    format!("…{tail}")
-}
 
 fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>, theme: &Theme) {
     if area.height == 0 {
@@ -277,20 +250,17 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
         let (text, color) = if app.changes.loading {
             (
                 format!("{} {}", app.spinner(), app.t("reading diff…")),
-                theme.overlay1,
+                theme.text_muted(),
             )
         } else if let Some(error) = &app.changes.error {
-            (format!("! {error}"), theme.red)
+            (format!("! {error}"), theme.danger())
         } else {
-            (app.t("no diff loaded").to_string(), theme.overlay1)
+            (app.t("no diff loaded").to_string(), theme.text_muted())
         };
-        widgets::put(
+        widgets::center_lines(
             buf,
-            area.x + 2,
-            area.y + 1,
-            area.width.saturating_sub(2),
-            &text,
-            Style::new().fg(color).bg(theme.bg),
+            area,
+            &[(&text, Style::new().fg(color).bg(theme.page()))],
         );
         return;
     }
@@ -306,13 +276,13 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
     let cursor = state.cursor;
     let show_stats = area.width >= 40;
     if state.rows.is_empty() {
-        widgets::put(
+        widgets::center_lines(
             buf,
-            area.x + 2,
-            area.y + 1,
-            area.width.saturating_sub(2),
-            app.t("no changes"),
-            Style::new().fg(theme.overlay1).bg(theme.bg),
+            body,
+            &[(
+                app.t("no changes"),
+                Style::new().fg(theme.text_muted()).bg(theme.page()),
+            )],
         );
     }
     let mut y = body.y;
@@ -323,12 +293,17 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
         let index = scroll + offset;
         let selected = index == cursor;
         let bg = if selected {
-            theme.active_row_bg
+            theme.selection()
         } else {
-            theme.bg
+            theme.page()
         };
         let rect = Rect::new(area.x, y, area.width, 1);
         widgets::fill(buf, rect, Style::new().bg(bg));
+        let row_fg = if selected {
+            theme.selection_fg()
+        } else {
+            theme.text_secondary()
+        };
         let depth = row.depth();
         let base = 1usize
             .saturating_add(depth.saturating_mul(2))
@@ -343,7 +318,12 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                     y,
                     1,
                     arrow,
-                    Style::new().fg(theme.overlay1).bg(bg),
+                    Style::new().fg(if selected {
+                        theme.selection_fg()
+                    } else {
+                        theme.text_muted()
+                    })
+                    .bg(bg),
                 );
                 let stats = format!("+{} −{}", dir.additions, dir.deletions);
                 let stats_width = if show_stats {
@@ -353,7 +333,7 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                 };
                 let label_x = area.x + base + 2;
                 let label_width = area.width.saturating_sub(base + 2 + stats_width).max(1);
-                let label_text = fit_path(&dir.label, label_width as usize);
+                let label_text = widgets::elide_start(&dir.label, label_width as usize);
                 widgets::put(
                     buf,
                     label_x,
@@ -361,7 +341,7 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                     label_width,
                     &label_text,
                     Style::new()
-                        .fg(if selected { theme.text } else { theme.subtext0 })
+                        .fg(row_fg)
                         .bg(bg)
                         .add_modifier(Modifier::BOLD),
                 );
@@ -371,13 +351,13 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                         Rect::new(area.x, y, area.width.saturating_sub(2), 1),
                         y,
                         &stats,
-                        Style::new().fg(theme.overlay1).bg(bg),
+                        Style::new().fg(theme.text_muted()).bg(bg),
                     );
                 }
             }
             TreeRow::File(file) => {
                 let stats = if file.binary {
-                    "binary".to_string()
+                    app.t("binary").to_string()
                 } else {
                     format!("+{} −{}", file.additions, file.deletions)
                 };
@@ -388,15 +368,18 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                 };
                 let label_x = area.x + base + 2;
                 let path_width = area.width.saturating_sub(base + 2 + stats_width).max(1);
+                let label = widgets::elide_start(&file.label, path_width as usize);
                 widgets::put(
                     buf,
                     label_x,
                     y,
                     path_width,
-                    &file.label,
-                    Style::new()
-                        .fg(if selected { theme.text } else { theme.subtext0 })
-                        .bg(bg),
+                    &label,
+                    Style::new().fg(row_fg).bg(bg).add_modifier(if selected {
+                        Modifier::BOLD
+                    } else {
+                        Modifier::empty()
+                    }),
                 );
                 if show_stats {
                     widgets::put_right(
@@ -404,7 +387,7 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                         Rect::new(area.x, y, area.width.saturating_sub(2), 1),
                         y,
                         &stats,
-                        Style::new().fg(theme.overlay1).bg(bg),
+                        Style::new().fg(theme.text_muted()).bg(bg),
                     );
                 }
             }
@@ -420,11 +403,11 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
             };
             widgets::put(
                 buf,
-                area.x + 2,
+                area.x + 1,
                 y,
-                area.width.saturating_sub(2),
+                area.width.saturating_sub(1),
                 &format!("! {project}: {error}"),
-                Style::new().fg(theme.red).bg(theme.bg),
+                Style::new().fg(theme.danger()).bg(theme.page()),
             );
             y += 1;
         }

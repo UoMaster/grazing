@@ -4,6 +4,7 @@ pub(crate) mod design;
 mod changes;
 mod footer;
 mod logo;
+pub(crate) mod modal;
 pub(crate) mod overlay;
 mod overview;
 mod sidebar;
@@ -24,7 +25,7 @@ pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
     let theme = app.theme;
     let buf = frame.buffer_mut();
     widgets::fill(buf, area, theme.base());
-    if area.width < 40 || area.height < 8 {
+    if area.width < design::MIN_TERMINAL_WIDTH || area.height < design::MIN_TERMINAL_HEIGHT {
         render_small(app, area, buf, theme);
         return Vec::new();
     }
@@ -123,47 +124,47 @@ pub fn render(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
 }
 
 fn render_small(app: &App, area: Rect, buf: &mut Buffer, theme: Theme) {
-    let style = Style::new().fg(theme.red).add_modifier(Modifier::BOLD);
+    let style = Style::new()
+        .fg(theme.danger())
+        .bg(theme.page())
+        .add_modifier(Modifier::BOLD);
     if area.height > 2 {
-        widgets::put(
-            buf,
-            area.x,
-            area.y + area.height / 2 - 1,
-            area.width,
-            app.t("terminal too small"),
-            style,
+        let title = app.t("terminal too small");
+        let detail = app.tr(
+            "{width}x{height} · resize to at least 40x8",
+            &[
+                ("width", &area.width.to_string()),
+                ("height", &area.height.to_string()),
+            ],
         );
-        widgets::put(
+        widgets::center_lines(
             buf,
-            area.x,
-            area.y + area.height / 2,
-            area.width,
-            &app.tr(
-                "{width}x{height} · resize to at least 40x8",
-                &[
-                    ("width", &area.width.to_string()),
-                    ("height", &area.height.to_string()),
-                ],
-            ),
-            Style::new().fg(theme.overlay1),
+            area,
+            &[
+                (title, style),
+                (
+                    &detail,
+                    Style::new().fg(theme.text_muted()).bg(theme.page()),
+                ),
+            ],
         );
     }
 }
 
 fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let theme = app.theme;
-    widgets::fill(buf, area, Style::new().bg(theme.panel_bg));
+    widgets::fill(buf, area, Style::new().bg(theme.panel()));
     let chip = if app.sidebar_visible {
         None
     } else {
         Some(match app.selected_details() {
-            Some(details) => format!(" ▥ {} ", details.reference),
-            None => format!(" ▥ {} ", app.t("workspaces")),
+            Some(details) => format!("▥ {}", details.reference),
+            None => format!("▥ {}", app.t("workspaces")),
         })
     };
     let chip_width = chip
         .as_ref()
-        .map(|chip| console::measure_text_width(chip) as u16)
+        .map(|chip| console::measure_text_width(chip) as u16 + design::BUTTON_PAD * 2)
         .unwrap_or(0);
     let mut summary = match app.selected_snapshot() {
         Some(_) => {
@@ -186,16 +187,17 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
         let spinner = view == View::Activity && app.activity.running();
         let label = if spinner {
             format!(
-                " {} {} {} ",
+                "{} {} {}",
                 view.index() + 1,
                 app.spinner(),
                 app.t(view.label())
             )
         } else {
-            format!(" {} {} ", view.index() + 1, app.t(view.label()))
+            format!("{} {}", view.index() + 1, app.t(view.label()))
         };
-        tabs_width += console::measure_text_width(&label) as u16 + 1;
-        tabs.push((view, label));
+        let width = console::measure_text_width(&label) as u16 + design::BUTTON_PAD * 2;
+        tabs_width += width + 1;
+        tabs.push((view, label, width));
     }
     let base = area.x + 1 + chip_width + if chip.is_some() { 1 } else { 0 };
     let show_summary = !app.workspaces.is_empty()
@@ -212,32 +214,24 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
         let width = chip_width.min(room);
         if width >= 6 {
             let rect = Rect::new(x, area.y, width, 1);
-            widgets::button(
-                buf,
-                rect,
-                &crate::input::fit(&chip, width as usize),
-                Style::new().fg(theme.text).bg(theme.surface0),
-            );
+            let label = crate::input::fit(&chip, width.saturating_sub(2) as usize);
+            widgets::button(buf, rect, &label, theme.button_secondary());
             hits.push(Hit::new(rect, HitAction::WorkspaceSwitcher));
             x += width + 1;
         }
     }
-    for (view, label) in tabs {
-        let full = console::measure_text_width(&label) as u16;
+    for (view, label, full) in tabs {
         let room = separator.saturating_sub(x);
         if full > room && (view != app.view || room < 6) {
             continue;
         }
         let width = full.min(room);
-        let text = crate::input::fit(&label, width as usize);
+        let text = crate::input::fit(&label, width.saturating_sub(design::BUTTON_PAD * 2) as usize);
         let rect = Rect::new(x, area.y, width, 1);
         let style = if view == app.view {
-            Style::new()
-                .fg(theme.accent_foreground())
-                .bg(theme.accent)
-                .add_modifier(Modifier::BOLD)
+            theme.segment_active()
         } else {
-            Style::new().fg(theme.overlay1).bg(theme.surface0)
+            theme.segment_idle()
         };
         widgets::button(buf, rect, &text, style);
         hits.push(Hit::new(rect, HitAction::Tab(view)));
@@ -251,16 +245,16 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
         .selected_snapshot()
         .map(|snapshot| {
             if snapshot.summary.conflicts > 0 || snapshot.summary.missing > 0 {
-                theme.red
+                theme.danger()
             } else if snapshot.summary.dirty > 0 {
-                theme.yellow
+                theme.warning()
             } else if snapshot.summary.ahead > 0 || snapshot.summary.unpushed > 0 {
-                theme.blue
+                theme.info()
             } else {
-                theme.green
+                theme.success()
             }
         })
-        .unwrap_or(theme.overlay1);
+        .unwrap_or(theme.text_muted());
     widgets::put(
         buf,
         dot_x,
@@ -271,7 +265,7 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
         } else {
             "○"
         },
-        Style::new().fg(color).bg(theme.panel_bg),
+        Style::new().fg(color).bg(theme.panel()),
     );
     widgets::put(
         buf,
@@ -279,7 +273,7 @@ fn render_tabs(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
         area.y,
         area.right().saturating_sub(dot_x + 2),
         &summary,
-        Style::new().fg(theme.overlay1).bg(theme.panel_bg),
+        Style::new().fg(theme.text_muted()).bg(theme.panel()),
     );
 }
 
@@ -288,31 +282,36 @@ fn render_toast(app: &App, main: Rect, buf: &mut Buffer) {
     let Some(toast) = &app.toast else {
         return;
     };
-    let width = (console::measure_text_width(&toast.text) as u16 + 6)
-        .clamp(16, main.width.saturating_sub(4));
-    let rect = Rect::new(
-        main.right().saturating_sub(width + 2),
-        main.bottom().saturating_sub(4),
-        width,
-        3,
-    );
-    if rect.width < 8 || main.height < 6 {
+    if main.width < 8 || main.height < 6 {
         return;
     }
-    let color = match toast.kind {
-        crate::app::ToastKind::Info => theme.accent,
-        crate::app::ToastKind::Success => theme.green,
-        crate::app::ToastKind::Error => theme.red,
+    let (icon, color) = match toast.kind {
+        crate::app::ToastKind::Info => ("ℹ", theme.accent_color()),
+        crate::app::ToastKind::Success => ("✓", theme.success()),
+        crate::app::ToastKind::Error => ("✕", theme.danger()),
     };
-    let border = Style::new().fg(color).bg(theme.panel_bg);
-    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) {
+    let text = format!("{icon} {}", toast.text);
+    let max = (main.width.saturating_sub(4)).min(design::TOAST_MAX_WIDTH);
+    let min = design::TOAST_MIN_WIDTH.min(max);
+    let width = ((console::measure_text_width(&text) as u16 + 4).clamp(min, max)).max(1);
+    let rect = Rect::new(
+        main.right().saturating_sub(width + 2),
+        main.bottom().saturating_sub(design::TOAST_HEIGHT + 1),
+        width,
+        design::TOAST_HEIGHT,
+    );
+    if rect.width < 8 || rect.y < main.y {
+        return;
+    }
+    let border = Style::new().fg(color).bg(theme.panel());
+    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel())) {
         widgets::put(
             buf,
             inner.x + 1,
             inner.y,
-            inner.width.saturating_sub(1),
-            &toast.text,
-            Style::new().fg(theme.text).bg(theme.panel_bg),
+            inner.width.saturating_sub(2),
+            &text,
+            Style::new().fg(theme.text_primary()).bg(theme.panel()),
         );
     }
 }

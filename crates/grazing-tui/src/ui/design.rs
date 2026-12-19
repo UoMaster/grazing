@@ -25,9 +25,11 @@ pub const LIST_MAX_HEIGHT: u16 = 26;
 pub const HELP_HEIGHT: u16 = 24;
 pub const BUILD_MIN_HEIGHT: u16 = 14;
 pub const BUILD_MAX_HEIGHT: u16 = 30;
-pub const INPUT_BASE_HEIGHT: u16 = 9;
+pub const INPUT_BASE_HEIGHT: u16 = 7;
 pub const AGENT_NAME_HEIGHT: u16 = 14;
-pub const SETTINGS_HEIGHT: u16 = 12;
+pub const HELP_KEY_COLUMN: u16 = 14;
+pub const CONTEXT_MAX_WIDTH: u16 = 56;
+pub const SETTINGS_HEIGHT: u16 = 10;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ModalWidth {
@@ -84,7 +86,7 @@ pub fn confirm_body_height(height: u16, toggles: bool) -> usize {
 }
 
 pub fn list_modal_height(area: Rect, items: usize, min: u16) -> u16 {
-    let requested = (items as u16 + 7)
+    let requested = (items as u16 + 6)
         .clamp(min.max(LIST_MIN_HEIGHT), LIST_MAX_HEIGHT)
         .max(min);
     modal_size_for(area, ModalWidth::Regular, requested).1
@@ -100,6 +102,6 @@ pub fn build_height(height: u16) -> u16 {
 
 pub fn build_body_height(height: u16) -> usize {
     let dialog = build_height(height);
-    let inner = dialog.saturating_sub(2);
-    inner.saturating_sub(4).max(2) as usize
+    let body = dialog.saturating_sub(3);
+    body.saturating_sub(3).max(1) as usize
 }

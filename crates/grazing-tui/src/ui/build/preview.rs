@@ -26,35 +26,31 @@ pub(super) fn render(
     }
     hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Build)));
     if state.preview_loading && state.preview.is_none() {
-        widgets::put(
+        let text = format!("{} {}", app.spinner(), app.t("loading preview…"));
+        widgets::center_lines(
             buf,
-            body.x,
-            body.y,
-            body.width,
-            &format!("{} {}", app.spinner(), app.t("loading preview…")),
-            Style::new().fg(theme.accent).bg(theme.panel_bg),
+            body,
+            &[(&text, Style::new().fg(theme.accent_color()).bg(theme.panel()))],
         );
         return;
     }
     if let Some(error) = &state.preview_error {
-        widgets::put(
+        let text = format!("! {error}");
+        widgets::center_lines(
             buf,
-            body.x,
-            body.y,
-            body.width,
-            &format!("! {error}"),
-            Style::new().fg(theme.red).bg(theme.panel_bg),
+            body,
+            &[(&text, Style::new().fg(theme.danger()).bg(theme.panel()))],
         );
         return;
     }
     let Some(preview) = &state.preview else {
-        widgets::put(
+        widgets::center_lines(
             buf,
-            body.x,
-            body.y,
-            body.width,
-            app.t("preview is not ready"),
-            Style::new().fg(theme.overlay1).bg(theme.panel_bg),
+            body,
+            &[(
+                app.t("preview is not ready"),
+                Style::new().fg(theme.text_muted()).bg(theme.panel()),
+            )],
         );
         return;
     };
@@ -66,19 +62,19 @@ pub(super) fn render(
         let y = body.y + row as u16;
         let style = match line.style {
             LineStyle::Title => Style::new()
-                .fg(theme.text)
-                .bg(theme.panel_bg)
+                .fg(theme.text_primary())
+                .bg(theme.panel())
                 .add_modifier(Modifier::BOLD),
-            LineStyle::Muted => Style::new().fg(theme.overlay1).bg(theme.panel_bg),
-            LineStyle::Text => Style::new().fg(theme.text).bg(theme.panel_bg),
-            LineStyle::Error => Style::new().fg(theme.red).bg(theme.panel_bg),
+            LineStyle::Muted => Style::new().fg(theme.text_muted()).bg(theme.panel()),
+            LineStyle::Text => Style::new().fg(theme.text_secondary()).bg(theme.panel()),
+            LineStyle::Error => Style::new().fg(theme.danger()).bg(theme.panel()),
         };
         widgets::put(buf, body.x, y, body.width, &line.text, style);
     }
     if max_scroll > 0 {
         widgets::scrollbar(
             buf,
-            Rect::new(body.right().saturating_sub(1), body.y, 1, body.height),
+            Rect::new(body.right(), body.y, 1, body.height),
             max_scroll.saturating_sub(scroll),
             max_scroll,
             theme,

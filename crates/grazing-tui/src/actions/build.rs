@@ -164,8 +164,7 @@ impl App {
             }
             _ => return,
         };
-        let dialog_height = self.screen.1.saturating_sub(4).clamp(14, 30);
-        let body_height = dialog_height.saturating_sub(2).saturating_sub(4).max(2) as usize;
+        let body_height = crate::ui::design::build_body_height(self.screen.1);
         let max_scroll = lines.saturating_sub(body_height);
         let current = scroll.min(max_scroll);
         let next = if delta >= 0 {

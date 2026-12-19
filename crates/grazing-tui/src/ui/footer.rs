@@ -3,6 +3,7 @@ use crate::build::BuildStep;
 use crate::hit::{Hit, HitAction};
 use crate::overlay::{AgentStep, Overlay};
 use crate::theme::Theme;
+use crate::ui::design;
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -228,7 +229,7 @@ pub fn render(
     theme: Theme,
     app: &App,
 ) {
-    widgets::fill(buf, area, Style::new().bg(theme.panel_bg));
+    widgets::fill(buf, area, Style::new().bg(theme.panel()));
     let mut right = area.right().saturating_sub(1);
     let global = [
         ("?", app.t("keys"), Command::Help),
@@ -246,7 +247,7 @@ pub fn render(
         }
         let start = right - width;
         right_edges.push((start, width, key, label, command));
-        right = start.saturating_sub(2);
+        right = start.saturating_sub(design::INLINE_GAP);
     }
     for (start, width, key, label, command) in right_edges {
         widgets::put(
@@ -255,7 +256,7 @@ pub fn render(
             area.y,
             width,
             key,
-            Style::new().fg(theme.accent).bg(theme.panel_bg),
+            Style::new().fg(theme.accent_color()).bg(theme.panel()),
         );
         widgets::put(
             buf,
@@ -263,7 +264,7 @@ pub fn render(
             area.y,
             width,
             label,
-            Style::new().fg(theme.overlay1).bg(theme.panel_bg),
+            Style::new().fg(theme.text_muted()).bg(theme.panel()),
         );
         hits.push(Hit::new(
             Rect::new(start, area.y, width, 1),
@@ -285,7 +286,7 @@ pub fn render(
             area.y,
             width,
             hint.key,
-            Style::new().fg(theme.accent).bg(theme.panel_bg),
+            Style::new().fg(theme.accent_color()).bg(theme.panel()),
         );
         widgets::put(
             buf,
@@ -293,7 +294,7 @@ pub fn render(
             area.y,
             width,
             &hint.label,
-            Style::new().fg(theme.overlay1).bg(theme.panel_bg),
+            Style::new().fg(theme.text_muted()).bg(theme.panel()),
         );
         if let Some(command) = &hint.command {
             hits.push(Hit::new(
@@ -301,6 +302,6 @@ pub fn render(
                 HitAction::Footer(command.clone()),
             ));
         }
-        x += width + 2;
+        x += width + design::INLINE_GAP;
     }
 }

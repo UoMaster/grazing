@@ -159,7 +159,7 @@ pub fn field(buf: &mut Buffer, rect: Rect, input: &TextInput, active: bool, them
             } else {
                 &symbol
             })
-            .set_style(Style::new().fg(theme.accent_foreground()).bg(theme.accent));
+            .set_style(Style::new().fg(theme.accent_foreground()).bg(theme.accent_color()));
         }
     }
 }
@@ -281,6 +281,23 @@ pub fn scrollbar(
         buf[(track.x, track.y + row)]
             .set_symbol("▐")
             .set_style(style);
+    }
+}
+
+pub fn center_lines(buf: &mut Buffer, area: Rect, lines: &[(&str, Style)]) {
+    if area.height == 0 || area.width == 0 || lines.is_empty() {
+        return;
+    }
+    let height = lines.len() as u16;
+    let top = area.y + area.height.saturating_sub(height) / 2;
+    for (row, (text, style)) in lines.iter().enumerate() {
+        let y = top + row as u16;
+        if y >= area.bottom() {
+            break;
+        }
+        let width = (console::measure_text_width(text) as u16).min(area.width);
+        let x = area.x + area.width.saturating_sub(width) / 2;
+        put(buf, x, y, width, text, *style);
     }
 }
 

@@ -2,7 +2,8 @@ use crate::app::App;
 use crate::hit::{Hit, HitAction, ScrollArea};
 use crate::overlay::{Overlay, PaletteOverlay};
 use crate::theme::Theme;
-use crate::ui::{build, widgets};
+use crate::ui::{build, design, modal, widgets};
+use crate::ui::modal::{ButtonKind, Modal, Tone};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
@@ -36,55 +37,20 @@ pub(super) fn rect_for(area: Rect, width: u16, height: u16) -> Option<Rect> {
 fn render_help(app: &App, scroll: usize, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let theme = app.theme;
     let area = buf.area;
-    let Some(rect) = rect_for(area, 76, 24) else {
-        return;
-    };
-    let border = Style::new().fg(theme.accent).bg(theme.panel_bg);
-    let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) else {
-        return;
-    };
-    widgets::panel_title(
+    let Some(modal) = Modal::render(
         buf,
-        rect,
+        area,
+        design::ModalWidth::Regular,
+        design::HELP_HEIGHT,
         app.t("keys"),
-        Style::new()
-            .fg(theme.accent)
-            .bg(theme.panel_bg)
-            .add_modifier(Modifier::BOLD),
-        Style::new().bg(theme.panel_bg),
-    );
-    let close_width = console::measure_text_width(&format!(
-        " {} ",
-        app.tr("esc {action}", &[("action", app.t("close"))])
-    )) as u16;
-    let close = Rect::new(
-        inner.right().saturating_sub(close_width),
-        inner.y,
-        close_width,
-        1,
-    );
-    let close_label = format!(
-        " {} ",
-        app.tr("esc {action}", &[("action", app.t("close"))])
-    );
-    widgets::button(
-        buf,
-        close,
-        &close_label,
-        Style::new()
-            .fg(theme.accent_foreground())
-            .bg(theme.accent)
-            .add_modifier(Modifier::BOLD),
-    );
-    hits.push(Hit::new(close, HitAction::HelpClose));
-    let lines = help_lines(app.lang);
-    let body = Rect::new(
-        inner.x,
-        inner.y + 1,
-        inner.width,
-        inner.height.saturating_sub(2),
-    );
+        Tone::Normal,
+        &theme,
+    ) else {
+        return;
+    };
+    let body = modal.body;
     hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Help)));
+    let lines = help_lines(app.lang);
     let view = body.height as usize;
     let max_scroll = lines.len().saturating_sub(view);
     let scroll = scroll.min(max_scroll);
@@ -93,49 +59,54 @@ fn render_help(app: &App, scroll: usize, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             HelpLine::Section(title) => {
                 widgets::put(
                     buf,
-                    inner.x,
+                    body.x,
                     y,
-                    inner.width,
+                    body.width,
                     title,
                     Style::new()
-                        .fg(theme.accent)
-                        .bg(theme.panel_bg)
+                        .fg(theme.accent_color())
+                        .bg(theme.panel())
                         .add_modifier(Modifier::BOLD),
                 );
             }
             HelpLine::Item(key, text) => {
                 widgets::put(
                     buf,
-                    inner.x + 2,
+                    body.x + 2,
                     y,
-                    inner.width.saturating_sub(2),
+                    design::HELP_KEY_COLUMN.saturating_sub(2),
                     key,
-                    Style::new().fg(theme.text).bg(theme.panel_bg),
+                    Style::new().fg(theme.text_primary()).bg(theme.panel()),
                 );
                 widgets::put(
                     buf,
-                    inner.x + 14,
+                    body.x + design::HELP_KEY_COLUMN,
                     y,
-                    inner.width.saturating_sub(14),
+                    body.width.saturating_sub(design::HELP_KEY_COLUMN),
                     text,
-                    Style::new().fg(theme.overlay1).bg(theme.panel_bg),
+                    Style::new().fg(theme.text_muted()).bg(theme.panel()),
                 );
             }
             HelpLine::Blank => {}
         }
     }
-    widgets::put(
+    let close_label = format!("esc {}", app.t("close"));
+    let rects = modal::button_row(
         buf,
-        inner.x,
-        inner.bottom().saturating_sub(1),
-        inner.width,
-        &format!(" {}", app.t("j/k scroll · esc close")),
-        Style::new().fg(theme.overlay0).bg(theme.panel_bg),
+        modal.footer.x,
+        modal.footer.y,
+        modal.footer.right(),
+        &[(&close_label, ButtonKind::Secondary)],
+        &theme,
     );
+    if let Some(rect) = rects.first() {
+        hits.push(Hit::new(*rect, HitAction::HelpClose));
+    }
+    modal::footer_note(buf, modal.footer, "j/k", false, &theme);
     if max_scroll > 0 {
         widgets::scrollbar(
             buf,
-            Rect::new(body.right().saturating_sub(1), body.y, 1, body.height),
+            Rect::new(body.right(), body.y, 1, body.height),
             max_scroll.saturating_sub(scroll),
             max_scroll,
             &theme,
@@ -226,147 +197,159 @@ fn help_lines(lang: crate::i18n::Language) -> Vec<HelpLine> {
 fn render_palette(app: &App, palette: &PaletteOverlay, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let theme = app.theme;
     let area = buf.area;
-    let height = ((palette.items.len() as u16) + 7)
-        .clamp(14, 26)
-        .min(area.height.saturating_sub(2));
-    let Some(rect) = rect_for(area, 88, height) else {
+    let height = design::list_modal_height(area, palette.items.len(), design::LIST_MIN_HEIGHT);
+    let Some(modal) = Modal::render(
+        buf,
+        area,
+        design::ModalWidth::Wide,
+        height,
+        app.t("command"),
+        Tone::Normal,
+        &theme,
+    ) else {
         return;
     };
-    let border = Style::new().fg(theme.accent).bg(theme.panel_bg);
-    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) {
-        widgets::panel_title(
-            buf,
-            rect,
-            app.t("command"),
-            Style::new()
-                .fg(theme.accent)
-                .bg(theme.panel_bg)
-                .add_modifier(Modifier::BOLD),
-            Style::new().bg(theme.panel_bg),
-        );
+    let body = modal.body;
+    if body.height < 3 {
+        modal::footer_hint(buf, modal.footer, &app.t("type to filter"), &theme);
+        return;
+    }
+    let visible = palette.visible();
+    let count = visible.len().to_string();
+    let count_width = console::measure_text_width(&count).min(4) as u16 + 1;
+    let prefix_x = body.x;
+    let field_x = prefix_x + 2;
+    let field_width = body.width.saturating_sub(2 + count_width + 1);
+    widgets::put(
+        buf,
+        prefix_x,
+        body.y,
+        1,
+        "/",
+        Style::new().fg(theme.accent_color()).bg(theme.panel()),
+    );
+    let field = Rect::new(field_x, body.y, field_width, 1);
+    widgets::field(buf, field, &palette.input, true, &theme);
+    if palette.input.is_empty() {
         widgets::put(
             buf,
-            inner.x,
-            inner.y,
-            inner.width,
-            "/",
-            Style::new().fg(theme.accent).bg(theme.panel_bg),
+            field.x + 1,
+            field.y,
+            field.width.saturating_sub(1),
+            app.t("type to filter commands and workspaces"),
+            Style::new().fg(theme.text_faint()).bg(theme.control_active()),
         );
-        let field = Rect::new(inner.x + 2, inner.y, inner.width.saturating_sub(2), 1);
-        widgets::field(buf, field, &palette.input, true, &theme);
-        if palette.input.is_empty() {
-            widgets::put(
-                buf,
-                field.x + 1,
-                field.y,
-                field.width.saturating_sub(1),
-                app.t("type to filter commands and workspaces"),
-                Style::new().fg(theme.overlay0).bg(theme.surface1),
-            );
-        }
-        let visible = palette.visible();
-        let selected_position = palette.selected.min(visible.len().saturating_sub(1));
-        widgets::put_right(
+    }
+    widgets::put_right(
+        buf,
+        Rect::new(body.x, body.y, body.width, 1),
+        body.y,
+        &count,
+        Style::new().fg(theme.text_faint()).bg(theme.panel()),
+    );
+    widgets::hline(
+        buf,
+        Rect::new(body.x, body.y + 1, body.width, 1),
+        body.y + 1,
+        Style::new().fg(theme.divider()).bg(theme.panel()),
+    );
+    let list = Rect::new(
+        body.x,
+        body.y + 2,
+        body.width,
+        body.height.saturating_sub(2),
+    );
+    hits.push(Hit::new(list, HitAction::Scroll(ScrollArea::Palette)));
+    let view = list.height as usize;
+    if view == 0 {
+        return;
+    }
+    let selected_position = palette.selected.min(visible.len().saturating_sub(1));
+    let start = selected_position.saturating_sub(view.saturating_sub(1));
+    for (row, position) in visible.iter().enumerate().skip(start).take(view) {
+        let Some(item) = palette.items.get(*position) else {
+            continue;
+        };
+        let y = list.y + (row - start) as u16;
+        let selected = row == selected_position;
+        let bg = if selected {
+            theme.selection()
+        } else {
+            theme.panel()
+        };
+        let fg = if selected {
+            theme.selection_fg()
+        } else {
+            theme.text_primary()
+        };
+        let rect = Rect::new(list.x, y, list.width, 1);
+        widgets::fill(buf, rect, Style::new().fg(fg).bg(bg));
+        widgets::put(
             buf,
-            Rect::new(inner.x, inner.y, inner.width.saturating_sub(1), 1),
-            inner.y,
-            &format!("{}", visible.len()),
-            Style::new().fg(theme.overlay0).bg(theme.panel_bg),
+            list.x,
+            y,
+            2,
+            if selected { "▸" } else { " " },
+            Style::new().fg(fg).bg(bg),
         );
-        widgets::hline(
+        let hint = item.hint.clone();
+        let hint_width =
+            console::measure_text_width(&hint).min(list.width as usize / 3 + 6) as u16;
+        widgets::put(
             buf,
-            Rect::new(inner.x, inner.y + 1, inner.width, 1),
-            inner.y + 1,
-            Style::new().fg(theme.surface1).bg(theme.panel_bg),
-        );
-        let body = Rect::new(
-            inner.x,
-            inner.y + 2,
-            inner.width,
-            inner.height.saturating_sub(3),
-        );
-        hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Palette)));
-        let view = body.height as usize;
-        if view == 0 {
-            return;
-        }
-        let start = selected_position.saturating_sub(view.saturating_sub(1));
-        for (row, position) in visible.iter().enumerate().skip(start).take(view) {
-            let Some(item) = palette.items.get(*position) else {
-                continue;
-            };
-            let y = body.y + (row - start) as u16;
-            let selected = row == selected_position;
-            let bg = if selected {
-                theme.accent
-            } else {
-                theme.panel_bg
-            };
-            let fg = if selected {
-                theme.accent_foreground()
-            } else {
-                theme.text
-            };
-            let rect = Rect::new(body.x, y, body.width, 1);
-            widgets::fill(buf, rect, Style::new().fg(fg).bg(bg));
-            let hint = item.hint.clone();
-            let hint_width =
-                console::measure_text_width(&hint).min(body.width as usize / 3 + 6) as u16;
-            widgets::put(
-                buf,
-                body.x + 1,
-                y,
-                body.width.saturating_sub(hint_width + 3),
-                &item.label,
-                Style::new().fg(fg).bg(bg).add_modifier(if selected {
+            list.x + 2,
+            y,
+            list.width.saturating_sub(hint_width + 4),
+            &item.label,
+            Style::new()
+                .fg(fg)
+                .bg(bg)
+                .add_modifier(if selected {
                     Modifier::BOLD
                 } else {
                     Modifier::empty()
                 }),
-            );
-            widgets::put_right(
-                buf,
-                Rect::new(body.x, y, body.width.saturating_sub(1), 1),
-                y,
-                &hint,
-                Style::new()
-                    .fg(if selected {
-                        theme.accent_foreground()
-                    } else {
-                        theme.overlay1
-                    })
-                    .bg(bg),
-            );
-            hits.push(Hit::new(rect, HitAction::PaletteItem(row)));
-        }
-        if visible.is_empty() {
-            widgets::put(
-                buf,
-                body.x + 2,
-                body.y,
-                body.width.saturating_sub(2),
-                app.t("no matches"),
-                Style::new().fg(theme.overlay0).bg(theme.panel_bg),
-            );
-        }
-        let footer = Rect::new(inner.x, inner.bottom().saturating_sub(1), inner.width, 1);
-        widgets::put(
-            buf,
-            footer.x,
-            footer.y,
-            footer.width,
-            &format!(" {}", app.t("enter run · esc close · type to search")),
-            Style::new().fg(theme.overlay0).bg(theme.panel_bg),
         );
-        if visible.len() > view {
-            widgets::scrollbar(
-                buf,
-                Rect::new(body.right().saturating_sub(1), body.y, 1, body.height),
-                visible.len().saturating_sub(selected_position + 1),
-                visible.len().saturating_sub(view),
-                &theme,
-            );
-        }
+        widgets::put_right(
+            buf,
+            Rect::new(list.x, y, list.width.saturating_sub(1), 1),
+            y,
+            &hint,
+            Style::new()
+                .fg(if selected {
+                    theme.selection_fg()
+                } else {
+                    theme.text_muted()
+                })
+                .bg(bg),
+        );
+        hits.push(Hit::new(rect, HitAction::PaletteItem(row)));
+    }
+    if visible.is_empty() {
+        widgets::center_lines(
+            buf,
+            list,
+            &[(
+                app.t("no matches"),
+                Style::new().fg(theme.text_faint()).bg(theme.panel()),
+            )],
+        );
+    }
+    let footer_text = format!(
+        "{} · {} · {}",
+        app.t("enter run"),
+        app.t("esc close"),
+        app.t("type to search")
+    );
+    modal::footer_hint(buf, modal.footer, &footer_text, &theme);
+    if visible.len() > view {
+        widgets::scrollbar(
+            buf,
+            Rect::new(list.right(), list.y, 1, list.height),
+            visible.len().saturating_sub(selected_position + 1),
+            visible.len().saturating_sub(view),
+            &theme,
+        );
     }
 }
 
@@ -378,7 +361,7 @@ fn render_context(
 ) {
     let theme = app.theme;
     let area = buf.area;
-    let width = context
+    let content_width = context
         .items
         .iter()
         .map(|item| {
@@ -387,8 +370,12 @@ fn render_context(
                 + 8
         })
         .max()
-        .unwrap_or(20)
-        .clamp(20, area.width.saturating_sub(4).max(20));
+        .unwrap_or(20);
+    let max_width = area
+        .width
+        .saturating_sub(design::MODAL_MARGIN_X)
+        .min(design::CONTEXT_MAX_WIDTH);
+    let width = content_width.clamp(24.min(max_width.max(1)), max_width.max(1));
     let height = (context.items.len() as u16 + 2).min(area.height.saturating_sub(2));
     if height < 3 {
         return;
@@ -404,15 +391,20 @@ fn render_context(
         ),
     };
     let rect = Rect::new(x, y, width, height);
-    let border = Style::new().fg(theme.accent).bg(theme.panel_bg);
-    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) {
+    let border = Style::new().fg(theme.accent_color()).bg(theme.panel());
+    if let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel())) {
         widgets::panel_title(
             buf,
             rect,
             &context.title,
-            Style::new().fg(theme.accent).bg(theme.panel_bg),
-            Style::new().bg(theme.panel_bg),
+            Style::new()
+                .fg(theme.accent_color())
+                .bg(theme.panel())
+                .add_modifier(Modifier::BOLD),
+            Style::new().bg(theme.panel()),
         );
+        let content_x = inner.x + design::MODAL_PAD_X;
+        let content_width = inner.width.saturating_sub(design::MODAL_PAD_X * 2);
         hits.push(Hit::new(inner, HitAction::Scroll(ScrollArea::Context)));
         for (index, item) in context.items.iter().enumerate() {
             if inner.y + index as u16 >= inner.bottom() {
@@ -421,40 +413,51 @@ fn render_context(
             let y = inner.y + index as u16;
             let selected = index == context.selected;
             let bg = if selected {
-                theme.accent
+                theme.selection()
             } else {
-                theme.panel_bg
+                theme.panel()
             };
             let fg = if selected {
-                theme.accent_foreground()
+                theme.selection_fg()
             } else {
-                theme.text
+                theme.text_primary()
             };
-            let rect = Rect::new(inner.x, y, inner.width, 1);
+            let rect = Rect::new(content_x, y, content_width, 1);
             widgets::fill(buf, rect, Style::new().fg(fg).bg(bg));
             widgets::put(
                 buf,
-                inner.x + 1,
+                content_x,
                 y,
-                inner.width.saturating_sub(1),
+                2,
+                if selected { "▸" } else { " " },
+                Style::new().fg(fg).bg(bg),
+            );
+            widgets::put(
+                buf,
+                content_x + 2,
+                y,
+                content_width.saturating_sub(2),
                 &item.label,
-                Style::new().fg(fg).bg(bg).add_modifier(if selected {
-                    Modifier::BOLD
-                } else {
-                    Modifier::empty()
-                }),
+                Style::new()
+                    .fg(fg)
+                    .bg(bg)
+                    .add_modifier(if selected {
+                        Modifier::BOLD
+                    } else {
+                        Modifier::empty()
+                    }),
             );
             if !item.hint.is_empty() {
                 widgets::put_right(
                     buf,
-                    Rect::new(inner.x, y, inner.width.saturating_sub(1), 1),
+                    Rect::new(content_x, y, content_width.saturating_sub(1), 1),
                     y,
                     &item.hint,
                     Style::new()
                         .fg(if selected {
-                            theme.accent_foreground()
+                            theme.selection_fg()
                         } else {
-                            theme.overlay1
+                            theme.text_muted()
                         })
                         .bg(bg),
                 );

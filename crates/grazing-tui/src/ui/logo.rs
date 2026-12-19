@@ -8,7 +8,7 @@ pub fn render(buf: &mut Buffer, area: Rect, theme: Theme) {
     if area.width == 0 || area.height == 0 {
         return;
     }
-    widgets::fill(buf, area, Style::new().bg(theme.panel_bg));
+    widgets::fill(buf, area, Style::new().bg(theme.panel()));
     let text = "grazing";
     let width = console::measure_text_width(text) as u16;
     if width > area.width {
@@ -21,8 +21,8 @@ pub fn render(buf: &mut Buffer, area: Rect, theme: Theme) {
         width,
         text,
         Style::new()
-            .fg(theme.accent)
-            .bg(theme.panel_bg)
+            .fg(theme.accent_color())
+            .bg(theme.panel())
             .add_modifier(Modifier::BOLD),
     );
 }

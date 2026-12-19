@@ -1,6 +1,7 @@
 use crate::app::{App, LogKind};
 use crate::hit::{Hit, HitAction, ScrollArea};
 use crate::theme::Theme;
+use crate::ui::design;
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -11,52 +12,55 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
     if area.height < 2 {
         return;
     }
-    let title_style = Style::new()
-        .fg(theme.overlay1)
-        .bg(theme.bg)
-        .add_modifier(Modifier::BOLD);
+    let page_x = area.x + design::PAGE_PAD;
+    let page_width = area.width.saturating_sub(design::PAGE_PAD * 2);
+    let title = app.t("activity");
     widgets::put(
         buf,
-        area.x + 2,
+        page_x,
         area.y,
-        area.width.saturating_sub(2),
-        app.t("activity"),
-        title_style,
+        page_width,
+        title,
+        Style::new()
+            .fg(theme.text_primary())
+            .bg(theme.page())
+            .add_modifier(Modifier::BOLD),
     );
+    let title_width = console::measure_text_width(title) as u16;
     if let Some(job) = &app.activity.job {
         let elapsed = job.started.elapsed().as_secs();
+        let spinner = app.spinner();
+        let prefix = format!("{spinner} ");
+        let room = page_width.saturating_sub(title_width + 2 + prefix.len() as u16 + 6) as usize;
         let text = format!(
-            "{} {} · {}s",
-            app.spinner(),
-            crate::input::fit(&job.title, area.width.saturating_sub(28) as usize),
-            elapsed
+            "{prefix}{} · {elapsed}s",
+            crate::input::fit(&job.title, room.max(1))
         );
         widgets::put(
             buf,
-            area.x + 12,
+            page_x + title_width + 2,
             area.y,
-            area.width.saturating_sub(14),
+            page_width.saturating_sub(title_width + 2),
             &text,
-            Style::new().fg(theme.accent).bg(theme.bg),
+            Style::new().fg(theme.accent_color()).bg(theme.page()),
         );
-    } else if let Some(last) = app.activity.lines.last() {
+    } else if !app.activity.lines.is_empty() {
         widgets::put_right(
             buf,
-            Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
+            Rect::new(page_x, area.y, page_width, 1),
             area.y,
             &app.tr(
                 "{count} lines",
                 &[("count", &app.activity.lines.len().to_string())],
             ),
-            Style::new().fg(theme.overlay0).bg(theme.bg),
+            Style::new().fg(theme.text_faint()).bg(theme.page()),
         );
-        let _ = last;
     }
     widgets::hline(
         buf,
-        Rect::new(area.x + 2, area.y + 1, area.width.saturating_sub(4), 1),
+        Rect::new(page_x, area.y + 1, page_width, 1),
         area.y + 1,
-        Style::new().fg(theme.surface1).bg(theme.bg),
+        Style::new().fg(theme.divider()).bg(theme.page()),
     );
     let body = Rect::new(
         area.x,
@@ -67,12 +71,19 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
     hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Activity)));
     hits.push(Hit::new(body, HitAction::ActivityArea));
     if app.activity.lines.is_empty() {
-        centered(
+        widgets::center_lines(
             buf,
             body,
-            app.t("operations appear here"),
-            app.t("x run command · n new workspace"),
-            &theme,
+            &[
+                (
+                    app.t("operations appear here"),
+                    Style::new().fg(theme.text_muted()).bg(theme.page()),
+                ),
+                (
+                    app.t("x run command · n new workspace"),
+                    Style::new().fg(theme.text_faint()).bg(theme.page()),
+                ),
+            ],
         );
         return;
     }
@@ -90,9 +101,9 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         let text = line.text.replace('\t', "    ");
         widgets::put(
             buf,
-            body.x + 2,
+            body.x + design::PAGE_PAD,
             y,
-            body.width.saturating_sub(3),
+            body.width.saturating_sub(design::PAGE_PAD + 1),
             &text,
             line_style(line.kind, &theme),
         );
@@ -100,10 +111,10 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
     if offset > 0 {
         widgets::put_right(
             buf,
-            Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
+            Rect::new(page_x, area.y, page_width, 1),
             area.y,
             &format!("↑ {offset}"),
-            Style::new().fg(theme.yellow).bg(theme.bg),
+            Style::new().fg(theme.warning()).bg(theme.page()),
         );
     }
     if max_scroll > 0 {
@@ -120,35 +131,13 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
 fn line_style(kind: LogKind, theme: &Theme) -> Style {
     match kind {
         LogKind::Command => Style::new()
-            .fg(theme.accent)
-            .bg(theme.bg)
+            .fg(theme.accent_color())
+            .bg(theme.page())
             .add_modifier(Modifier::BOLD),
-        LogKind::Output => Style::new().fg(theme.subtext0).bg(theme.bg),
-        LogKind::Stderr => Style::new().fg(theme.yellow).bg(theme.bg),
-        LogKind::Success => Style::new().fg(theme.green).bg(theme.bg),
-        LogKind::Error => Style::new().fg(theme.red).bg(theme.bg),
-        LogKind::Dim => Style::new().fg(theme.overlay0).bg(theme.bg),
+        LogKind::Output => Style::new().fg(theme.text_secondary()).bg(theme.page()),
+        LogKind::Stderr => Style::new().fg(theme.warning()).bg(theme.page()),
+        LogKind::Success => Style::new().fg(theme.success()).bg(theme.page()),
+        LogKind::Error => Style::new().fg(theme.danger()).bg(theme.page()),
+        LogKind::Dim => Style::new().fg(theme.text_faint()).bg(theme.page()),
     }
-}
-
-fn centered(buf: &mut Buffer, area: Rect, title: &str, hint: &str, theme: &Theme) {
-    let y = area.y + area.height / 2;
-    let width = console::measure_text_width(title).min(area.width as usize) as u16;
-    widgets::put(
-        buf,
-        area.x + area.width.saturating_sub(width) / 2,
-        y.saturating_sub(1),
-        width,
-        title,
-        Style::new().fg(theme.overlay1).bg(theme.bg),
-    );
-    let width = console::measure_text_width(hint).min(area.width as usize) as u16;
-    widgets::put(
-        buf,
-        area.x + area.width.saturating_sub(width) / 2,
-        y,
-        width,
-        hint,
-        Style::new().fg(theme.overlay0).bg(theme.bg),
-    );
 }

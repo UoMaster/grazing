@@ -355,12 +355,9 @@ impl App {
             ),
             _ => return,
         };
-        let toggle_rows = if toggles { 3u16 } else { 0 };
-        let area_height = self.screen.1.max(10);
-        let height = (lines as u16 + toggle_rows + 6).clamp(9, area_height.saturating_sub(2));
-        let inner_height = height.saturating_sub(2);
-        let reserved = 1 + toggle_rows + if toggle_rows > 0 { 1 } else { 0 };
-        let body_height = inner_height.saturating_sub(reserved).max(1) as usize;
+        let area = ratatui::layout::Rect::new(0, 0, self.screen.0, self.screen.1);
+        let height = crate::ui::design::confirm_height(area, lines, toggles);
+        let body_height = crate::ui::design::confirm_body_height(height, toggles);
         let max_scroll = lines.saturating_sub(body_height);
         let current = scroll.min(max_scroll);
         let next = if delta >= 0 {

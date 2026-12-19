@@ -437,7 +437,7 @@ impl App {
         if self
             .toast
             .as_ref()
-            .is_some_and(|toast| toast.created.elapsed() > Duration::from_millis(3600))
+            .is_some_and(|toast| toast.created.elapsed() > Duration::from_millis(crate::ui::design::TOAST_TTL_MS))
         {
             self.toast = None;
             dirty = true;
