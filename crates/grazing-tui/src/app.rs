@@ -42,9 +42,9 @@ impl View {
 
     pub fn label(self) -> &'static str {
         match self {
-            View::Overview => "overview",
-            View::Changes => "changes",
-            View::Activity => "activity",
+            View::Overview => "Overview",
+            View::Changes => "Changes",
+            View::Activity => "Activity",
         }
     }
 
@@ -360,7 +360,7 @@ impl App {
 
     pub fn request_diff(&mut self, reset: bool) {
         let Some(details) = self.selected_details().cloned() else {
-            self.toast(ToastKind::Error, self.t("select a workspace first"));
+            self.toast(ToastKind::Error, self.t("Select a workspace first"));
             return;
         };
         if !reset && self.changes.loading {
@@ -428,17 +428,15 @@ impl App {
         if self.view == View::Changes {
             self.request_diff(true);
         }
-        self.toast(ToastKind::Info, self.t("refreshing"));
+        self.toast(ToastKind::Info, self.t("Refreshing"));
     }
 
     pub fn tick(&mut self) {
         self.spinner = self.spinner.wrapping_add(1);
         let mut dirty = false;
-        if self
-            .toast
-            .as_ref()
-            .is_some_and(|toast| toast.created.elapsed() > Duration::from_millis(3600))
-        {
+        if self.toast.as_ref().is_some_and(|toast| {
+            toast.created.elapsed() > Duration::from_millis(crate::ui::design::TOAST_TTL_MS)
+        }) {
             self.toast = None;
             dirty = true;
         }

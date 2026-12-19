@@ -1,51 +1,33 @@
-use super::*;
 use crate::overlay::ThemeOverlay;
 use crate::theme::{THEME_NAMES, canonical_theme_name, resolve_manual};
+use crate::ui::design;
+use crate::ui::design::ModalWidth;
+use crate::ui::modal::{self, ButtonKind, Modal, Tone};
+use crate::ui::overlay::*;
+use ratatui::buffer::Buffer;
+use ratatui::layout::Rect;
+use ratatui::style::{Modifier, Style};
 
 pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let area = buf.area;
-    let height = (THEME_NAMES.len() as u16 + 7)
-        .clamp(14, 30)
-        .min(area.height.saturating_sub(2));
-    let Some(rect) = rect_for(area, 64, height) else {
-        return;
-    };
     let theme = app.theme;
-    let border = Style::new().fg(theme.accent).bg(theme.panel_bg);
-    let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) else {
+    let max = area.height.saturating_sub(design::MODAL_MARGIN_Y);
+    let requested = (THEME_NAMES.len() as u16 + 4)
+        .clamp(12, design::LIST_MAX_HEIGHT)
+        .max(12);
+    let height = requested.min(max).max(3);
+    let Some(modal) = Modal::render(
+        buf,
+        area,
+        ModalWidth::Narrow,
+        height,
+        app.t("Theme"),
+        Tone::Normal,
+        &theme,
+    ) else {
         return;
     };
-    widgets::panel_title(
-        buf,
-        rect,
-        app.t("theme"),
-        Style::new()
-            .fg(theme.accent)
-            .bg(theme.panel_bg)
-            .add_modifier(Modifier::BOLD),
-        Style::new().bg(theme.panel_bg),
-    );
-    widgets::put(
-        buf,
-        inner.x + 1,
-        inner.y,
-        inner.width.saturating_sub(2),
-        app.t("j/k preview · ↵ apply · esc cancel"),
-        Style::new().fg(theme.overlay1).bg(theme.panel_bg),
-    );
-    widgets::hline(
-        buf,
-        Rect::new(inner.x, inner.y + 1, inner.width, 1),
-        inner.y + 1,
-        Style::new().fg(theme.surface1).bg(theme.panel_bg),
-    );
-    let footer = inner.bottom().saturating_sub(1);
-    let list = Rect::new(
-        inner.x,
-        inner.y + 2,
-        inner.width,
-        footer.saturating_sub(inner.y + 2),
-    );
+    let list = modal.body;
     let view = list.height as usize;
     let selected = overlay.selected.min(THEME_NAMES.len().saturating_sub(1));
     let scroll = selected.saturating_sub(view.saturating_sub(1));
@@ -59,14 +41,14 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
         let active = Some(name) == current;
         let selected_row = index == selected;
         let bg = if selected_row {
-            theme.active_row_bg
+            theme.selection()
         } else {
-            theme.panel_bg
+            theme.panel()
         };
         let fg = if selected_row {
-            theme.text
+            theme.selection_fg()
         } else {
-            theme.subtext0
+            theme.text_secondary()
         };
         let row = Rect::new(list.x, y, list.width, 1);
         widgets::fill(buf, row, Style::new().fg(fg).bg(bg));
@@ -75,17 +57,37 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
             row.x,
             y,
             2,
-            if active { "●" } else { " " },
-            Style::new().fg(theme.accent).bg(bg),
+            if selected_row { "▸" } else { " " },
+            Style::new().fg(fg).bg(bg),
         );
         widgets::put(
             buf,
             row.x + 2,
             y,
-            24,
+            2,
+            if active { "●" } else { " " },
+            Style::new()
+                .fg(if selected_row {
+                    theme.selection_fg()
+                } else {
+                    theme.accent_color()
+                })
+                .bg(bg),
+        );
+        let show_swatches = row.width >= 36;
+        let show_current = row.width >= 46;
+        widgets::put(
+            buf,
+            row.x + 4,
+            y,
+            if show_swatches {
+                22
+            } else {
+                row.width.saturating_sub(4)
+            },
             name,
             Style::new()
-                .fg(if active { theme.text } else { fg })
+                .fg(if active { theme.selection_fg() } else { fg })
                 .bg(bg)
                 .add_modifier(if active {
                     Modifier::BOLD
@@ -93,73 +95,89 @@ pub(super) fn render(app: &App, overlay: &ThemeOverlay, buf: &mut Buffer, hits: 
                     Modifier::empty()
                 }),
         );
-        let (preview, _) = resolve_manual(&app.theme_config, name);
-        for (slot, color) in [preview.accent, preview.green, preview.mauve]
-            .into_iter()
-            .enumerate()
-        {
+        if show_swatches {
+            let (preview, _) = resolve_manual(&app.theme_config, name);
+            let preview = if app.theme.is_monochrome() {
+                preview.monochrome()
+            } else {
+                preview
+            };
+            for (slot, color) in [preview.accent_color(), preview.success(), preview.special()]
+                .into_iter()
+                .enumerate()
+            {
+                widgets::put(
+                    buf,
+                    row.x + 27 + slot as u16 * 3,
+                    y,
+                    2,
+                    "██",
+                    Style::new().fg(color).bg(bg),
+                );
+            }
+        }
+        if show_current && active {
             widgets::put(
                 buf,
-                row.x + 28 + slot as u16 * 3,
+                row.x + 38,
                 y,
-                2,
-                "██",
-                Style::new().fg(color).bg(bg),
+                row.width.saturating_sub(38),
+                app.t("Current"),
+                Style::new().fg(fg).bg(bg),
             );
         }
-        widgets::put(
-            buf,
-            row.x + 38,
-            y,
-            row.width.saturating_sub(38),
-            if active { app.t("current") } else { "" },
-            Style::new().fg(theme.overlay1).bg(bg),
-        );
         hits.push(Hit::new(row, HitAction::ThemeSelect(index)));
     }
-    let apply_label = format!(" {} ", app.tr("↵ {action}", &[("action", app.t("apply"))]));
-    let cancel_label = format!(
-        " {} ",
-        app.tr("esc {action}", &[("action", app.t("cancel"))])
-    );
-    let apply_width = console::measure_text_width(&apply_label) as u16 + 1;
-    let cancel_width = console::measure_text_width(&cancel_label) as u16 + 1;
-    let apply = Rect::new(inner.x, footer, apply_width, 1);
-    let cancel = Rect::new(inner.x + apply_width + 2, footer, cancel_width, 1);
-    widgets::button(
+    if view > 0 && THEME_NAMES.len() > view {
+        widgets::scrollbar(
+            buf,
+            Rect::new(list.right(), list.y, 1, list.height),
+            THEME_NAMES.len().saturating_sub(selected + 1),
+            THEME_NAMES.len().saturating_sub(view),
+            &theme,
+        );
+    }
+    let apply_label = format!("↵ {}", app.t("Apply"));
+    let cancel_label = format!("esc {}", app.t("Cancel"));
+    let rects = modal::button_row(
         buf,
-        apply,
-        &apply_label,
-        Style::new()
-            .fg(theme.accent_foreground())
-            .bg(theme.accent)
-            .add_modifier(Modifier::BOLD),
+        modal.footer.x,
+        modal.footer.y,
+        modal.footer.right(),
+        &[
+            (&apply_label, ButtonKind::Primary),
+            (&cancel_label, ButtonKind::Secondary),
+        ],
+        &theme,
     );
-    widgets::button(
-        buf,
-        cancel,
-        &cancel_label,
-        Style::new().fg(theme.text).bg(theme.surface0),
-    );
+    if let Some(rect) = rects.first() {
+        hits.push(Hit::new(*rect, HitAction::ThemeApply));
+    }
+    if let Some(rect) = rects.get(1) {
+        hits.push(Hit::new(*rect, HitAction::ThemeCancel));
+    }
     let count = THEME_NAMES.len().to_string();
     let fallback = app.tr("{count} built-in themes", &[("count", &count)]);
-    let message_x = inner.x + apply_width + cancel_width + 4;
-    widgets::put(
-        buf,
-        message_x,
-        footer,
-        inner
-            .width
-            .saturating_sub(message_x.saturating_sub(inner.x)),
-        overlay.error.as_deref().unwrap_or(&fallback),
-        Style::new()
-            .fg(if overlay.error.is_some() {
-                theme.red
-            } else {
-                theme.overlay0
-            })
-            .bg(theme.panel_bg),
-    );
-    hits.push(Hit::new(apply, HitAction::ThemeApply));
-    hits.push(Hit::new(cancel, HitAction::ThemeCancel));
+    let message = overlay.error.as_deref().unwrap_or(&fallback);
+    let used = rects
+        .last()
+        .map(|rect| rect.right().saturating_add(design::INLINE_GAP))
+        .unwrap_or(modal.footer.x);
+    let room = modal.footer.right().saturating_sub(used);
+    if room >= 8 {
+        widgets::put(
+            buf,
+            used,
+            modal.footer.y,
+            room,
+            message,
+            Style::new()
+                .fg(if overlay.error.is_some() {
+                    theme.danger()
+                } else {
+                    theme.text_faint()
+                })
+                .bg(theme.panel()),
+        );
+    }
 }

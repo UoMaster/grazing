@@ -12,7 +12,7 @@ impl App {
         if let Some(Overlay::Settings(overlay)) = self.overlays.last_mut() {
             overlay.error = None;
         }
-        let text = self.tr("language · {language}", &[("language", self.lang.label())]);
+        let text = self.tr("Language · {language}", &[("language", self.lang.label())]);
         self.toast(ToastKind::Success, text);
         self.dirty = true;
     }
@@ -27,7 +27,7 @@ impl App {
         if let Some(Overlay::Settings(overlay)) = self.overlays.last_mut() {
             overlay.error = Some(error.to_string());
         }
-        let text = self.tr("cannot save settings: {error}", &[("error", error)]);
+        let text = self.tr("Cannot save settings: {error}", &[("error", error)]);
         self.toast(ToastKind::Error, text);
         self.dirty = true;
     }

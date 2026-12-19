@@ -262,3 +262,52 @@ html[lang='zh-CN'] .tui-section h2 .accent {
 .tui-note a:hover {
   text-decoration: underline;
 }
+
+.tui-toast {
+  right: 2ch;
+  bottom: calc(2.9em + 8px);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  min-width: 18ch;
+  max-width: min(56ch, calc(100% - 4ch));
+  height: auto;
+  min-height: 4.35em;
+  padding: 5px 10px;
+  border: 1px solid var(--tui-accent);
+  background: var(--tui-panel);
+  color: var(--tui-text);
+  font-size: 9px;
+  line-height: 1.45;
+  animation: none;
+}
+
+.tui-toast b {
+  flex: 0 0 1ch;
+  color: var(--tui-accent);
+  font-weight: 600;
+}
+
+.tui-toast span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tui-toast.is-success {
+  border-color: var(--tui-green);
+}
+
+.tui-toast.is-success b {
+  color: var(--tui-green);
+}
+
+.tui-toast.is-error {
+  border-color: var(--tui-red);
+}
+
+.tui-toast.is-error b {
+  color: var(--tui-red);
+}

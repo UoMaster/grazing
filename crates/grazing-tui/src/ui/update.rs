@@ -17,9 +17,9 @@ pub fn render_notice(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
     let width = (console::measure_text_width(&text) as u16).min(room);
     let rect = Rect::new(area.right().saturating_sub(width), area.y, width, 1);
     let color = if success {
-        app.theme.green
+        app.theme.success()
     } else {
-        app.theme.yellow
+        app.theme.warning()
     };
     widgets::put(
         buf,
@@ -29,7 +29,7 @@ pub fn render_notice(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
         &text,
         Style::new()
             .fg(color)
-            .bg(app.theme.panel_bg)
+            .bg(app.theme.panel())
             .add_modifier(ratatui::style::Modifier::BOLD),
     );
     hits.push(Hit::new(rect, HitAction::Footer(Command::Upgrade)));

@@ -18,7 +18,7 @@
   }
 
   .tui-tr {
-    grid-template-columns: 12px minmax(44px, 0.9fr) 44px 36px 34px 34px minmax(80px, 1.3fr);
+    grid-template-columns: 9px 12px minmax(44px, 0.9fr) 44px 36px 34px 34px minmax(80px, 1.3fr);
     gap: 5px;
     font-size: 8.5px;
   }
@@ -73,7 +73,7 @@
   }
 
   .tui-tr {
-    grid-template-columns: 11px minmax(42px, 0.9fr) 40px 32px 30px 30px minmax(70px, 1.2fr);
+    grid-template-columns: 9px 11px minmax(42px, 0.9fr) 40px 32px 30px 30px minmax(70px, 1.2fr);
   }
 
   .tui-table {

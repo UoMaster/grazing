@@ -164,8 +164,7 @@ impl App {
             }
             _ => return,
         };
-        let dialog_height = self.screen.1.saturating_sub(4).clamp(14, 30);
-        let body_height = dialog_height.saturating_sub(2).saturating_sub(4).max(2) as usize;
+        let body_height = crate::ui::design::build_body_height(self.screen.1);
         let max_scroll = lines.saturating_sub(body_height);
         let current = scroll.min(max_scroll);
         let next = if delta >= 0 {
@@ -187,7 +186,7 @@ impl App {
             return;
         };
         if state.branches_loading {
-            let text = self.t("branches are still loading").to_string();
+            let text = self.t("Branches are still loading").to_string();
             if let Some(Overlay::Build(state)) = self.overlays.last_mut() {
                 state.error = Some(text);
             }
@@ -196,7 +195,7 @@ impl App {
         let items = state.branch_items(&project);
         if items.is_empty() {
             let text = self.tr(
-                "no branches found in {project}",
+                "No branches found in {project}",
                 &[("project", &project.name)],
             );
             if let Some(Overlay::Build(state)) = self.overlays.last_mut() {
@@ -209,7 +208,7 @@ impl App {
             .as_ref()
             .and_then(|base| items.iter().position(|item| item == base))
             .unwrap_or(0);
-        let title = self.tr("base · {project}", &[("project", &project.name)]);
+        let title = self.tr("Base · {project}", &[("project", &project.name)]);
         self.overlays.push(Overlay::Picker(PickerOverlay {
             title,
             input: TextInput::default(),
@@ -220,9 +219,7 @@ impl App {
             kind: PickerKind::BaseBranch {
                 project: project.name,
             },
-            hint: self
-                .t("enter choose · type to filter · esc back")
-                .to_string(),
+            hint: self.t("type Filter · ↵ Choose · esc Back").to_string(),
         }));
         self.dirty = true;
     }
@@ -232,13 +229,13 @@ impl App {
             return;
         }
         if self.activity.running() {
-            let text = self.t("a job is already running").to_string();
+            let text = self.t("A job is already running").to_string();
             if let Some(Overlay::Build(state)) = self.overlays.last_mut() {
                 state.error = Some(text);
             }
             return;
         }
-        let not_ready = self.t("preview is not ready").to_string();
+        let not_ready = self.t("Preview is not ready").to_string();
         let conflicts = match self.overlays.last() {
             Some(Overlay::Build(state)) => match &state.preview {
                 Some(preview) => !preview.conflicts.is_empty(),
@@ -252,7 +249,7 @@ impl App {
             _ => return,
         };
         if conflicts {
-            let text = self.t("resolve conflicts before continuing").to_string();
+            let text = self.t("Resolve conflicts before continuing").to_string();
             if let Some(Overlay::Build(state)) = self.overlays.last_mut() {
                 state.error = Some(text);
             }

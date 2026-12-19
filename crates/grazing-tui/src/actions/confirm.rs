@@ -5,7 +5,7 @@ use grazing_schema::RemovalPlan;
 impl App {
     pub fn confirm_remove_workspace(&mut self) {
         let Some(details) = self.selected_details().cloned() else {
-            self.toast(ToastKind::Error, self.t("select a workspace first"));
+            self.toast(ToastKind::Error, self.t("Select a workspace first"));
             return;
         };
         self.plan_seq += 1;
@@ -18,7 +18,7 @@ impl App {
             None,
         );
         self.overlays.push(Overlay::Confirm(ConfirmOverlay {
-            title: self.t("remove workspace").to_string(),
+            title: self.t("Remove workspace").to_string(),
             lines: Vec::new(),
             action: ConfirmAction::RemoveWorkspace {
                 reference: details.reference,
@@ -41,18 +41,18 @@ impl App {
 
     pub fn confirm_remove_project(&mut self, project: &str) {
         let Some(details) = self.selected_details().cloned() else {
-            self.toast(ToastKind::Error, self.t("select a workspace first"));
+            self.toast(ToastKind::Error, self.t("Select a workspace first"));
             return;
         };
         if details.projects.len() <= 1 {
             self.toast(
                 ToastKind::Error,
-                self.t("cannot remove the last project; remove the workspace instead"),
+                self.t("Cannot remove the last project; remove the workspace instead"),
             );
             return;
         }
         if !details.projects.iter().any(|entry| entry.name == project) {
-            let text = self.tr("project {project} is missing", &[("project", project)]);
+            let text = self.tr("Project {project} is missing", &[("project", project)]);
             self.toast(ToastKind::Error, text);
             return;
         }
@@ -65,7 +65,7 @@ impl App {
             details.id.clone(),
             Some(project.to_string()),
         );
-        let title = self.tr("remove {project}", &[("project", project)]);
+        let title = self.tr("Remove {project}", &[("project", project)]);
         self.overlays.push(Overlay::Confirm(ConfirmOverlay {
             title,
             lines: Vec::new(),
@@ -100,11 +100,11 @@ impl App {
             .map(|job| job.title.clone())
             .unwrap_or_default();
         self.overlays.push(Overlay::Confirm(ConfirmOverlay {
-            title: self.t("stop job").to_string(),
+            title: self.t("Stop job").to_string(),
             lines: vec![
                 line(title, ConfirmLineKind::Text),
                 line(
-                    self.t("stop this job and every process it started"),
+                    self.t("Stop this job and every process it started"),
                     ConfirmLineKind::Warning,
                 ),
             ],
@@ -136,11 +136,11 @@ impl App {
             .map(|job| job.title.clone())
             .unwrap_or_default();
         self.overlays.push(Overlay::Confirm(ConfirmOverlay {
-            title: self.t("quit grazing").to_string(),
+            title: self.t("Quit grazing").to_string(),
             lines: vec![
                 line(title, ConfirmLineKind::Text),
                 line(
-                    self.t("the job will continue in the background after grazing exits"),
+                    self.t("The job will continue in the background after grazing exits"),
                     ConfirmLineKind::Warning,
                 ),
             ],
@@ -196,14 +196,14 @@ impl App {
             let message = confirm
                 .plan_error
                 .clone()
-                .unwrap_or_else(|| self.t("removal plan is not ready").to_string());
+                .unwrap_or_else(|| self.t("Removal plan is not ready").to_string());
             self.set_confirm_error(message.clone());
             self.toast(ToastKind::Error, message);
             return;
         };
         let blockers = plan.blockers(keep_branches, force, force_branch);
         if !blockers.is_empty() {
-            let message = self.tr("blocked: {reason}", &[("reason", &blockers[0])]);
+            let message = self.tr("Blocked: {reason}", &[("reason", &blockers[0])]);
             self.set_confirm_error(message.clone());
             self.toast(ToastKind::Error, message);
             return;
@@ -233,7 +233,7 @@ impl App {
 
     pub fn removal_plan_loaded(&mut self, token: u64, plan: RemovalPlan) {
         let changed_text = self.t(
-            "state changed while this dialog was open; review the updated plan and confirm again",
+            "State changed while this dialog was open; review the updated plan and confirm again",
         );
         let mut changed = false;
         let pending = match self.overlays.last_mut() {
@@ -286,12 +286,12 @@ impl App {
             .collect::<Vec<_>>()
             .join(", ");
         let branches = if confirm.keep_branches {
-            self.t("keep branches")
+            self.t("Keep branches")
         } else {
-            self.t("delete branches")
+            self.t("Delete branches")
         };
         let mut detail = self.tr(
-            "workspace {reference} · projects {projects} · {branches}",
+            "Workspace {reference} · projects {projects} · {branches}",
             &[
                 ("reference", &reference),
                 ("projects", &names),
@@ -300,16 +300,16 @@ impl App {
         );
         if confirm.force {
             detail.push_str(" · ");
-            detail.push_str(self.t("force dirty worktrees"));
+            detail.push_str(self.t("Force dirty worktrees"));
         }
         if confirm.force_branch && !confirm.keep_branches {
             detail.push_str(" · ");
-            detail.push_str(self.t("force branch delete"));
+            detail.push_str(self.t("Force branch delete"));
         }
         let mut args = match &project {
             Some(project) => {
                 let title = self.tr(
-                    "remove {project} from {reference}",
+                    "Remove {project} from {reference}",
                     &[("project", project), ("reference", &reference)],
                 );
                 let args = vec![
@@ -323,7 +323,7 @@ impl App {
                 (title, args)
             }
             None => {
-                let title = self.tr("remove {reference}", &[("reference", &reference)]);
+                let title = self.tr("Remove {reference}", &[("reference", &reference)]);
                 let args = vec![
                     "ws".to_string(),
                     "rm".to_string(),
@@ -355,12 +355,9 @@ impl App {
             ),
             _ => return,
         };
-        let toggle_rows = if toggles { 3u16 } else { 0 };
-        let area_height = self.screen.1.max(10);
-        let height = (lines as u16 + toggle_rows + 6).clamp(9, area_height.saturating_sub(2));
-        let inner_height = height.saturating_sub(2);
-        let reserved = 1 + toggle_rows + if toggle_rows > 0 { 1 } else { 0 };
-        let body_height = inner_height.saturating_sub(reserved).max(1) as usize;
+        let area = ratatui::layout::Rect::new(0, 0, self.screen.0, self.screen.1);
+        let height = crate::ui::design::confirm_height(area, lines, toggles);
+        let body_height = crate::ui::design::confirm_body_height(height, toggles);
         let max_scroll = lines.saturating_sub(body_height);
         let current = scroll.min(max_scroll);
         let next = if delta >= 0 {
@@ -375,7 +372,7 @@ impl App {
     }
 
     pub fn removal_plan_failed(&mut self, token: u64, error: &str) {
-        let text = self.tr("cannot load removal plan: {error}", &[("error", error)]);
+        let text = self.tr("Cannot load removal plan: {error}", &[("error", error)]);
         let pending = match self.overlays.last_mut() {
             Some(Overlay::Confirm(confirm)) if confirm.plan_token == token => {
                 let pending = confirm.confirm_pending;

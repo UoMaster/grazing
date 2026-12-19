@@ -4,11 +4,12 @@
   --tui-panel: #151a17;
   --tui-surface: #1c221e;
   --tui-surface-hi: #262e28;
-  --tui-selection: #222f27;
+  --tui-active-row: #222f27;
+  --tui-selection: #3f543d;
   --tui-text: #e5e9e3;
   --tui-muted: #b6beb7;
-  --tui-dim: #737d74;
-  --tui-faint: #4b534c;
+  --tui-dim: #6e786f;
+  --tui-faint: #49514a;
   --tui-accent: #a8d98b;
   --tui-accent-ink: #11180d;
   --tui-green: #9ad98b;
@@ -38,6 +39,7 @@
   --tui-panel: #ece6d5;
   --tui-surface: #e2dbc8;
   --tui-surface-hi: #d3cab4;
+  --tui-active-row: #ddd5c0;
   --tui-selection: #d9e8c8;
   --tui-text: #15160f;
   --tui-muted: #3d4033;
@@ -303,8 +305,8 @@
 
 .tui-ws {
   display: grid;
-  grid-template-columns: 7px minmax(0, 1fr) auto;
-  grid-template-areas: "dot name badge" ". sub sub";
+  grid-template-columns: 9px 7px minmax(0, 1fr) auto;
+  grid-template-areas: "marker dot name badge" "marker . sub sub";
   gap: 0 6px;
   width: 100%;
   min-height: 34px;
@@ -318,11 +320,26 @@
 }
 
 .tui-ws:hover {
-  background: color-mix(in srgb, var(--tui-surface) 55%, transparent);
+  background: color-mix(in srgb, var(--tui-text) 10%, transparent);
 }
 
 .tui-ws.is-selected {
+  background: color-mix(in srgb, var(--tui-selection) 40%, var(--tui-sidebar));
+}
+
+.tui-window[data-focus='sidebar'] .tui-ws.is-selected {
   background: var(--tui-selection);
+}
+
+.tui-ws-mark {
+  grid-area: marker;
+  align-self: center;
+  color: var(--tui-faint);
+  font-size: 9px;
+}
+
+.tui-ws.is-selected .tui-ws-mark {
+  color: var(--tui-text);
 }
 
 .tui-dot {
@@ -365,6 +382,7 @@
 
 .tui-ws.is-selected .tui-ws-name {
   color: var(--tui-text);
+  font-weight: 600;
 }
 
 .tui-badge {

@@ -119,7 +119,7 @@ impl Activity {
         } else {
             let code = code
                 .map(|code| format!("exit {code}"))
-                .unwrap_or_else(|| i18n::t(lang, "stopped").to_string());
+                .unwrap_or_else(|| i18n::t(lang, "Stopped").to_string());
             self.push(
                 LogKind::Error,
                 &i18n::tr(

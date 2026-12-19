@@ -1,6 +1,7 @@
 use crate::input::{TextInput, fit};
 use crate::select::Selection;
 use crate::theme::Theme;
+use crate::ui::design;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Color, Modifier, Style};
@@ -119,11 +120,7 @@ pub fn panel_title(buf: &mut Buffer, rect: Rect, title: &str, style: Style, bg_s
 }
 
 pub fn centered(area: Rect, width: u16, height: u16) -> Option<Rect> {
-    let width = width.min(area.width.saturating_sub(4));
-    let height = height.min(area.height.saturating_sub(2));
-    if width < 4 || height < 3 {
-        return None;
-    }
+    let (width, height) = design::fit_modal_size(area, width, height)?;
     Some(Rect::new(
         area.x + area.width.saturating_sub(width) / 2,
         area.y + area.height.saturating_sub(height) / 2,
@@ -134,11 +131,11 @@ pub fn centered(area: Rect, width: u16, height: u16) -> Option<Rect> {
 
 pub fn field(buf: &mut Buffer, rect: Rect, input: &TextInput, active: bool, theme: &Theme) {
     let bg = if active {
-        theme.surface1
+        theme.control_active()
     } else {
-        theme.surface0
+        theme.control()
     };
-    let style = Style::new().fg(theme.text).bg(bg);
+    let style = Style::new().fg(theme.text_primary()).bg(bg);
     fill(buf, rect, style);
     if rect.width < 3 {
         return;
@@ -162,9 +159,18 @@ pub fn field(buf: &mut Buffer, rect: Rect, input: &TextInput, active: bool, them
             } else {
                 &symbol
             })
-            .set_style(Style::new().fg(theme.accent_foreground()).bg(theme.accent));
+            .set_style(
+                Style::new()
+                    .fg(theme.accent_foreground())
+                    .bg(theme.accent_color()),
+            );
         }
     }
+}
+
+pub fn button_width(label: &str) -> u16 {
+    ((console::measure_text_width(label) as u16) + design::BUTTON_PAD * 2)
+        .max(design::BUTTON_MIN_WIDTH)
 }
 
 pub fn button(buf: &mut Buffer, rect: Rect, label: &str, style: Style) {
@@ -172,21 +178,68 @@ pub fn button(buf: &mut Buffer, rect: Rect, label: &str, style: Style) {
         return;
     }
     fill(buf, rect, style);
-    let x = rect.x
-        + rect
-            .width
-            .saturating_sub(console::measure_text_width(label) as u16)
-            / 2;
-    put(buf, x, rect.y, rect.width, label, style);
+    let width = console::measure_text_width(label) as u16;
+    let x = rect.x + rect.width.saturating_sub(width) / 2;
+    put(
+        buf,
+        x,
+        rect.y,
+        rect.width.saturating_sub(x.saturating_sub(rect.x)),
+        label,
+        style,
+    );
+}
+
+pub fn draw_button(
+    buf: &mut Buffer,
+    x: u16,
+    y: u16,
+    right: u16,
+    label: &str,
+    style: Style,
+) -> Rect {
+    let width = button_width(label).min(right.saturating_sub(x));
+    let rect = Rect::new(x, y, width, 1);
+    button(buf, rect, label, style);
+    rect
+}
+
+pub fn elide_start(text: &str, width: usize) -> String {
+    if width == 0 {
+        return String::new();
+    }
+    if console::measure_text_width(text) <= width {
+        return text.to_string();
+    }
+    if width == 1 {
+        return "…".to_string();
+    }
+    let budget = width - 1;
+    let mut chars = Vec::new();
+    let mut used = 0usize;
+    for ch in text.chars().rev() {
+        let char_width = ch.width().unwrap_or(0);
+        if used + char_width > budget {
+            break;
+        }
+        chars.push(ch);
+        used += char_width;
+    }
+    let tail = chars.into_iter().rev().collect::<String>();
+    format!("…{tail}")
 }
 
 pub fn hover(buf: &mut Buffer, rect: Rect, theme: &Theme) {
     let area = buf.area.intersection(rect);
     for y in area.y..area.bottom() {
         for x in area.x..area.right() {
-            let bg = theme.hover_bg(buf[(x, y)].bg);
             let cell = &mut buf[(x, y)];
-            cell.set_style(cell.style().bg(bg));
+            if theme.is_monochrome() {
+                cell.set_style(cell.style().add_modifier(Modifier::UNDERLINED));
+            } else {
+                let bg = theme.hover_bg(cell.bg);
+                cell.set_style(cell.style().bg(bg));
+            }
         }
     }
 }
@@ -204,7 +257,11 @@ pub fn selection(buf: &mut Buffer, selection: &Selection, color: Color) {
             if x <= to && next > from {
                 for cell_x in x..next {
                     let cell = &mut buf[(cell_x, y)];
-                    cell.set_style(cell.style().bg(color));
+                    if color == Color::Reset {
+                        cell.set_style(cell.style().add_modifier(Modifier::REVERSED));
+                    } else {
+                        cell.set_style(cell.style().bg(color));
+                    }
                 }
             }
             x = next;
@@ -234,14 +291,32 @@ pub fn scrollbar(
     };
     for row in 0..track.height {
         let in_thumb = (row as usize) >= thumb_top && (row as usize) < thumb_top + thumb_len;
+        let bg = buf[(track.x, track.y + row)].bg;
         let style = if in_thumb {
-            Style::new().fg(theme.overlay1).bg(theme.panel_bg)
+            Style::new().fg(theme.text_muted()).bg(bg)
         } else {
-            Style::new().fg(theme.overlay0).bg(theme.panel_bg)
+            Style::new().fg(theme.text_faint()).bg(bg)
         };
         buf[(track.x, track.y + row)]
             .set_symbol("▐")
             .set_style(style);
+    }
+}
+
+pub fn center_lines(buf: &mut Buffer, area: Rect, lines: &[(&str, Style)]) {
+    if area.height == 0 || area.width == 0 || lines.is_empty() {
+        return;
+    }
+    let height = lines.len() as u16;
+    let top = area.y + area.height.saturating_sub(height) / 2;
+    for (row, (text, style)) in lines.iter().enumerate() {
+        let y = top + row as u16;
+        if y >= area.bottom() {
+            break;
+        }
+        let width = (console::measure_text_width(text) as u16).min(area.width);
+        let x = area.x + area.width.saturating_sub(width) / 2;
+        put(buf, x, y, width, text, *style);
     }
 }
 

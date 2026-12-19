@@ -1,5 +1,7 @@
 use super::*;
+use crate::app::Focus;
 use crate::time::relative_time;
+use crate::ui::design;
 use grazing_schema::ProjectStatus;
 
 pub(super) fn render(
@@ -88,7 +90,7 @@ fn row_from_status(app: &App, project: &ProjectStatus, workspace_branch: &str) -
     let error = project.error.clone().or_else(|| project.base_error.clone());
     let branch = project.branch.clone().unwrap_or_else(|| {
         if project.present {
-            app.t("detached").to_string()
+            app.t("Detached").to_string()
         } else {
             "-".to_string()
         }
@@ -151,17 +153,17 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
     if rows.is_empty() {
         widgets::put(
             buf,
-            area.x + 2,
+            area.x + design::PAGE_PAD,
             area.y + 1,
-            area.width.saturating_sub(4),
-            app.t("no projects in this workspace · press a to add one"),
-            Style::new().fg(theme.overlay1).bg(theme.bg),
+            area.width.saturating_sub(design::PAGE_PAD * 2),
+            app.t("No projects in this workspace · press a to add one"),
+            Style::new().fg(theme.text_muted()).bg(theme.page()),
         );
         hits.push(Hit::new(area, HitAction::Scroll(ScrollArea::Overview)));
         return;
     }
-    let inner_x = area.x + 2;
-    let width = area.width.saturating_sub(4);
+    let inner_x = area.x + design::PAGE_PAD;
+    let width = area.width.saturating_sub(design::PAGE_PAD * 2);
     let max_name = rows
         .iter()
         .map(|row| console::measure_text_width(&row.name))
@@ -170,12 +172,12 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
     let plan = plan(width, max_name);
     let mut x = inner_x + 2;
     for (label, value_width) in [
-        (app.t("project"), plan.name),
-        (app.t("changes"), CHANGES_WIDTH),
-        (app.t("ahead"), AHEAD_WIDTH),
-        (app.t("sync"), SYNC_WIDTH),
-        (app.t("pull"), PULL_WIDTH),
-        (app.t("push"), PUSH_WIDTH),
+        (app.t("Project"), plan.name),
+        (app.t("Changes"), CHANGES_WIDTH),
+        (app.t("Ahead"), AHEAD_WIDTH),
+        (app.t("Sync"), SYNC_WIDTH),
+        (app.t("Pull"), PULL_WIDTH),
+        (app.t("Push"), PUSH_WIDTH),
     ] {
         widgets::put(
             buf,
@@ -183,7 +185,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             area.y,
             value_width,
             label,
-            Style::new().fg(theme.overlay0).bg(theme.bg),
+            Style::new().fg(theme.text_faint()).bg(theme.page()),
         );
         x += value_width + 1;
     }
@@ -193,8 +195,8 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             x,
             area.y,
             plan.conflict,
-            app.t("conflict"),
-            Style::new().fg(theme.overlay0).bg(theme.bg),
+            app.t("Conflict"),
+            Style::new().fg(theme.text_faint()).bg(theme.page()),
         );
         x += plan.conflict + 1;
     }
@@ -204,8 +206,8 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             x,
             area.y,
             plan.last,
-            app.t("last"),
-            Style::new().fg(theme.overlay0).bg(theme.bg),
+            app.t("Last"),
+            Style::new().fg(theme.text_faint()).bg(theme.page()),
         );
     }
     let body = Rect::new(
@@ -237,21 +239,39 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             break;
         }
         let is_selected = index == selected;
+        let pane_focused = app.focus == Focus::Main;
         let bg = if is_selected {
-            theme.active_row_bg
+            if pane_focused {
+                theme.selection()
+            } else {
+                theme.active_row_bg
+            }
         } else {
-            theme.bg
+            theme.page()
+        };
+        let selected_fg = if pane_focused {
+            theme.selection_fg()
+        } else {
+            theme.text_primary()
         };
         let rect = Rect::new(area.x, y, area.width, 1);
         widgets::fill(buf, rect, Style::new().bg(bg));
+        widgets::put(
+            buf,
+            area.x,
+            y,
+            1,
+            if is_selected { "▸" } else { " " },
+            Style::new().fg(selected_fg).bg(bg),
+        );
         let color = if !row.present || row.error.is_some() || row.conflicts > 0 {
-            theme.red
+            theme.danger()
         } else if row.changes > 0 {
-            theme.yellow
+            theme.warning()
         } else if row.changes_ahead.unwrap_or(0) > 0 || row.unpushed.unwrap_or(0) > 0 {
-            theme.blue
+            theme.info()
         } else {
-            theme.green
+            theme.success()
         };
         widgets::put(
             buf,
@@ -270,9 +290,9 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             &row.name,
             Style::new()
                 .fg(if is_selected {
-                    theme.text
+                    selected_fg
                 } else {
-                    theme.subtext0
+                    theme.text_secondary()
                 })
                 .bg(bg)
                 .add_modifier(if is_selected {
@@ -283,13 +303,13 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
         );
         x += plan.name + 1;
         let (changes, changes_color) = if !row.present {
-            (app.t("missing").to_string(), theme.red)
+            (app.t("Missing").to_string(), theme.danger())
         } else if row.error.is_some() {
-            (app.t("error").to_string(), theme.red)
+            (app.t("Error").to_string(), theme.danger())
         } else if row.changes == 0 {
-            (app.t("clean").to_string(), theme.overlay1)
+            (app.t("Clean").to_string(), theme.text_muted())
         } else {
-            (row.changes.to_string(), theme.yellow)
+            (row.changes.to_string(), theme.warning())
         };
         widgets::put(
             buf,
@@ -309,15 +329,15 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             &ahead,
             Style::new()
                 .fg(if ahead == "-" {
-                    theme.overlay0
+                    theme.text_faint()
                 } else {
-                    theme.blue
+                    theme.info()
                 })
                 .bg(bg),
         );
         x += AHEAD_WIDTH + 1;
         let has_sync = row.behind.unwrap_or(0) > 0;
-        let sync = if has_sync { app.t("yes") } else { "-" };
+        let sync = if has_sync { app.t("Yes") } else { "-" };
         widgets::put(
             buf,
             x,
@@ -326,9 +346,9 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             sync,
             Style::new()
                 .fg(if has_sync {
-                    theme.yellow
+                    theme.warning()
                 } else {
-                    theme.overlay0
+                    theme.text_faint()
                 })
                 .bg(bg),
         );
@@ -342,9 +362,9 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             &pull,
             Style::new()
                 .fg(if pull == "-" {
-                    theme.overlay0
+                    theme.text_faint()
                 } else {
-                    theme.blue
+                    theme.info()
                 })
                 .bg(bg),
         );
@@ -358,9 +378,9 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
             &push,
             Style::new()
                 .fg(if push == "-" {
-                    theme.overlay0
+                    theme.text_faint()
                 } else {
-                    theme.blue
+                    theme.info()
                 })
                 .bg(bg),
         );
@@ -375,9 +395,9 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
                 &conflict,
                 Style::new()
                     .fg(if row.conflicts > 0 {
-                        theme.red
+                        theme.danger()
                     } else {
-                        theme.overlay0
+                        theme.text_faint()
                     })
                     .bg(bg),
             );
@@ -391,7 +411,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
                     y,
                     plan.last,
                     &format!("! {error}"),
-                    Style::new().fg(theme.red).bg(bg),
+                    Style::new().fg(theme.danger()).bg(bg),
                 );
             } else if row.off_branch {
                 widgets::put(
@@ -400,7 +420,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
                     y,
                     plan.last,
                     &format!("⚠ {} · {}", row.branch, row.last),
-                    Style::new().fg(theme.yellow).bg(bg),
+                    Style::new().fg(theme.warning()).bg(bg),
                 );
             } else {
                 widgets::put(
@@ -409,7 +429,13 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
                     y,
                     plan.last,
                     &row.last,
-                    Style::new().fg(theme.overlay1).bg(bg),
+                    Style::new()
+                        .fg(if is_selected {
+                            selected_fg
+                        } else {
+                            theme.text_muted()
+                        })
+                        .bg(bg),
                 );
             }
         }

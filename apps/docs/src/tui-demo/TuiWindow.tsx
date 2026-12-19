@@ -15,6 +15,7 @@ import { PaletteOverlay } from './overlays/Palette';
 import { PickerOverlay } from './overlays/Picker';
 import { ThemeOverlay } from './overlays/Theme';
 import { SettingsOverlay } from './overlays/Settings';
+import { tuiT, tuiTr } from './copy';
 import { handleTuiKey } from './keymap';
 import { selectedWorkspace, topOverlay } from './state';
 import type { Overlay } from './types';
@@ -28,6 +29,12 @@ type Props = {
   onReset: () => void;
   labels: { expand: string; close: string; reset: string; focus: string; idle: string };
 };
+
+const toastIcon = {
+  info: 'ℹ',
+  success: '✓',
+  error: '✕'
+} as const;
 
 export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
   const { state, dispatch, refs } = engine;
@@ -44,6 +51,8 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
   );
   const buildKey = build ? `${build.step}:${build.manualMode}:${build.namesLoading}:${build.names.length}` : '';
   const topKind = top?.kind;
+  const language = state.language;
+  const t = (en: string) => tuiT(language, en);
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 980px)');
@@ -154,16 +163,16 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
             }}
           />
         ) : null}
-        {overlay.kind === 'help' ? <HelpOverlay dispatch={dispatch} helpRef={refs.help} /> : null}
+        {overlay.kind === 'help' ? <HelpOverlay language={language} dispatch={dispatch} helpRef={refs.help} /> : null}
         {overlay.kind === 'palette' ? <PaletteOverlay state={state} dispatch={dispatch} /> : null}
-        {overlay.kind === 'context' ? <ContextOverlay context={overlay} dispatch={dispatch} /> : null}
-        {overlay.kind === 'confirm' ? <ConfirmOverlay confirm={overlay.confirm} dispatch={dispatch} /> : null}
-        {overlay.kind === 'input' ? <InputOverlay input={overlay} dispatch={dispatch} /> : null}
+        {overlay.kind === 'context' ? <ContextOverlay language={language} context={overlay} dispatch={dispatch} /> : null}
+        {overlay.kind === 'confirm' ? <ConfirmOverlay language={language} confirm={overlay.confirm} dispatch={dispatch} /> : null}
+        {overlay.kind === 'input' ? <InputOverlay language={language} input={overlay} dispatch={dispatch} /> : null}
         {overlay.kind === 'picker' ? <PickerOverlay state={state} picker={overlay} dispatch={dispatch} /> : null}
-        {overlay.kind === 'theme' ? <ThemeOverlay overlay={overlay} dispatch={dispatch} /> : null}
+        {overlay.kind === 'theme' ? <ThemeOverlay language={language} overlay={overlay} dispatch={dispatch} /> : null}
         {overlay.kind === 'settings' ? <SettingsOverlay state={state} dispatch={dispatch} /> : null}
         {overlay.kind === 'build' ? <BuildOverlay state={state} build={overlay.build} dispatch={dispatch} /> : null}
-        {overlay.kind === 'agents' ? <AgentsOverlay agents={overlay} dispatch={dispatch} /> : null}
+        {overlay.kind === 'agents' ? <AgentsOverlay language={language} agents={overlay} dispatch={dispatch} /> : null}
       </div>
     );
   };
@@ -171,6 +180,7 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
   return (
     <div
       data-tui-theme={state.theme === 'grazing' ? undefined : state.theme}
+      data-focus={state.focus}
       className={`tui-window ${full ? 'is-full' : ''} ${focused ? 'is-focused' : ''} ${state.sidebar ? '' : 'is-sidebar-hidden'} ${state.view === 'changes' && state.changes.fullscreen ? 'is-changes-full' : ''}`}
       ref={rootRef}
       tabIndex={0}
@@ -220,7 +230,7 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
             className="tui-update-notice is-ok"
             onClick={() => dispatch({ type: 'runCommand', command: { kind: 'upgrade' } })}
           >
-            ✓ updated to v{state.update.installed} · restart grazing
+            {tuiTr(language, '✓ Updated to v{version} · restart grazing', { version: state.update.installed })}
           </button>
         ) : state.update.available ? (
           <button
@@ -229,7 +239,7 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
             className="tui-update-notice"
             onClick={() => dispatch({ type: 'runCommand', command: { kind: 'upgrade' } })}
           >
-            ↑ v{state.update.latest} available · u upgrade
+            {tuiTr(language, '↑ v{version} available · u Upgrade', { version: state.update.latest })}
           </button>
         ) : null}
       </div>
@@ -240,9 +250,15 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
           {compact || !state.sidebar ? (
             <div className="tui-mobile-bar">
               <button type="button" tabIndex={-1} onClick={() => dispatch({ type: 'openPalette' })}>
-                ☰ {workspace?.reference ?? 'workspaces'}
+                ☰ {workspace?.reference ?? t('Workspaces')}
               </button>
-              <span>{workspace ? `${workspace.projects.length} projects` : ''}</span>
+              <span>
+                {workspace
+                  ? workspace.projects.length === 1
+                    ? tuiTr(language, '1 project', { count: 1 })
+                    : tuiTr(language, '{count} projects', { count: workspace.projects.length })
+                  : ''}
+              </span>
             </div>
           ) : null}
           <TuiTabs state={state} dispatch={dispatch} />
@@ -262,18 +278,19 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
           className={`tui-toast is-${state.toast.kind}`}
           onClick={() => dispatch({ type: 'dismissToast', id: state.toast?.id ?? 0 })}
         >
-          {state.toast.text}
+          <b>{toastIcon[state.toast.kind]}</b>
+          <span>{state.toast.text}</span>
         </button>
       ) : null}
 
       {state.ended ? (
         <div className="tui-ended">
           <div className="tui-ended-card">
-            <b>grazing exited</b>
-            <span>the alternate screen is restored · your workspaces are unchanged</span>
+            <b>{t('Grazing exited')}</b>
+            <span>{t('The alternate screen is restored · your workspaces are unchanged')}</span>
             <code>$ grazing</code>
             <button type="button" tabIndex={-1} className="tui-button is-accent" onClick={() => dispatch({ type: 'restart' })}>
-              restart session <kbd>↵</kbd>
+              {t('Restart session')} <kbd>↵</kbd>
             </button>
           </div>
         </div>

@@ -150,7 +150,7 @@ pub enum InputAction {
 impl InputAction {
     pub fn primary(&self) -> &'static str {
         match self {
-            InputAction::Run { .. } => "run",
+            InputAction::Run { .. } => "Run",
         }
     }
 }

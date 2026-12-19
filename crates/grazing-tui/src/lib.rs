@@ -125,7 +125,7 @@ pub fn run() -> Result<()> {
             app.hits = hits;
             app.dirty = false;
         }
-        if crossterm::event::poll(Duration::from_millis(75))? {
+        if crossterm::event::poll(Duration::from_millis(ui::design::SPINNER_INTERVAL_MS))? {
             match crossterm::event::read()? {
                 Event::Key(key)
                     if matches!(key.kind, KeyEventKind::Press | KeyEventKind::Repeat) =>

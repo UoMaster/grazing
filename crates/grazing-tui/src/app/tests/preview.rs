@@ -105,7 +105,7 @@ fn build_preview_shows_plan_and_blocks_conflicts() {
     crate::keys::key(&mut app, key(KeyCode::Enter));
     assert!(app.overlays.is_empty());
     let job = app.activity.job.as_ref().expect("create job did not start");
-    assert!(job.title.contains("create parent/demo"), "{}", job.title);
+    assert!(job.title.contains("Create parent/demo"), "{}", job.title);
     let lines = app
         .activity
         .lines
@@ -170,7 +170,7 @@ fn add_preview_shows_workspace_path_and_conflicts() {
     app.handle(Msg::BuildPreviewLoaded { token, preview });
     let text = render_text(&mut app, 120, 40);
     assert!(text.contains("parent/demo"), "{text}");
-    assert!(text.contains("no AGENTS.md copied"), "{text}");
+    assert!(text.contains("No AGENTS.md copied"), "{text}");
     assert!(text.contains("B"), "{text}");
     assert!(text.contains("target directory already exists"), "{text}");
 }
@@ -183,7 +183,7 @@ fn changes_show_untracked_notice_and_diff_freshness() {
         text.contains("2 untracked files not included in this diff"),
         "{text}"
     );
-    assert!(text.contains("just now"), "{text}");
+    assert!(text.contains("Just now"), "{text}");
     app.changes.mode = DiffMode::Base;
     let text = render_text(&mut app, 120, 30);
     assert!(!text.contains("not included in this diff"), "{text}");
@@ -195,7 +195,7 @@ fn changes_show_untracked_notice_and_diff_freshness() {
     assert!(app.changes.loading);
     assert!(app.changes.snapshot.is_some());
     let text = render_text(&mut app, 120, 30);
-    assert!(text.contains("refreshing"), "{text}");
+    assert!(text.contains("Refreshing"), "{text}");
     app.handle(Msg::DiffLoaded {
         request: app.changes.request,
         workspace: "abc".to_string(),
@@ -213,7 +213,7 @@ fn changes_show_untracked_notice_and_diff_freshness() {
         text.contains("1 untracked file not included in this diff"),
         "{text}"
     );
-    assert!(text.contains("just now"), "{text}");
+    assert!(text.contains("Just now"), "{text}");
 }
 
 #[test]
@@ -314,10 +314,10 @@ fn agent_name_step_shows_path_and_orca_plan() {
         },
     });
     let text = render_text(&mut app, 120, 40);
-    assert!(text.contains("workspace path"), "{text}");
+    assert!(text.contains("Workspace path"), "{text}");
     assert!(text.contains(&details.path), "{text}");
     assert!(text.contains("Orca"), "{text}");
-    assert!(text.contains("will reuse existing Orca project"), "{text}");
+    assert!(text.contains("Will reuse existing Orca project"), "{text}");
     assert!(text.contains("Old"), "{text}");
     assert!(text.contains("opens or switches to Orca"), "{text}");
     app.set_language(zh());

@@ -1,8 +1,9 @@
-use crate::app::{App, SideRow};
+use crate::app::{App, Focus, SideRow};
 use crate::data::{BadgeKind, ColorSet, workspace_badge, workspace_color};
 use crate::format::format_bytes;
 use crate::hit::{Hit, HitAction, ScrollArea};
 use crate::theme::Theme;
+use crate::ui::design;
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -14,56 +15,87 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
     }
     let theme = app.theme;
     widgets::fill(buf, area, Style::new().bg(theme.sidebar()));
-    let content = Rect::new(area.x, area.y, area.width.saturating_sub(1), area.height);
+    let content = Rect::new(
+        area.x,
+        area.y,
+        area.width.saturating_sub(design::SIDEBAR_PAD),
+        area.height,
+    );
     for y in area.y..area.bottom() {
         buf[(area.right() - 1, y)]
             .set_symbol("│")
-            .set_style(Style::new().fg(theme.surface1).bg(theme.sidebar()));
+            .set_style(Style::new().fg(theme.divider()).bg(theme.sidebar()));
     }
     let age = app.list_updated_ago();
-    let heading = app.tr("workspaces · {age}", &[("age", &age)]);
+    let full_heading = app.tr("Workspaces · {age}", &[("age", &age)]);
+    let heading = if console::measure_text_width(&full_heading)
+        > content.width.saturating_sub(design::SIDEBAR_PAD * 2) as usize
+    {
+        app.t("Workspaces").to_string()
+    } else {
+        full_heading
+    };
     widgets::put(
         buf,
-        content.x + 1,
+        content.x + design::SIDEBAR_PAD,
         content.y,
-        content.width.saturating_sub(1),
+        content.width.saturating_sub(design::SIDEBAR_PAD * 2),
         &heading,
-        Style::new().fg(theme.overlay1).bg(theme.sidebar()),
+        Style::new().fg(theme.text_muted()).bg(theme.sidebar()),
     );
     if content.width >= 30 {
         widgets::put_right(
             buf,
-            Rect::new(content.x, content.y, content.width.saturating_sub(1), 1),
+            Rect::new(
+                content.x,
+                content.y,
+                content.width.saturating_sub(design::SIDEBAR_PAD),
+                1,
+            ),
             content.y,
             &format!("v{}", env!("CARGO_PKG_VERSION")),
-            Style::new().fg(theme.overlay0).bg(theme.sidebar()),
+            Style::new().fg(theme.text_faint()).bg(theme.sidebar()),
         );
     }
     if content.height >= 2 {
-        let filter = Rect::new(content.x, content.y + 1, content.width, 1);
+        let row = Rect::new(
+            content.x + design::SIDEBAR_PAD,
+            content.y + 1,
+            content.width.saturating_sub(design::SIDEBAR_PAD * 2),
+            1,
+        );
         if app.filter_active {
-            widgets::field(buf, filter, &app.sidebar_filter, true, &theme);
+            widgets::put(
+                buf,
+                row.x,
+                row.y,
+                1,
+                "/",
+                Style::new().fg(theme.accent_color()).bg(theme.sidebar()),
+            );
+            let field = Rect::new(row.x + 1, row.y, row.width.saturating_sub(1), 1);
+            widgets::field(buf, field, &app.sidebar_filter, true, &theme);
         } else if app.sidebar_filter.is_empty() {
             widgets::put(
                 buf,
-                filter.x,
-                filter.y,
-                filter.width,
-                &format!(" / {}", app.t("filter")),
-                Style::new().fg(theme.overlay0).bg(theme.sidebar()),
+                row.x,
+                row.y,
+                row.width,
+                &format!("/ {}", app.t("Filter")),
+                Style::new().fg(theme.text_faint()).bg(theme.sidebar()),
             );
         } else {
-            let text = format!(" / {}", app.sidebar_filter.value);
+            let text = format!("/ {}", app.sidebar_filter.value);
             widgets::put(
                 buf,
-                filter.x,
-                filter.y,
-                filter.width,
+                row.x,
+                row.y,
+                row.width,
                 &text,
-                Style::new().fg(theme.overlay1).bg(theme.sidebar()),
+                Style::new().fg(theme.text_muted()).bg(theme.sidebar()),
             );
         }
-        hits.push(Hit::new(filter, HitAction::SidebarFilter));
+        hits.push(Hit::new(row, HitAction::SidebarFilter));
     }
     let mut body_y = content.y + 2;
     if content.height >= 3 {
@@ -71,7 +103,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             buf,
             Rect::new(content.x, content.y + 2, content.width, 1),
             content.y + 2,
-            Style::new().fg(theme.surface1).bg(theme.sidebar()),
+            Style::new().fg(theme.divider()).bg(theme.sidebar()),
         );
         body_y += 1;
     }
@@ -82,7 +114,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             buf,
             Rect::new(content.x, rule, content.width, 1),
             rule,
-            Style::new().fg(theme.surface1).bg(theme.sidebar()),
+            Style::new().fg(theme.divider()).bg(theme.sidebar()),
         );
         render_foot(
             app,
@@ -104,7 +136,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
 }
 
 fn render_foot(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
-    let style = Style::new().fg(theme.overlay0).bg(theme.sidebar());
+    let style = Style::new().fg(theme.text_faint()).bg(theme.sidebar());
     let memory = if app.stats_ready {
         format_bytes(app.usage.runtime.rss)
     } else {
@@ -115,8 +147,8 @@ fn render_foot(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
     } else {
         "…".to_string()
     };
-    let labeled = app.tr("mem {value}", &[("value", &memory)]);
-    let labeled_disk = app.tr("disk {value}", &[("value", &disk)]);
+    let labeled = app.tr("Mem {value}", &[("value", &memory)]);
+    let labeled_disk = app.tr("Disk {value}", &[("value", &disk)]);
     let labeled_width =
         console::measure_text_width(&labeled) + console::measure_text_width(&labeled_disk) + 3;
     let (left, right) = if labeled_width <= area.width as usize {
@@ -127,10 +159,22 @@ fn render_foot(app: &App, area: Rect, buf: &mut Buffer, theme: &Theme) {
     let left_room = area
         .width
         .saturating_sub(console::measure_text_width(&right) as u16 + 2);
-    widgets::put(buf, area.x + 1, area.y, left_room, &left, style);
+    widgets::put(
+        buf,
+        area.x + design::SIDEBAR_PAD,
+        area.y,
+        left_room,
+        &left,
+        style,
+    );
     widgets::put_right(
         buf,
-        Rect::new(area.x, area.y, area.width.saturating_sub(1), 1),
+        Rect::new(
+            area.x,
+            area.y,
+            area.width.saturating_sub(design::SIDEBAR_PAD),
+            1,
+        ),
         area.y,
         &right,
         style,
@@ -149,6 +193,22 @@ fn render_workspaces(
     }
     hits.push(Hit::new(area, HitAction::Scroll(ScrollArea::Sidebar)));
     let rows = app.sidebar_rows();
+    if rows.is_empty() {
+        let text = if app.sidebar_filter.value.trim().is_empty() {
+            app.t("No projects")
+        } else {
+            app.t("No matches")
+        };
+        widgets::put(
+            buf,
+            area.x + design::SIDEBAR_PAD,
+            area.y,
+            area.width.saturating_sub(design::SIDEBAR_PAD * 2),
+            text,
+            Style::new().fg(theme.text_faint()).bg(theme.sidebar()),
+        );
+        return;
+    }
     let workspace_rows = rows
         .iter()
         .filter(|row| matches!(row, SideRow::Workspace(_)))
@@ -201,6 +261,7 @@ fn render_workspaces(
         .unwrap_or(0);
     app.sidebar_scroll = snapped;
     let colors = colors(*theme);
+    let pane_focused = app.focus == Focus::Sidebar;
     let mut y = area.y;
     for (index, row) in rows.iter().enumerate() {
         if offsets[index] < snapped {
@@ -216,12 +277,12 @@ fn render_workspaces(
                 let marker = if group.collapsed { "▸" } else { "▾" };
                 widgets::put(
                     buf,
-                    rect.x + 1,
+                    rect.x + design::SIDEBAR_PAD,
                     y,
                     rect.width.saturating_sub(1),
                     &format!("{marker} {}", group.label),
                     Style::new()
-                        .fg(theme.overlay1)
+                        .fg(theme.text_muted())
                         .bg(theme.sidebar())
                         .add_modifier(Modifier::BOLD),
                 );
@@ -230,7 +291,7 @@ fn render_workspaces(
                     Rect::new(rect.x, y, rect.width.saturating_sub(1), 1),
                     y,
                     &group.count.to_string(),
-                    Style::new().fg(theme.overlay0).bg(theme.sidebar()),
+                    Style::new().fg(theme.text_faint()).bg(theme.sidebar()),
                 );
                 hits.push(Hit::new(rect, HitAction::Group(group.key.clone())));
                 y += 1;
@@ -249,20 +310,41 @@ fn render_workspaces(
                 }
                 let rect = Rect::new(area.x, y, area.width, height as u16);
                 let bg = if selected {
-                    theme.active_row_bg
+                    if pane_focused {
+                        theme.selection()
+                    } else {
+                        theme.active_row_bg
+                    }
                 } else {
                     theme.sidebar()
                 };
+                let selected_fg = if pane_focused {
+                    theme.selection_fg()
+                } else {
+                    theme.text_primary()
+                };
                 widgets::fill(buf, rect, Style::new().bg(bg));
+                widgets::put(
+                    buf,
+                    rect.x + design::SIDEBAR_PAD,
+                    y,
+                    1,
+                    if selected { "▸" } else { " " },
+                    Style::new().fg(selected_fg).bg(bg),
+                );
                 let name_style = Style::new()
-                    .fg(if selected { theme.text } else { theme.subtext0 })
+                    .fg(if selected {
+                        selected_fg
+                    } else {
+                        theme.text_secondary()
+                    })
                     .bg(bg)
                     .add_modifier(Modifier::BOLD);
                 let char = if snapshot.is_some() { "●" } else { "○" };
                 let color = workspace_color(details, snapshot, colors);
                 widgets::put(
                     buf,
-                    rect.x + 1,
+                    rect.x + design::SIDEBAR_PAD + 2,
                     y,
                     rect.width.saturating_sub(1),
                     char,
@@ -273,14 +355,24 @@ fn render_workspaces(
                     .as_ref()
                     .map(|(text, _)| console::measure_text_width(text) as u16 + 1)
                     .unwrap_or(0);
-                let name_width = rect.width.saturating_sub(4 + badge_width).max(6);
-                widgets::put(buf, rect.x + 3, y, name_width, &details.name, name_style);
+                let name_width = rect
+                    .width
+                    .saturating_sub(design::SIDEBAR_PAD * 2 + 4 + badge_width)
+                    .max(design::SIDEBAR_NAME_MIN_WIDTH);
+                widgets::put(
+                    buf,
+                    rect.x + design::SIDEBAR_PAD + 3,
+                    y,
+                    name_width,
+                    &details.name,
+                    name_style,
+                );
                 if let Some((badge, kind)) = badge {
                     let badge_style = Style::new()
                         .fg(match kind {
-                            BadgeKind::Red => theme.red,
-                            BadgeKind::Yellow => theme.yellow,
-                            BadgeKind::Blue => theme.blue,
+                            BadgeKind::Red => theme.danger(),
+                            BadgeKind::Yellow => theme.warning(),
+                            BadgeKind::Blue => theme.info(),
                         })
                         .bg(bg);
                     widgets::put_right(
@@ -292,15 +384,28 @@ fn render_workspaces(
                     );
                 }
                 if height >= 2 {
-                    let subtitle =
-                        sidebar_subtitle(app, details, rect.width.saturating_sub(3) as usize);
+                    let subtitle = sidebar_subtitle(
+                        app,
+                        details,
+                        rect.width.saturating_sub(design::SIDEBAR_PAD * 2 + 1) as usize,
+                    );
                     widgets::put(
                         buf,
-                        rect.x + 3,
+                        rect.x + design::SIDEBAR_PAD + 3,
                         y + 1,
-                        rect.width.saturating_sub(3),
+                        rect.width.saturating_sub(design::SIDEBAR_PAD + 3),
                         &subtitle,
-                        Style::new().fg(theme.overlay0).bg(bg),
+                        Style::new()
+                            .fg(if selected {
+                                if pane_focused {
+                                    theme.selection_fg()
+                                } else {
+                                    theme.text_secondary()
+                                }
+                            } else {
+                                theme.text_faint()
+                            })
+                            .bg(bg),
                     );
                 }
                 hits.push(Hit::new(rect, HitAction::Workspace(id.clone())));
@@ -322,11 +427,11 @@ fn render_workspaces(
 
 fn colors(theme: Theme) -> ColorSet {
     ColorSet {
-        green: theme.green,
-        yellow: theme.yellow,
-        red: theme.red,
-        blue: theme.blue,
-        dim: theme.overlay1,
+        green: theme.success(),
+        yellow: theme.warning(),
+        red: theme.danger(),
+        blue: theme.info(),
+        dim: theme.text_muted(),
     }
 }
 
@@ -335,7 +440,7 @@ fn sidebar_subtitle(app: &App, details: &grazing_schema::WorkspaceDetails, width
         return crate::input::fit(&format!("↳ {intent}"), width);
     }
     if details.projects.is_empty() {
-        return app.t("no projects").to_string();
+        return app.t("No projects").to_string();
     }
     let mut text = String::new();
     for (index, project) in details.projects.iter().enumerate() {

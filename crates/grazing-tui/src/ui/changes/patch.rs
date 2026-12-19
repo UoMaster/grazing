@@ -1,6 +1,5 @@
 use crate::app::App;
 use crate::hit::{Hit, HitAction, ScrollArea};
-use crate::input::fit;
 use crate::theme::Theme;
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
@@ -42,11 +41,11 @@ pub(super) fn render_patch(
     let title = match (&file, &dir) {
         (Some(file), _) => format!("{}/{}", file.project, file.path),
         (None, Some(dir)) => dir.title.clone(),
-        _ => app.t("patch").to_string(),
+        _ => app.t("Patch").to_string(),
     };
     let stats = match (&file, &dir) {
         (Some(file), _) => Some(if file.binary {
-            app.t("binary").to_string()
+            app.t("Binary").to_string()
         } else {
             format!("+{} −{}", file.additions, file.deletions)
         }),
@@ -75,15 +74,29 @@ pub(super) fn render_patch(
         .map(|stats| console::measure_text_width(stats) as u16)
         .unwrap_or(0);
     let active = app.changes.patch_focus;
+    let title_text = if active {
+        format!("▸ {title}")
+    } else {
+        format!("  {title}")
+    };
     widgets::put(
         buf,
         area.x + 1,
         area.y,
         area.width.saturating_sub(2 + stats_width + 2),
-        &title,
+        &title_text,
         Style::new()
-            .fg(if active { theme.accent } else { theme.overlay1 })
-            .bg(theme.bg),
+            .fg(if active {
+                theme.accent_color()
+            } else {
+                theme.text_muted()
+            })
+            .bg(theme.page())
+            .add_modifier(if active {
+                Modifier::BOLD
+            } else {
+                Modifier::empty()
+            }),
     );
     if let Some(stats) = &stats {
         widgets::put_right(
@@ -91,14 +104,14 @@ pub(super) fn render_patch(
             Rect::new(area.x, area.y, area.width.saturating_sub(2), 1),
             area.y,
             stats,
-            Style::new().fg(theme.overlay1).bg(theme.bg),
+            Style::new().fg(theme.text_muted()).bg(theme.page()),
         );
     }
     widgets::hline(
         buf,
         Rect::new(area.x, area.y + 1, area.width.saturating_sub(1), 1),
         area.y + 1,
-        Style::new().fg(theme.surface1).bg(theme.bg),
+        Style::new().fg(theme.divider()).bg(theme.page()),
     );
     if area.height < 3 {
         return;
@@ -119,7 +132,7 @@ pub(super) fn render_patch(
                 body.y + 1,
                 body.width.saturating_sub(2),
                 &format!("! {error}"),
-                Style::new().fg(theme.red).bg(theme.bg),
+                Style::new().fg(theme.danger()).bg(theme.page()),
             );
             return;
         }
@@ -127,31 +140,31 @@ pub(super) fn render_patch(
             centered_text(
                 buf,
                 body,
-                app.t("select a file to view patch"),
-                Style::new().fg(theme.overlay1).bg(theme.bg),
+                app.t("Select a file to view patch"),
+                Style::new().fg(theme.text_muted()).bg(theme.page()),
             );
             return;
         }
         let text = if app.changes.snapshot.is_some() {
-            app.t("no changes · working tree clean")
+            app.t("No changes · working tree clean")
         } else {
-            app.t("select a file")
+            app.t("Select a file")
         };
         centered_text(
             buf,
             body,
             text,
-            Style::new().fg(theme.overlay1).bg(theme.bg),
+            Style::new().fg(theme.text_muted()).bg(theme.page()),
         );
         return;
     }
     if app.changes.patch_loading {
-        let text = format!("{} {}", app.spinner(), app.t("loading patch…"));
+        let text = format!("{} {}", app.spinner(), app.t("Loading patch…"));
         centered_text(
             buf,
             body,
             &text,
-            Style::new().fg(theme.overlay1).bg(theme.bg),
+            Style::new().fg(theme.text_muted()).bg(theme.page()),
         );
         return;
     }
@@ -162,7 +175,7 @@ pub(super) fn render_patch(
             body.y + 1,
             body.width.saturating_sub(2),
             &format!("! {error}"),
-            Style::new().fg(theme.red).bg(theme.bg),
+            Style::new().fg(theme.danger()).bg(theme.page()),
         );
         return;
     }
@@ -170,8 +183,8 @@ pub(super) fn render_patch(
         centered_text(
             buf,
             body,
-            app.t("loading…"),
-            Style::new().fg(theme.overlay1).bg(theme.bg),
+            app.t("Loading…"),
+            Style::new().fg(theme.text_muted()).bg(theme.page()),
         );
         return;
     }
@@ -192,7 +205,7 @@ pub(super) fn render_patch(
     for y in body.y..body.bottom() {
         buf[(separator_x, y)]
             .set_symbol("│")
-            .set_style(Style::new().fg(theme.surface1).bg(theme.bg));
+            .set_style(Style::new().fg(theme.divider()).bg(theme.page()));
     }
     let text = app.changes.patch_text.as_deref().unwrap_or_default();
     let lines = text.lines().collect::<Vec<_>>();
@@ -212,31 +225,31 @@ pub(super) fn render_patch(
         if let Some(old) = row.old {
             let number = old.to_string();
             let color = if line.starts_with('-') {
-                theme.red
+                theme.danger()
             } else {
-                theme.overlay1
+                theme.text_muted()
             };
             widgets::put_right(
                 buf,
                 Rect::new(body.x + 1, y, number_width, 1),
                 y,
                 &number,
-                Style::new().fg(color).bg(theme.bg),
+                Style::new().fg(color).bg(theme.page()),
             );
         }
         if let Some(new) = row.new {
             let number = new.to_string();
             let color = if line.starts_with('+') {
-                theme.green
+                theme.success()
             } else {
-                theme.overlay1
+                theme.text_muted()
             };
             widgets::put_right(
                 buf,
                 Rect::new(body.x + 1 + number_width + 1, y, number_width, 1),
                 y,
                 &number,
-                Style::new().fg(color).bg(theme.bg),
+                Style::new().fg(color).bg(theme.page()),
             );
         }
         let style = patch_style(line, theme);
@@ -259,7 +272,7 @@ pub(super) fn render_patch(
         {
             buf[(body.right() - 2, y)]
                 .set_symbol("›")
-                .set_style(Style::new().fg(theme.overlay0).bg(theme.bg));
+                .set_style(Style::new().fg(theme.text_faint()).bg(theme.page()));
         }
     }
     if max_scroll > 0 {
@@ -275,35 +288,24 @@ pub(super) fn render_patch(
 }
 
 fn patch_style(line: &str, theme: &Theme) -> Style {
-    let style = Style::new().bg(theme.bg);
+    let style = Style::new().bg(theme.page());
     if line.starts_with("diff --git") {
-        style.fg(theme.accent).add_modifier(Modifier::BOLD)
+        style.fg(theme.accent_color()).add_modifier(Modifier::BOLD)
     } else if line.starts_with("@@") {
-        style.fg(theme.mauve)
+        style.fg(theme.special())
     } else if line.starts_with("+++") || line.starts_with("---") || line.starts_with("index ") {
-        style.fg(theme.overlay1)
+        style.fg(theme.text_muted())
     } else if line.starts_with('+') {
-        style.fg(theme.green)
+        style.fg(theme.success())
     } else if line.starts_with('-') {
-        style.fg(theme.red)
+        style.fg(theme.danger())
     } else if line.starts_with("Binary") {
-        style.fg(theme.yellow)
+        style.fg(theme.warning())
     } else {
-        style.fg(theme.subtext0)
+        style.fg(theme.text_secondary())
     }
 }
 
 fn centered_text(buf: &mut Buffer, area: Rect, text: &str, style: Style) {
-    if area.height == 0 {
-        return;
-    }
-    let width = console::measure_text_width(text).min(area.width as usize) as u16;
-    widgets::put(
-        buf,
-        area.x + area.width.saturating_sub(width) / 2,
-        area.y + area.height / 2,
-        width,
-        &fit(text, width as usize),
-        style,
-    );
+    widgets::center_lines(buf, area, &[(text, style)]);
 }

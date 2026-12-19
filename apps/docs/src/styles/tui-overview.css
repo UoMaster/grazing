@@ -186,3 +186,64 @@
   color: var(--tui-faint);
 }
 
+
+.tui-tr {
+  grid-template-columns: 9px 12px minmax(50px, 0.9fr) 44px 36px 36px 34px 34px 52px minmax(90px, 1.4fr);
+  gap: 5px;
+  padding: 0 6px;
+}
+
+.tui-row-mark {
+  width: 1ch;
+  color: var(--tui-faint);
+  font-size: 9px;
+  text-align: center;
+}
+
+.tui-project-row:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, transparent);
+}
+
+.tui-project-row.is-selected {
+  background: color-mix(in srgb, var(--tui-selection) 40%, var(--tui-bg));
+  color: var(--tui-text);
+  font-weight: 600;
+}
+
+.tui-window[data-focus='main'] .tui-project-row.is-selected {
+  background: var(--tui-selection);
+}
+
+.tui-project-row.is-selected:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, var(--tui-selection));
+}
+
+.tui-project-row.is-selected .tui-col-project {
+  color: var(--tui-text);
+  font-weight: 600;
+}
+
+.tui-project-row.is-selected .tui-row-mark {
+  color: var(--tui-text);
+}
+
+.tui-th {
+  letter-spacing: 0;
+}
+
+.tui-detail-head b {
+  color: var(--tui-text);
+}
+
+.tui-detail-status {
+  color: var(--tui-muted);
+}
+
+.tui-detail-files {
+  color: var(--tui-dim);
+  font-size: 8.5px;
+}
+
+.tui-detail-files .is-dim {
+  color: var(--tui-faint);
+}

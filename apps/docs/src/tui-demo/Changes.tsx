@@ -9,9 +9,10 @@ import {
 } from 'react';
 import { buildChangeTree } from './changesTree';
 import { diffFiles, patchFor } from './data';
+import { tuiT, tuiTr } from './copy';
 import { patchLineNumbers } from './patchNumbers';
 import { selectedWorkspace } from './state';
-import type { Action, TuiState } from './types';
+import type { Action, DiffMode, TuiState } from './types';
 
 type Props = {
   state: TuiState;
@@ -28,8 +29,13 @@ function patchClass(line: string) {
   return 'is-muted';
 }
 
+const modeLabel: Record<DiffMode, string> = { working: 'Working', staged: 'Staged', base: 'Base' };
+
 export function Changes({ state, dispatch, patchRef }: Props) {
   const workspace = selectedWorkspace(state);
+  const language = state.language;
+  const t = (en: string) => tuiT(language, en);
+  const tr = (en: string, args: Record<string, string | number>) => tuiTr(language, en, args);
   const files = workspace ? diffFiles(workspace, state.changes.mode, state.changes.project) : [];
   const rows = buildChangeTree(files, state.changes.collapsed);
   const selected = Math.min(state.changes.selected, Math.max(0, rows.length - 1));
@@ -45,7 +51,7 @@ export function Changes({ state, dispatch, patchRef }: Props) {
   const [dragging, setDragging] = useState(false);
   const additions = files.reduce((sum, file) => sum + file.additions, 0);
   const deletions = files.reduce((sum, file) => sum + file.deletions, 0);
-  const scope = state.changes.project ?? 'all projects';
+  const scope = state.changes.project ?? t('All projects');
   const untracked = workspace
     ? workspace.projects
         .filter((item) => !state.changes.project || item.name === state.changes.project)
@@ -53,7 +59,7 @@ export function Changes({ state, dispatch, patchRef }: Props) {
     : 0;
   const notice =
     state.changes.mode !== 'base' && untracked > 0
-      ? `${untracked} untracked file${untracked === 1 ? '' : 's'} not included in this diff · press b for the base diff including new files`
+      ? `! ${tr(untracked === 1 ? '1 untracked file not included in this diff · press b for the base diff including new files' : '{count} untracked files not included in this diff · press b for the base diff including new files', { count: untracked })}`
       : null;
 
   useEffect(() => {
@@ -69,8 +75,8 @@ export function Changes({ state, dispatch, patchRef }: Props) {
     return (
       <div className="tui-view">
         <div className="tui-empty">
-          <b>changes</b>
-          <span>select a workspace first</span>
+          <b>{t('Changes')}</b>
+          <span>{t('Select a workspace first')}</span>
         </div>
       </div>
     );
@@ -117,20 +123,22 @@ export function Changes({ state, dispatch, patchRef }: Props) {
               className={`tui-mode ${state.changes.mode === mode ? 'is-active' : ''}`}
               onClick={() => dispatch({ type: 'setDiffMode', mode })}
             >
-              {mode}
+              {t(modeLabel[mode])}
             </button>
           ))}
         </div>
         <div className="tui-ch-totals">
           <span>
-            {files.length} files &nbsp; <b className="is-green">+{additions}</b> &nbsp; <b className="is-red">−{deletions}</b>
+            {tr('{files} files  +{additions}  −{deletions} · {scope}', {
+              files: files.length,
+              additions,
+              deletions,
+              scope
+            })}
           </span>
-          <button type="button" tabIndex={-1} className="tui-scope" onClick={() => dispatch({ type: 'changesScope' })}>
-            {scope}
-          </button>
-          <span className="tui-ch-age">just now</span>
+          <span className="tui-ch-age">{t('Just now')}</span>
           <button type="button" tabIndex={-1} className="tui-full" onClick={() => dispatch({ type: 'toggleFullscreen' })}>
-            f {state.changes.fullscreen ? 'exit' : 'full'}
+            f {t(state.changes.fullscreen ? 'Exit full' : 'Full')}
           </button>
         </div>
       </div>
@@ -138,7 +146,7 @@ export function Changes({ state, dispatch, patchRef }: Props) {
       <div className="tui-rule" />
       <div className="tui-ch-body" ref={bodyRef} style={bodyStyle}>
         <div className="tui-files" ref={filesRef}>
-          {rows.length === 0 ? <div className="tui-row-note">no changes · working tree clean</div> : null}
+          {rows.length === 0 ? <div className="tui-row-note">{t('No changes')}</div> : null}
           {rows.map((entry, index) =>
             entry.kind === 'dir' ? (
               <button
@@ -149,6 +157,7 @@ export function Changes({ state, dispatch, patchRef }: Props) {
                 style={{ paddingLeft: `${4 + entry.depth * 12}px` }}
                 onClick={() => dispatch({ type: 'selectRow', index })}
               >
+                <span className="tui-row-mark">{index === selected ? '▸' : ' '}</span>
                 <span className="tui-tree-arrow">{entry.collapsed ? '▸' : '▾'}</span>
                 <span>{entry.label}</span>
                 <em>
@@ -164,8 +173,10 @@ export function Changes({ state, dispatch, patchRef }: Props) {
                 style={{ paddingLeft: `${4 + entry.depth * 12 + 9}px` }}
                 onClick={() => dispatch({ type: 'selectRow', index })}
               >
+                <span className="tui-row-mark">{index === selected ? '▸' : ' '}</span>
+                <span className="tui-tree-arrow" />
                 <span>{entry.label}</span>
-                <em>{entry.binary ? 'binary' : `+${entry.additions} −${entry.deletions}`}</em>
+                <em>{entry.binary ? t('Binary') : `+${entry.additions} −${entry.deletions}`}</em>
               </button>
             )
           )}
@@ -184,12 +195,21 @@ export function Changes({ state, dispatch, patchRef }: Props) {
           onClick={() => dispatch({ type: 'patchFocus', value: true })}
         >
           <div className="tui-patch-head">
-            <b>{current ? `${current.project}/${current.path}` : dir ? dir.title : 'patch'}</b>
+            <b>
+              {state.changes.patchFocus ? '▸ ' : '  '}
+              {current ? `${current.project}/${current.path}` : dir ? dir.title : t('Patch')}
+            </b>
             {current ? (
-              <span>+{current.additions} −{current.deletions}</span>
+              <span>
+                +{current.additions} −{current.deletions}
+              </span>
             ) : dir ? (
               <span>
-                {dir.files} files +{dir.additions} −{dir.deletions}
+                {tr('{files} files  +{additions}  −{deletions}', {
+                  files: dir.files,
+                  additions: dir.additions,
+                  deletions: dir.deletions
+                })}
               </span>
             ) : null}
           </div>
@@ -211,11 +231,9 @@ export function Changes({ state, dispatch, patchRef }: Props) {
               })}
             </div>
           ) : dir ? (
-            <div className="tui-patch-empty">select a file to view patch</div>
+            <div className="tui-patch-empty">{t('Select a file to view patch')}</div>
           ) : (
-            <div className="tui-patch-empty">
-              {state.changes.mode === 'staged' ? 'nothing staged' : 'no changes · working tree clean'}
-            </div>
+            <div className="tui-patch-empty">{t('No changes · working tree clean')}</div>
           )}
         </div>
       </div>

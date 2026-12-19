@@ -1,331 +1,374 @@
-use super::*;
 use crate::hit::{Hit, HitAction};
+use crate::input::fit;
 use crate::overlay::{AgentStep, AgentToolsOverlay};
+use crate::ui::design;
+use crate::ui::design::ModalWidth;
+use crate::ui::modal::{self, ButtonKind, Modal, Tone};
+use crate::ui::overlay::*;
+use crate::ui::widgets;
+use ratatui::buffer::Buffer;
+use ratatui::layout::Rect;
+use ratatui::style::{Modifier, Style};
 
 pub(super) fn render(app: &App, state: &AgentToolsOverlay, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let theme = app.theme;
     let area = buf.area;
+    let max = area.height.saturating_sub(design::MODAL_MARGIN_Y);
     let height = match state.step {
-        AgentStep::Tools => (state.rows() as u16 + 6).min(area.height.saturating_sub(2)),
-        AgentStep::Name => 14,
-    };
-    let Some(rect) = rect_for(area, 84, height) else {
-        return;
-    };
-    let border = Style::new().fg(theme.accent).bg(theme.panel_bg);
-    let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) else {
-        return;
+        AgentStep::Tools => (state.rows() as u16 + 6).min(max).max(3),
+        AgentStep::Name => design::AGENT_NAME_HEIGHT.min(max).max(3),
     };
     let title = app.tr(
-        "agent tools · {workspace}",
+        "Agent tools · {workspace}",
         &[("workspace", &state.workspace)],
     );
-    widgets::panel_title(
+    let Some(modal) = Modal::render(
         buf,
-        rect,
+        area,
+        ModalWidth::Wide,
+        height,
         &title,
-        Style::new()
-            .fg(theme.accent)
-            .bg(theme.panel_bg)
-            .add_modifier(Modifier::BOLD),
-        Style::new().bg(theme.panel_bg),
-    );
+        Tone::Normal,
+        &theme,
+    ) else {
+        return;
+    };
     match state.step {
-        AgentStep::Tools => render_tools(app, state, inner, buf, hits, &theme),
-        AgentStep::Name => render_name(app, state, inner, buf, hits, &theme),
+        AgentStep::Tools => render_tools(app, state, &modal, buf, hits, &theme),
+        AgentStep::Name => render_name(app, state, &modal, buf, hits, &theme),
     }
 }
 
 fn render_tools(
     app: &App,
     state: &AgentToolsOverlay,
-    inner: Rect,
+    modal: &Modal,
     buf: &mut Buffer,
     hits: &mut Vec<Hit>,
     theme: &Theme,
 ) {
+    let body = modal.body;
+    if body.height == 0 {
+        return;
+    }
     widgets::put(
         buf,
-        inner.x + 1,
-        inner.y,
-        inner.width.saturating_sub(1),
-        app.t("attach this workspace to an agent tool"),
-        Style::new().fg(theme.overlay1).bg(theme.panel_bg),
+        body.x,
+        body.y,
+        body.width,
+        app.t("Attach this workspace to an agent tool"),
+        Style::new().fg(theme.text_muted()).bg(theme.panel()),
     );
-    let rows = state.rows() as u16;
-    let start = inner.y + 2;
-    let visible = rows.min(inner.bottom().saturating_sub(2).saturating_sub(start));
-    for index in 0..visible {
-        let y = start + index;
-        let selected = index as usize == state.selected;
-        let bg = if selected {
-            theme.active_row_bg
-        } else {
-            theme.panel_bg
-        };
-        let rect = Rect::new(inner.x, y, inner.width, 1);
-        widgets::fill(buf, rect, Style::new().bg(bg));
-        widgets::put(
-            buf,
-            inner.x + 1,
-            y,
-            inner.width.saturating_sub(1),
-            if selected { "▸" } else { " " },
-            Style::new().fg(theme.accent).bg(bg),
-        );
-        let tool = (index as usize)
-            .checked_sub(1)
-            .and_then(|tool| state.tools.get(tool));
-        let (label, detail, detail_style) = match tool {
-            Some(tool) => {
-                let style = if !tool.available {
-                    Style::new().fg(theme.red).bg(bg)
-                } else {
-                    Style::new().fg(theme.overlay0).bg(bg)
-                };
-                let detail = if tool.available {
-                    if tool.id == "orca" {
-                        app.t("create an Orca project for this workspace")
-                            .to_string()
-                    } else {
-                        tool.description.clone()
-                    }
-                } else {
-                    tool.reason
-                        .clone()
-                        .unwrap_or_else(|| app.t("not available").to_string())
-                };
-                (tool.name.clone(), detail, style)
-            }
-            None => (
-                app.t("Nothing").to_string(),
-                app.t("skip").to_string(),
-                Style::new().fg(theme.overlay0).bg(bg),
-            ),
-        };
-        let available = tool.is_none_or(|tool| tool.available);
-        widgets::put(
-            buf,
-            inner.x + 3,
-            y,
-            inner.width.saturating_sub(3),
-            &label,
-            Style::new()
-                .fg(if available {
-                    theme.text
-                } else {
-                    theme.overlay1
-                })
-                .bg(bg)
-                .add_modifier(if selected {
-                    Modifier::BOLD
-                } else {
-                    Modifier::empty()
-                }),
-        );
-        widgets::put_right(
-            buf,
-            Rect::new(inner.x, y, inner.width.saturating_sub(2), 1),
-            y,
-            &detail,
-            detail_style,
-        );
-        hits.push(Hit::new(rect, HitAction::AgentTool(index as usize)));
-    }
     let message = if state.loading {
         Some((
-            format!("{} {}", app.spinner(), app.t("fetching agent tools…")),
-            theme.overlay0,
+            format!("{} {}", app.spinner(), app.t("Fetching agent tools…")),
+            theme.accent_color(),
         ))
     } else {
-        state.error.as_ref().map(|error| (error.clone(), theme.red))
+        state
+            .error
+            .as_ref()
+            .map(|error| (format!("! {error}"), theme.danger()))
     };
-    if let Some((text, color)) = message {
+    let list_height = body.height.saturating_sub(2 + u16::from(message.is_some()));
+    if list_height > 0 {
+        let rows = state.rows();
+        let visible = (rows as u16).min(list_height) as usize;
+        let start = state.selected.saturating_sub(visible.saturating_sub(1));
+        let list = Rect::new(body.x, body.y + 2, body.width, list_height);
+        for offset in 0..visible {
+            let index = start + offset;
+            if index >= rows {
+                break;
+            }
+            let y = list.y + offset as u16;
+            let selected = index == state.selected;
+            let bg = if selected {
+                theme.selection()
+            } else {
+                theme.panel()
+            };
+            let fg = if selected {
+                theme.selection_fg()
+            } else {
+                theme.text_primary()
+            };
+            let rect = Rect::new(list.x, y, list.width, 1);
+            widgets::fill(buf, rect, Style::new().fg(fg).bg(bg));
+            widgets::put(
+                buf,
+                list.x,
+                y,
+                2,
+                if selected { "▸" } else { " " },
+                Style::new().fg(fg).bg(bg),
+            );
+            let tool = index.checked_sub(1).and_then(|tool| state.tools.get(tool));
+            let (label, detail, available) = match tool {
+                Some(tool) => {
+                    let detail = if tool.available {
+                        if tool.id == "orca" {
+                            app.t("Create an Orca project for this workspace")
+                                .to_string()
+                        } else {
+                            tool.description.clone()
+                        }
+                    } else {
+                        tool.reason
+                            .clone()
+                            .unwrap_or_else(|| app.t("Not available").to_string())
+                    };
+                    (tool.name.clone(), detail, tool.available)
+                }
+                None => (
+                    app.t("Nothing").to_string(),
+                    app.t("Skip").to_string(),
+                    true,
+                ),
+            };
+            let detail_max = list.width.saturating_sub(4 + 12 + 2);
+            let detail = fit(&detail, detail_max as usize);
+            let detail_width = console::measure_text_width(&detail) as u16;
+            let label_width = list.width.saturating_sub(4 + detail_width + 2).max(4);
+            widgets::put(
+                buf,
+                list.x + 2,
+                y,
+                label_width,
+                &label,
+                Style::new()
+                    .fg(if available {
+                        fg
+                    } else if selected {
+                        theme.selection_fg()
+                    } else {
+                        theme.text_muted()
+                    })
+                    .bg(bg)
+                    .add_modifier(if selected {
+                        Modifier::BOLD
+                    } else {
+                        Modifier::empty()
+                    }),
+            );
+            widgets::put(
+                buf,
+                list.x + list.width.saturating_sub(1 + detail_width),
+                y,
+                detail_width,
+                &detail,
+                Style::new()
+                    .fg(if selected {
+                        theme.selection_fg()
+                    } else if tool.is_some_and(|tool| !tool.available) {
+                        theme.danger()
+                    } else {
+                        theme.text_muted()
+                    })
+                    .bg(bg),
+            );
+            hits.push(Hit::new(rect, HitAction::AgentTool(index)));
+        }
+    }
+    if let Some((text, color)) = message
+        && body.height >= 3
+    {
         widgets::put(
             buf,
-            inner.x + 1,
-            inner.bottom().saturating_sub(2),
-            inner.width.saturating_sub(1),
+            body.x,
+            body.bottom().saturating_sub(1),
+            body.width,
             &text,
-            Style::new().fg(color).bg(theme.panel_bg),
+            Style::new().fg(color).bg(theme.panel()),
         );
     }
-    let footer = Rect::new(inner.x, inner.bottom().saturating_sub(1), inner.width, 1);
-    widgets::put(
-        buf,
-        footer.x,
-        footer.y,
-        footer.width,
-        app.t("↑↓ move · enter choose · esc skip"),
-        Style::new().fg(theme.overlay0).bg(theme.panel_bg),
+    let hint = format!(
+        "↑↓ {} · ↵ {} · esc {}",
+        app.t("Move"),
+        app.t("Choose"),
+        app.t("Skip")
     );
-    hits.push(Hit::new(footer, HitAction::OverlayClose));
+    modal::footer_hint(buf, modal.footer, &hint, theme);
+    hits.push(Hit::new(modal.footer, HitAction::OverlayClose));
 }
 
 fn render_name(
     app: &App,
     state: &AgentToolsOverlay,
-    inner: Rect,
+    modal: &Modal,
     buf: &mut Buffer,
     hits: &mut Vec<Hit>,
     theme: &Theme,
 ) {
+    let body = modal.body;
     let tool = state
         .current_tool()
         .map(|tool| tool.name.clone())
         .unwrap_or_default();
-    let label_style = Style::new().fg(theme.overlay1).bg(theme.panel_bg);
-    widgets::put(
-        buf,
-        inner.x + 1,
-        inner.y,
-        inner.width.saturating_sub(1),
-        app.t("workspace path"),
-        label_style,
-    );
-    widgets::put(
-        buf,
-        inner.x + 17,
-        inner.y,
-        inner.width.saturating_sub(17),
-        &state.path,
-        Style::new().fg(theme.subtext0).bg(theme.panel_bg),
-    );
-    widgets::put(
-        buf,
-        inner.x + 1,
-        inner.y + 1,
-        inner.width.saturating_sub(1),
-        app.t("tool"),
-        label_style,
-    );
-    widgets::put(
-        buf,
-        inner.x + 17,
-        inner.y + 1,
-        inner.width.saturating_sub(17),
-        &tool,
-        Style::new().fg(theme.text).bg(theme.panel_bg),
-    );
-    widgets::put(
-        buf,
-        inner.x + 1,
-        inner.y + 3,
-        inner.width.saturating_sub(1),
-        app.t("project name"),
-        label_style,
-    );
-    let field = Rect::new(inner.x + 1, inner.y + 4, inner.width.saturating_sub(2), 1);
-    widgets::field(buf, field, &state.input, !state.attaching, theme);
-    let preview_text = if state.preview_loading {
-        format!(
-            "{} {}",
-            app.spinner(),
-            app.t("checking existing Orca projects…")
-        )
-    } else if let Some(error) = &state.preview_error {
-        app.tr(
-            "cannot check existing Orca projects: {error}",
-            &[("error", error)],
-        )
-    } else if let Some(preview) = &state.preview {
-        let name = state.input.value.trim().to_string();
-        if preview.action == "reuse" {
-            let existing = preview
-                .existing_name
-                .clone()
-                .unwrap_or_else(|| preview.name.clone());
-            if name != existing {
-                app.tr(
-                    "will reuse existing Orca project “{existing}” and rename it to “{name}”",
-                    &[("existing", &existing), ("name", &name)],
-                )
+    let label_style = Style::new().fg(theme.text_muted()).bg(theme.panel());
+    let value_x = body.x + 16;
+    let value_width = body.width.saturating_sub(16);
+    if body.height > 0 {
+        widgets::put(
+            buf,
+            body.x,
+            body.y,
+            body.width,
+            app.t("Workspace path"),
+            label_style,
+        );
+        widgets::put(
+            buf,
+            value_x,
+            body.y,
+            value_width,
+            &state.path,
+            Style::new().fg(theme.text_secondary()).bg(theme.panel()),
+        );
+    }
+    if body.height > 1 {
+        widgets::put(
+            buf,
+            body.x,
+            body.y + 1,
+            body.width,
+            app.t("Tool"),
+            label_style,
+        );
+        widgets::put(
+            buf,
+            value_x,
+            body.y + 1,
+            value_width,
+            &tool,
+            Style::new().fg(theme.text_primary()).bg(theme.panel()),
+        );
+    }
+    if body.height > 4 {
+        widgets::put(
+            buf,
+            body.x,
+            body.y + 3,
+            body.width,
+            app.t("Project name"),
+            label_style,
+        );
+        let field = Rect::new(body.x, body.y + 4, body.width, 1);
+        widgets::field(buf, field, &state.input, !state.attaching, theme);
+    }
+    if body.height > 6 {
+        let preview_text = if state.preview_loading {
+            format!(
+                "{} {}",
+                app.spinner(),
+                app.t("Checking existing Orca projects…")
+            )
+        } else if let Some(error) = &state.preview_error {
+            app.tr(
+                "Cannot check existing Orca projects: {error}",
+                &[("error", error)],
+            )
+        } else if let Some(preview) = &state.preview {
+            let name = state.input.value.trim().to_string();
+            if preview.action == "reuse" {
+                let existing = preview
+                    .existing_name
+                    .clone()
+                    .unwrap_or_else(|| preview.name.clone());
+                if name != existing {
+                    app.tr(
+                        "Will reuse existing Orca project “{existing}” and rename it to “{name}”",
+                        &[("existing", &existing), ("name", &name)],
+                    )
+                } else {
+                    app.tr(
+                        "Will reuse existing Orca project “{existing}”",
+                        &[("existing", &existing)],
+                    )
+                }
             } else {
                 app.tr(
-                    "will reuse existing Orca project “{existing}”",
-                    &[("existing", &existing)],
+                    "Will create a new Orca project named “{name}”",
+                    &[("name", &name)],
                 )
             }
         } else {
-            app.tr(
-                "will create a new Orca project named “{name}”",
-                &[("name", &name)],
-            )
-        }
-    } else {
-        app.t("will check existing Orca projects before attaching")
-            .to_string()
-    };
-    widgets::put(
-        buf,
-        inner.x + 1,
-        inner.y + 6,
-        inner.width.saturating_sub(1),
-        &preview_text,
-        Style::new().fg(theme.accent).bg(theme.panel_bg),
-    );
-    widgets::put(
-        buf,
-        inner.x + 1,
-        inner.y + 7,
-        inner.width.saturating_sub(1),
-        app.t("confirming attaches the workspace folder and opens or switches to Orca"),
-        Style::new().fg(theme.overlay1).bg(theme.panel_bg),
-    );
-    let message = state
-        .error
-        .as_deref()
-        .unwrap_or(app.t("the workspace path is added as a folder project"));
-    widgets::put(
-        buf,
-        inner.x + 1,
-        inner.y + 9,
-        inner.width.saturating_sub(1),
-        message,
-        Style::new()
-            .fg(if state.error.is_some() {
-                theme.red
-            } else {
-                theme.overlay0
-            })
-            .bg(theme.panel_bg),
-    );
-    if state.attaching {
+            app.t("Will check existing Orca projects before attaching")
+                .to_string()
+        };
         widgets::put(
             buf,
-            inner.x + 1,
-            inner.y + 10,
-            inner.width.saturating_sub(1),
-            &format!("{} {}", app.spinner(), app.t("attaching…")),
-            Style::new().fg(theme.yellow).bg(theme.panel_bg),
+            body.x,
+            body.y + 6,
+            body.width,
+            &preview_text,
+            Style::new()
+                .fg(if state.preview_error.is_some() {
+                    theme.danger()
+                } else {
+                    theme.accent_color()
+                })
+                .bg(theme.panel()),
         );
     }
-    let primary_label = format!(" {} ", app.tr("↵ {action}", &[("action", app.t("attach"))]));
-    let back_label = format!(" {} ", app.tr("esc {action}", &[("action", app.t("back"))]));
-    let primary_width = console::measure_text_width(&primary_label) as u16 + 1;
-    let back_width = console::measure_text_width(&back_label) as u16 + 1;
-    let primary = Rect::new(inner.x, inner.bottom().saturating_sub(1), primary_width, 1);
-    let back = Rect::new(
-        inner.x + primary_width + 2,
-        inner.bottom().saturating_sub(1),
-        back_width,
-        1,
-    );
-    widgets::button(
+    if body.height > 7 {
+        widgets::put(
+            buf,
+            body.x,
+            body.y + 7,
+            body.width,
+            app.t("Confirming attaches the workspace folder and opens or switches to Orca"),
+            Style::new().fg(theme.text_muted()).bg(theme.panel()),
+        );
+    }
+    if body.height > 9 {
+        let message = state
+            .error
+            .as_deref()
+            .unwrap_or(app.t("The workspace path is added as a folder project"));
+        widgets::put(
+            buf,
+            body.x,
+            body.y + 9,
+            body.width,
+            message,
+            Style::new()
+                .fg(if state.error.is_some() {
+                    theme.danger()
+                } else {
+                    theme.text_faint()
+                })
+                .bg(theme.panel()),
+        );
+    }
+    if state.attaching && body.height > 10 {
+        let text = format!("{} {}", app.spinner(), app.t("Attaching…"));
+        widgets::put(
+            buf,
+            body.x,
+            body.y + 10,
+            body.width,
+            &text,
+            Style::new().fg(theme.accent_color()).bg(theme.panel()),
+        );
+    }
+    let primary_label = format!("↵ {}", app.t("Attach"));
+    let back_label = format!("esc {}", app.t("Back"));
+    let rects = modal::button_row(
         buf,
-        primary,
-        &primary_label,
-        Style::new()
-            .fg(theme.accent_foreground())
-            .bg(theme.accent)
-            .add_modifier(Modifier::BOLD),
+        modal.footer.x,
+        modal.footer.y,
+        modal.footer.right(),
+        &[
+            (&primary_label, ButtonKind::Primary),
+            (&back_label, ButtonKind::Secondary),
+        ],
+        theme,
     );
-    widgets::button(
-        buf,
-        back,
-        &back_label,
-        Style::new().fg(theme.text).bg(theme.surface0),
-    );
-    hits.push(Hit::new(primary, HitAction::AgentPrimary));
-    hits.push(Hit::new(back, HitAction::AgentCancel));
+    if let Some(rect) = rects.first() {
+        hits.push(Hit::new(*rect, HitAction::AgentPrimary));
+    }
+    if let Some(rect) = rects.get(1) {
+        hits.push(Hit::new(*rect, HitAction::AgentCancel));
+    }
 }

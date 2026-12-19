@@ -1,140 +1,127 @@
 use super::*;
 use crate::overlay::{ConfirmAction, ConfirmLine, ConfirmLineKind, ConfirmOverlay};
+use crate::ui::design;
+use crate::ui::design::ModalWidth;
+use crate::ui::modal::{self, ButtonKind, Modal, Tone};
 use grazing_schema::RemovalPlan;
 
 pub(super) fn render(app: &App, confirm: &ConfirmOverlay, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let theme = app.theme;
     let area = buf.area;
     let lines = display_lines(app, confirm);
-    let toggle_rows = if confirm.toggles { 3 } else { 0 };
-    let height = (lines.len() as u16 + toggle_rows + 6).clamp(9, area.height.saturating_sub(2));
-    let Some(rect) = rect_for(area, 72, height) else {
-        return;
-    };
-    let accent = if confirm.danger {
-        theme.red
-    } else {
-        theme.accent
-    };
-    let border = Style::new().fg(accent).bg(theme.panel_bg);
-    let Some(inner) = widgets::panel(buf, rect, border, Style::new().bg(theme.panel_bg)) else {
-        return;
-    };
-    let title = match &confirm.action {
-        ConfirmAction::RemoveWorkspace { .. } => app.t("remove workspace").to_string(),
-        ConfirmAction::RemoveProject { project, .. } => {
-            app.tr("remove {project}", &[("project", project)])
-        }
-        _ => confirm.title.clone(),
-    };
-    widgets::panel_title(
+    let height = design::confirm_height(area, lines.len(), confirm.toggles);
+    let Some(modal) = Modal::render(
         buf,
-        rect,
-        &title,
-        Style::new()
-            .fg(accent)
-            .bg(theme.panel_bg)
-            .add_modifier(Modifier::BOLD),
-        Style::new().bg(theme.panel_bg),
-    );
-    let reserved = 1 + toggle_rows + if toggle_rows > 0 { 1 } else { 0 };
-    let body_height = inner.height.saturating_sub(reserved).max(1);
-    let body = Rect::new(inner.x, inner.y, inner.width, body_height);
+        area,
+        ModalWidth::Regular,
+        height,
+        &confirm_title(app, confirm),
+        if confirm.danger {
+            Tone::Danger
+        } else {
+            Tone::Normal
+        },
+        &theme,
+    ) else {
+        return;
+    };
+    let body = modal.body;
     hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Confirm)));
-    let view = body.height as usize;
-    let max_scroll = lines.len().saturating_sub(view);
+    let view = design::confirm_body_height(modal.rect.height, confirm.toggles);
+    let visible = (view as u16).min(body.height) as usize;
+    let max_scroll = lines.len().saturating_sub(visible);
     let scroll = confirm.scroll.min(max_scroll);
-    for (row, line) in lines.iter().skip(scroll).take(view).enumerate() {
+    for (row, line) in lines.iter().skip(scroll).take(visible).enumerate() {
         let y = body.y + row as u16;
         let style = match line.kind {
-            ConfirmLineKind::Text => Style::new().fg(theme.text).bg(theme.panel_bg),
-            ConfirmLineKind::Muted => Style::new().fg(theme.overlay1).bg(theme.panel_bg),
-            ConfirmLineKind::Warning => Style::new().fg(theme.yellow).bg(theme.panel_bg),
-            ConfirmLineKind::Error => Style::new().fg(theme.red).bg(theme.panel_bg),
+            ConfirmLineKind::Text => Style::new().fg(theme.text_primary()).bg(theme.panel()),
+            ConfirmLineKind::Muted => Style::new().fg(theme.text_muted()).bg(theme.panel()),
+            ConfirmLineKind::Warning => Style::new().fg(theme.warning()).bg(theme.panel()),
+            ConfirmLineKind::Error => Style::new().fg(theme.danger()).bg(theme.panel()),
         };
-        widgets::put(
-            buf,
-            inner.x + 1,
-            y,
-            inner.width.saturating_sub(2),
-            &line.text,
-            style,
-        );
+        widgets::put(buf, body.x, y, body.width, &line.text, style);
     }
     if max_scroll > 0 {
         widgets::scrollbar(
             buf,
-            Rect::new(body.right().saturating_sub(1), body.y, 1, body.height),
+            Rect::new(body.right(), body.y, 1, visible as u16),
             max_scroll.saturating_sub(scroll),
             max_scroll,
             &theme,
         );
     }
-    if confirm.toggles {
-        let mut y = inner.bottom().saturating_sub(4);
+    if confirm.toggles && body.height >= 4 {
+        let start = body.bottom().saturating_sub(3);
         render_toggle(
             buf,
             hits,
-            Rect::new(inner.x, y, inner.width, 1),
+            Rect::new(body.x, start, body.width, 1),
             "b",
-            app.t("keep branches in the source project"),
+            app.t("Keep branches"),
             confirm.keep_branches,
+            false,
             HitAction::ConfirmToggleKeep,
             &theme,
         );
-        y += 1;
         render_toggle(
             buf,
             hits,
-            Rect::new(inner.x, y, inner.width, 1),
+            Rect::new(body.x, start + 1, body.width, 1),
             "f",
-            app.t("force removal of dirty worktrees"),
+            app.t("Force dirty worktrees"),
             confirm.force,
+            false,
             HitAction::ConfirmToggleForce,
             &theme,
         );
-        y += 1;
         render_toggle(
             buf,
             hits,
-            Rect::new(inner.x, y, inner.width, 1),
+            Rect::new(body.x, start + 2, body.width, 1),
             "x",
-            app.t("force-delete branches with unpushed or unmerged commits"),
+            app.t("Force branch delete"),
             confirm.force_branch && !confirm.keep_branches,
+            confirm.keep_branches,
             HitAction::ConfirmToggleForceBranch,
             &theme,
         );
     }
-    let buttons = Rect::new(inner.x, inner.bottom().saturating_sub(1), inner.width, 1);
-    let confirm_label = format!(
-        " {} ",
-        app.tr("↵ {action}", &[("action", app.t("confirm"))])
-    );
-    let cancel_label = format!(
-        " {} ",
-        app.tr("esc {action}", &[("action", app.t("cancel"))])
-    );
-    let primary_width = console::measure_text_width(&confirm_label) as u16 + 1;
-    let cancel_width = console::measure_text_width(&cancel_label) as u16 + 1;
-    let primary = Rect::new(buttons.x, buttons.y, primary_width, 1);
-    let cancel = Rect::new(buttons.x + primary_width + 2, buttons.y, cancel_width, 1);
-    widgets::button(
+    let primary_label = format!("↵ {}", app.t("Confirm"));
+    let cancel_label = format!("esc {}", app.t("Cancel"));
+    let rects = modal::button_row(
         buf,
-        primary,
-        &confirm_label,
-        Style::new()
-            .fg(theme.accent_foreground())
-            .bg(accent)
-            .add_modifier(Modifier::BOLD),
+        modal.footer.x,
+        modal.footer.y,
+        modal.footer.right(),
+        &[
+            (
+                &primary_label,
+                if confirm.danger {
+                    ButtonKind::Danger
+                } else {
+                    ButtonKind::Primary
+                },
+            ),
+            (&cancel_label, ButtonKind::Secondary),
+        ],
+        &theme,
     );
-    widgets::button(
-        buf,
-        cancel,
-        &cancel_label,
-        Style::new().fg(theme.text).bg(theme.surface0),
-    );
-    hits.push(Hit::new(primary, HitAction::ConfirmPrimary));
-    hits.push(Hit::new(cancel, HitAction::ConfirmCancel));
+    if let Some(rect) = rects.first() {
+        hits.push(Hit::new(*rect, HitAction::ConfirmPrimary));
+    }
+    if let Some(rect) = rects.get(1) {
+        hits.push(Hit::new(*rect, HitAction::ConfirmCancel));
+    }
+}
+
+fn confirm_title(app: &App, confirm: &ConfirmOverlay) -> String {
+    match &confirm.action {
+        ConfirmAction::RemoveWorkspace { .. } => app.t("Remove workspace").to_string(),
+        ConfirmAction::RemoveProject { project, .. } => {
+            app.tr("Remove {project}", &[("project", project)])
+        }
+        _ => confirm.title.clone(),
+    }
 }
 
 pub(crate) fn display_lines(app: &App, confirm: &ConfirmOverlay) -> Vec<ConfirmLine> {
@@ -151,7 +138,7 @@ pub(crate) fn display_lines(app: &App, confirm: &ConfirmOverlay) -> Vec<ConfirmL
     let mut lines = Vec::new();
     if confirm.plan_loading && confirm.plan.is_none() {
         lines.push(line(
-            format!("{} {}", app.spinner(), app.t("loading removal plan…")),
+            format!("{} {}", app.spinner(), app.t("Loading removal plan…")),
             ConfirmLineKind::Muted,
         ));
         return lines;
@@ -162,7 +149,7 @@ pub(crate) fn display_lines(app: &App, confirm: &ConfirmOverlay) -> Vec<ConfirmL
     let Some(plan) = &confirm.plan else {
         if lines.is_empty() {
             lines.push(line(
-                app.t("removal plan is not ready").to_string(),
+                app.t("Removal plan is not ready").to_string(),
                 ConfirmLineKind::Muted,
             ));
         }
@@ -179,12 +166,12 @@ fn plan_lines(
     lines: &mut Vec<ConfirmLine>,
 ) {
     lines.push(line(
-        app.tr("workspace {workspace}", &[("workspace", &plan.workspace)]),
+        app.tr("Workspace {workspace}", &[("workspace", &plan.workspace)]),
         ConfirmLineKind::Text,
     ));
     lines.push(line(
         app.tr(
-            "path: {path}",
+            "Path: {path}",
             &[(
                 "path",
                 &crate::util::display_path(std::path::Path::new(&plan.path)),
@@ -195,23 +182,23 @@ fn plan_lines(
     let is_workspace = matches!(confirm.action, ConfirmAction::RemoveWorkspace { .. });
     if is_workspace {
         lines.push(line(
-            app.t("deletes the entire workspace directory, including non-Git files (AGENTS.md, ignored files)"),
+            app.t("Deletes the entire workspace directory, including non-Git files (AGENTS.md, ignored files)"),
             ConfirmLineKind::Warning,
         ));
     } else {
         lines.push(line(
-            app.t("removes the project worktree, including non-Git files in it"),
+            app.t("Removes the project worktree, including non-Git files in it"),
             ConfirmLineKind::Warning,
         ));
     }
     if confirm.keep_branches {
         lines.push(line(
-            app.t("branches are kept in their source projects"),
+            app.t("Branches are kept in their source projects"),
             ConfirmLineKind::Muted,
         ));
     } else {
         lines.push(line(
-            app.t("branches will be deleted from their source projects"),
+            app.t("Branches will be deleted from their source projects"),
             ConfirmLineKind::Warning,
         ));
     }
@@ -237,10 +224,10 @@ fn plan_lines(
         let unmerged = project.unmerged_label();
         let base = project.base.as_deref().unwrap_or("-");
         let action = if confirm.keep_branches {
-            app.t("keep").to_string()
+            app.t("Keep").to_string()
         } else {
             match &project.delete_branch {
-                Some(branch) => app.tr("delete {branch}", &[("branch", branch)]),
+                Some(branch) => app.tr("Delete {branch}", &[("branch", branch)]),
                 None => "-".to_string(),
             }
         };
@@ -259,13 +246,13 @@ fn plan_lines(
         ));
         if !project.present {
             lines.push(line(
-                format!("  ! {}", app.t("worktree is missing")),
+                format!("  ! {}", app.t("Worktree is missing")),
                 ConfirmLineKind::Warning,
             ));
         }
         if project.source_missing {
             lines.push(line(
-                format!("  ! {}", app.t("source project directory is missing")),
+                format!("  ! {}", app.t("Source project directory is missing")),
                 ConfirmLineKind::Warning,
             ));
         }
@@ -273,7 +260,7 @@ fn plan_lines(
             lines.push(line(
                 format!(
                     "  ! {}",
-                    app.tr("branch is checked out in {path}", &[("path", path)])
+                    app.tr("Branch is checked out in {path}", &[("path", path)])
                 ),
                 ConfirmLineKind::Warning,
             ));
@@ -303,7 +290,7 @@ fn localized_blockers(app: &App, plan: &RemovalPlan, confirm: &ConfirmOverlay) -
         }
         if project.source_missing {
             blockers.push(app.tr(
-                "cannot delete branch {branch} in {project}: project directory {source} is missing; keep branches",
+                "Cannot delete branch {branch} in {project}: project directory {source} is missing; keep branches",
                 &[
                     ("branch", &plan.branch),
                     ("project", &project.name),
@@ -314,7 +301,7 @@ fn localized_blockers(app: &App, plan: &RemovalPlan, confirm: &ConfirmOverlay) -
         }
         if let Some(path) = &project.branch_in_use {
             blockers.push(app.tr(
-                "branch {branch} is checked out in {path}; remove that worktree first",
+                "Branch {branch} is checked out in {path}; remove that worktree first",
                 &[("branch", &plan.branch), ("path", path)],
             ));
         }
@@ -363,26 +350,50 @@ fn render_toggle(
     key: &str,
     label: &str,
     value: bool,
+    disabled: bool,
     action: HitAction,
     theme: &Theme,
 ) {
+    let color = if disabled {
+        theme.text_faint()
+    } else if value {
+        theme.accent_color()
+    } else {
+        theme.text_muted()
+    };
+    let label_color = if disabled {
+        theme.text_faint()
+    } else if value {
+        theme.text_primary()
+    } else {
+        theme.text_secondary()
+    };
     widgets::put(
         buf,
-        rect.x + 1,
+        rect.x,
         rect.y,
-        rect.width.saturating_sub(1),
+        2,
         if value { "●" } else { "○" },
-        Style::new()
-            .fg(if value { theme.accent } else { theme.overlay0 })
-            .bg(theme.panel_bg),
+        Style::new().fg(color).bg(theme.panel()),
     );
     widgets::put(
         buf,
-        rect.x + 3,
+        rect.x + 2,
         rect.y,
-        rect.width.saturating_sub(3),
-        &format!("{key}  {label}"),
-        Style::new().fg(theme.subtext0).bg(theme.panel_bg),
+        4,
+        key,
+        Style::new()
+            .fg(color)
+            .bg(theme.panel())
+            .add_modifier(Modifier::BOLD),
+    );
+    widgets::put(
+        buf,
+        rect.x + 4,
+        rect.y,
+        rect.width.saturating_sub(4),
+        label,
+        Style::new().fg(label_color).bg(theme.panel()),
     );
     hits.push(Hit::new(rect, action));
 }

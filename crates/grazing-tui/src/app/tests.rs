@@ -87,13 +87,13 @@ fn matches_intent_and_projects() {
 fn palette_lists_workspace_commands() {
     let app = app_with(Some("parent"));
     let items = app.palette_items();
-    assert!(items.iter().any(|item| item.label == "new workspace"));
+    assert!(items.iter().any(|item| item.label == "New workspace"));
     assert!(
         items
             .iter()
-            .any(|item| item.label == "attach to agent tool")
+            .any(|item| item.label == "Attach to agent tool")
     );
-    assert!(items.iter().any(|item| item.label == "run command"));
+    assert!(items.iter().any(|item| item.label == "Run command"));
     assert!(!items.iter().any(|item| item.label.contains("ship")
         || item.label.contains("sync")
         || item.label.contains("pull request")));
@@ -104,7 +104,7 @@ fn views_cycle_through_overview_changes_and_activity() {
     assert_eq!(View::Overview.index(), 0);
     assert_eq!(View::Changes.index(), 1);
     assert_eq!(View::Activity.index(), 2);
-    assert_eq!(View::Activity.label(), "activity");
+    assert_eq!(View::Activity.label(), "Activity");
     assert_eq!(View::Activity.next(), View::Overview);
     assert_eq!(View::Overview.previous(), View::Activity);
     assert_eq!(View::Changes.previous(), View::Overview);
@@ -116,8 +116,8 @@ fn run_command_opens_an_input() {
     app.execute(Command::Run);
     match app.overlays.last() {
         Some(Overlay::Input(input)) => {
-            assert_eq!(input.action.primary(), "run");
-            assert_eq!(input.label, "command");
+            assert_eq!(input.action.primary(), "Run");
+            assert_eq!(input.label, "Command");
         }
         _ => panic!("expected a run input overlay"),
     }
@@ -143,7 +143,7 @@ fn renders_a_centered_logo_bar_above_the_tabs() {
     assert_eq!(logo.trim(), "grazing");
     assert_eq!(logo.find("grazing"), Some(46));
     let tabs = row(1);
-    assert!(tabs.contains("overview"), "{tabs}");
+    assert!(tabs.contains("Overview"), "{tabs}");
 }
 
 #[test]
@@ -164,8 +164,8 @@ fn puts_memory_and_disk_in_the_sidebar_foot() {
     let foot = (0..22)
         .map(|x| buffer[(x, 29)].symbol())
         .collect::<String>();
-    assert!(foot.contains("mem 42 MB"), "{foot}");
-    assert!(foot.contains("disk 3 GB"), "{foot}");
+    assert!(foot.contains("Mem 42 MB"), "{foot}");
+    assert!(foot.contains("Disk 3 GB"), "{foot}");
 }
 
 #[test]
@@ -250,10 +250,10 @@ fn keeps_git_status_columns_visible_on_a_narrow_terminal() {
             })
             .collect::<Vec<_>>()
             .join("\n");
-        assert!(text.contains("changes"), "{width}x{height}\n{text}");
-        assert!(text.contains("sync"), "{width}x{height}\n{text}");
-        assert!(text.contains("pull"), "{width}x{height}\n{text}");
-        assert!(text.contains("push"), "{width}x{height}\n{text}");
+        assert!(text.contains("Changes"), "{width}x{height}\n{text}");
+        assert!(text.contains("Sync"), "{width}x{height}\n{text}");
+        assert!(text.contains("Pull"), "{width}x{height}\n{text}");
+        assert!(text.contains("Push"), "{width}x{height}\n{text}");
         assert!(text.contains("grazing-core"), "{width}x{height}\n{text}");
     }
 }
@@ -332,7 +332,12 @@ fn brightens_the_tab_under_the_pointer() {
         })
         .unwrap();
     let hovered = terminal.backend().buffer();
-    assert_ne!(plain[(tab.x + 1, tab.y)].bg, hovered[(tab.x + 1, tab.y)].bg);
+    let plain_cell = &plain[(tab.x + 1, tab.y)];
+    let hovered_cell = &hovered[(tab.x + 1, tab.y)];
+    assert!(
+        plain_cell.bg != hovered_cell.bg || plain_cell.modifier != hovered_cell.modifier,
+        "hover did not change the tab style"
+    );
 }
 
 #[test]
@@ -354,7 +359,12 @@ fn paints_and_captures_a_dragged_selection() {
         })
         .unwrap();
     let selected = terminal.backend().buffer();
-    assert_ne!(plain[(65, 5)].bg, selected[(65, 5)].bg);
+    let plain_cell = &plain[(65, 5)];
+    let selected_cell = &selected[(65, 5)];
+    assert!(
+        plain_cell.bg != selected_cell.bg || plain_cell.modifier != selected_cell.modifier,
+        "selection did not change the cell style"
+    );
     assert!(!app.mouse_state.text.is_empty());
 }
 

@@ -1,3 +1,4 @@
+import { tuiT, tuiTr } from './copy';
 import { branchesFor } from './data';
 import { addJob, createJob } from './jobs';
 import { editingBuild, startJob, toastState, topOverlay, updateBuild } from './state';
@@ -31,9 +32,9 @@ function withError(state: TuiState, error: string): TuiState {
 
 function useName(state: TuiState, build: BuildState): TuiState {
   const name = build.manualMode ? build.manual.trim() : build.names[build.nameCursor] ?? build.manual.trim();
-  if (!name) return withError(state, 'type a branch name');
+  if (!name) return withError(state, tuiT(state.language, 'Type a branch name'));
   if (name.length > 40 || !NAME.test(name)) {
-    return withError(state, 'lowercase letters, digits, and single hyphens');
+    return withError(state, tuiT(state.language, 'Lowercase letters, digits, and single hyphens · this is also the directory name'));
   }
   return updateBuild(state, (current) => ({
     ...current,
@@ -45,11 +46,11 @@ function useName(state: TuiState, build: BuildState): TuiState {
 }
 
 function startBuild(state: TuiState, build: BuildState): TuiState {
-  if (state.job) return toastState(state, 'a job is already running', 'error');
-  if (build.selected.length === 0) return withError(state, 'select at least one project');
+  if (state.job) return toastState(state, tuiT(state.language, 'A job is already running'), 'error');
+  if (build.selected.length === 0) return withError(state, tuiT(state.language, 'Select at least one project'));
   if (build.mode === 'add') {
     const workspace = state.workspaces.find((entry) => entry.id === build.targetId);
-    if (!workspace) return toastState(state, 'workspace is missing', 'error');
+    if (!workspace) return toastState(state, tuiT(state.language, 'Workspace is missing'), 'error');
     const projects = selectedProjects(build).map<Project>((item) => ({
       name: item.name,
       branch: workspace.branch,
@@ -68,16 +69,16 @@ function startBuild(state: TuiState, build: BuildState): TuiState {
     return startJob({ ...state, overlays: [] }, addJob(workspace, projects, build.bases));
   }
   const name = build.chosen.trim();
-  if (!name || !NAME.test(name)) return withError(state, 'choose a branch name first');
+  if (!name || !NAME.test(name)) return withError(state, tuiT(state.language, 'Branch name is missing'));
   const group = build.dir.split('/').filter(Boolean).pop() ?? 'apps';
   if (state.workspaces.some((workspace) => workspace.group === group && workspace.name === name)) {
-    return withError(state, `workspace ${group}/${name} already exists`);
+    return withError(state, tuiT(state.language, 'A workspace with this name already exists'));
   }
   if (selectedProjects(build).some((item) => branchesFor(item.name).includes(name))) {
-    return withError(state, `branch ${name} already exists`);
+    return withError(state, tuiT(state.language, 'A branch with this name already exists'));
   }
   const selected = selectedProjects(build);
-  if (selected.length === 0) return withError(state, 'select at least one project');
+  if (selected.length === 0) return withError(state, tuiT(state.language, 'Select at least one project'));
   const workspace = {
     id: `ws-${state.seq + 1}`,
     group,
@@ -220,7 +221,7 @@ export function reduceBuild(state: TuiState, action: Action): TuiState | null {
       return useName(state, build);
     case 'buildNext': {
       if (build.step === 'projects') {
-        if (build.selected.length === 0) return withError(state, 'select at least one project');
+        if (build.selected.length === 0) return withError(state, tuiT(state.language, 'Select at least one project'));
         if (build.mode === 'add') {
           return updateBuild(state, (current) => ({ ...current, step: 'bases', bases: initialBases(current), error: undefined }));
         }
@@ -235,7 +236,7 @@ export function reduceBuild(state: TuiState, action: Action): TuiState | null {
         }));
       }
       if (build.step === 'intent') {
-        if (!build.intent.trim()) return withError(state, 'describe the work first');
+        if (!build.intent.trim()) return withError(state, tuiT(state.language, 'Describe the change in any language · the model returns three branch names'));
         return updateBuild(state, (current) => ({
           ...current,
           step: 'name',
@@ -279,7 +280,7 @@ export function reduceBuild(state: TuiState, action: Action): TuiState | null {
         ...state,
         overlays: [
           ...state.overlays,
-          { kind: 'picker', title: `base · ${action.project}`, project: action.project, value: '', selected }
+          { kind: 'picker', title: tuiTr(state.language, 'Base · {project}', { project: action.project }), project: action.project, value: '', selected }
         ]
       };
     }

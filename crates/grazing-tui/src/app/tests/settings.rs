@@ -11,9 +11,9 @@ fn language_switches_immediately_and_persists() {
     crate::keys::key(&mut app, key(KeyCode::Char('s')));
     assert!(matches!(app.overlays.last(), Some(Overlay::Settings(_))));
     let text = render_text(&mut app, 100, 30);
-    assert!(text.contains("settings"), "{text}");
-    assert!(text.contains("general"), "{text}");
-    assert!(text.contains("language"), "{text}");
+    assert!(text.contains("Settings"), "{text}");
+    assert!(text.contains("General"), "{text}");
+    assert!(text.contains("Language"), "{text}");
     assert!(text.contains("English"), "{text}");
     crate::keys::key(&mut app, key(KeyCode::Enter));
     assert_eq!(app.lang, zh());
@@ -64,7 +64,7 @@ fn settings_failure_reverts_and_reports() {
     assert_eq!(app.lang, Language::English);
     let toast = app.toast.as_ref().expect("missing failure toast");
     assert!(
-        toast.text.contains("cannot save settings"),
+        toast.text.contains("Cannot save settings"),
         "{}",
         toast.text
     );

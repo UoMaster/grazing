@@ -4,28 +4,28 @@ use std::path::Path;
 impl App {
     pub fn open_run(&mut self, project: Option<String>) {
         let Some(details) = self.selected_details().cloned() else {
-            self.toast(ToastKind::Error, self.t("select a workspace first"));
+            self.toast(ToastKind::Error, self.t("Select a workspace first"));
             return;
         };
         if self.activity.running() {
-            self.toast(ToastKind::Error, self.t("a job is already running"));
+            self.toast(ToastKind::Error, self.t("A job is already running"));
             return;
         }
         if let Some(project) = &project
             && !details.projects.iter().any(|entry| &entry.name == project)
         {
-            let text = self.tr("project {project} is missing", &[("project", project)]);
+            let text = self.tr("Project {project} is missing", &[("project", project)]);
             self.toast(ToastKind::Error, text);
             return;
         }
         let title = match &project {
-            Some(project) => self.tr("run in {project}", &[("project", project)]),
-            None => self.t("run in all projects").to_string(),
+            Some(project) => self.tr("Run in {project}", &[("project", project)]),
+            None => self.t("Run in all projects").to_string(),
         };
         let mut detail = Vec::new();
         match &project {
             Some(project) => {
-                detail.push(self.tr("runs in project: {project}", &[("project", project)]))
+                detail.push(self.tr("Runs in project: {project}", &[("project", project)]))
             }
             None => {
                 let names = details
@@ -36,28 +36,28 @@ impl App {
                     .join(", ");
                 let count = details.projects.len().to_string();
                 if names.is_empty() {
-                    detail.push(self.t("runs in all projects").to_string());
+                    detail.push(self.t("Runs in all projects").to_string());
                 } else {
                     detail.push(self.tr(
-                        "runs in all {count} projects: {projects}",
+                        "Runs in all {count} projects: {projects}",
                         &[("count", &count), ("projects", &names)],
                     ));
                 }
             }
         }
         detail.push(self.tr(
-            "workspace: {reference}",
+            "Workspace: {reference}",
             &[("reference", &details.reference)],
         ));
         let input = TextInput::new(self.last_command.clone().unwrap_or_default());
         self.overlays.push(Overlay::Input(InputOverlay {
             title,
-            label: self.t("command").to_string(),
+            label: self.t("Command").to_string(),
             hint: if cfg!(windows) {
-                self.t("runs through cmd /C · enter run · esc cancel")
+                self.t("Runs through cmd /C · enter Run · esc Cancel")
                     .to_string()
             } else {
-                self.t("runs through sh -c · enter run · esc cancel")
+                self.t("Runs through sh -c · enter Run · esc Cancel")
                     .to_string()
             },
             detail,
@@ -75,13 +75,13 @@ impl App {
         };
         let command = input.input.value.trim().to_string();
         if command.is_empty() {
-            input.error = Some(self.t("enter a command").to_string());
+            input.error = Some(self.t("Enter a command").to_string());
             self.overlays.push(Overlay::Input(input));
             return;
         }
         let InputAction::Run { project } = input.action;
         let Some(details) = self.selected_details().cloned() else {
-            self.toast(ToastKind::Error, self.t("select a workspace first"));
+            self.toast(ToastKind::Error, self.t("Select a workspace first"));
             return;
         };
         self.push_command(&command);
@@ -97,7 +97,7 @@ impl App {
         args.push("--".to_string());
         args.push(command.clone());
         let fitted = input::fit(&command, 60);
-        let title = self.tr("exec {command}", &[("command", &fitted)]);
+        let title = self.tr("Exec {command}", &[("command", &fitted)]);
         let detail = if input.detail.is_empty() {
             None
         } else {
@@ -108,12 +108,12 @@ impl App {
 
     pub fn fetch_workspace(&mut self) {
         let Some(details) = self.selected_details().cloned() else {
-            self.toast(ToastKind::Error, self.t("select a workspace first"));
+            self.toast(ToastKind::Error, self.t("Select a workspace first"));
             return;
         };
-        let title = self.tr("fetch {reference}", &[("reference", &details.reference)]);
+        let title = self.tr("Fetch {reference}", &[("reference", &details.reference)]);
         let detail = self.tr(
-            "fetch remotes for {reference} and refresh status",
+            "Fetch remotes for {reference} and refresh status",
             &[("reference", &details.reference)],
         );
         let args = vec![
@@ -126,51 +126,51 @@ impl App {
 
     pub fn copy_workspace(&mut self) {
         let Some(details) = self.selected_details() else {
-            self.toast(ToastKind::Error, self.t("select a workspace first"));
+            self.toast(ToastKind::Error, self.t("Select a workspace first"));
             return;
         };
         let path = details.path.clone();
-        let label = self.t("workspace path").to_string();
+        let label = self.t("Workspace path").to_string();
         self.copy_text(path, &label);
     }
 
     pub fn copy_project(&mut self, project: &str) {
         let Some(details) = self.selected_details() else {
-            self.toast(ToastKind::Error, self.t("select a workspace first"));
+            self.toast(ToastKind::Error, self.t("Select a workspace first"));
             return;
         };
         let Some(entry) = details.projects.iter().find(|entry| entry.name == project) else {
-            let text = self.tr("project {project} is missing", &[("project", project)]);
+            let text = self.tr("Project {project} is missing", &[("project", project)]);
             self.toast(ToastKind::Error, text);
             return;
         };
         let path = entry.worktree.clone();
-        let label = self.t("project path").to_string();
+        let label = self.t("Project path").to_string();
         self.copy_text(path, &label);
     }
 
     pub fn open_workspace(&mut self) {
         let Some(details) = self.selected_details() else {
-            self.toast(ToastKind::Error, self.t("select a workspace first"));
+            self.toast(ToastKind::Error, self.t("Select a workspace first"));
             return;
         };
         let path = details.path.clone();
-        let label = self.t("workspace").to_string();
+        let label = self.t("Workspace").to_string();
         self.open_path(Path::new(&path), &label);
     }
 
     pub fn open_project(&mut self, project: &str) {
         let Some(details) = self.selected_details() else {
-            self.toast(ToastKind::Error, self.t("select a workspace first"));
+            self.toast(ToastKind::Error, self.t("Select a workspace first"));
             return;
         };
         let Some(entry) = details.projects.iter().find(|entry| entry.name == project) else {
-            let text = self.tr("project {project} is missing", &[("project", project)]);
+            let text = self.tr("Project {project} is missing", &[("project", project)]);
             self.toast(ToastKind::Error, text);
             return;
         };
         let path = entry.worktree.clone();
-        let label = self.t("project").to_string();
+        let label = self.t("Project").to_string();
         self.open_path(Path::new(&path), &label);
     }
 }

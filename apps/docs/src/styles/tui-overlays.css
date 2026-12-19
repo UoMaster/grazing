@@ -490,3 +490,461 @@
   color: var(--tui-faint);
   font-size: 8px;
 }
+
+.tui-dialog {
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - 16px);
+  border-color: var(--tui-accent);
+}
+
+.tui-dialog.is-danger {
+  border-color: var(--tui-red);
+}
+
+.tui-help,
+.tui-confirm,
+.tui-picker {
+  width: min(72ch, calc(100% - 16px));
+}
+
+.tui-palette,
+.tui-build,
+.tui-agents {
+  width: min(88ch, calc(100% - 16px));
+}
+
+.tui-theme-dialog,
+.tui-settings-dialog,
+.tui-prompt {
+  width: min(60ch, calc(100% - 16px));
+}
+
+.tui-help {
+  max-height: min(34.8em, calc(100% - 16px));
+}
+
+.tui-palette {
+  align-self: center;
+  margin-top: 0;
+  max-height: min(37.7em, calc(100% - 16px));
+}
+
+.tui-picker {
+  height: min(37.7em, calc(100% - 16px));
+}
+
+.tui-theme-dialog {
+  height: min(37.7em, calc(100% - 16px));
+}
+
+.tui-settings-dialog {
+  height: auto;
+}
+
+.tui-build {
+  height: min(43.5em, calc(100% - 16px));
+}
+
+.tui-confirm {
+  height: auto;
+}
+
+.tui-agents {
+  height: auto;
+}
+
+.tui-dialog-bar {
+  height: 26px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--tui-line);
+}
+
+.tui-dialog-bar > b {
+  color: var(--tui-accent);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.tui-dialog.is-danger .tui-dialog-bar > b {
+  color: var(--tui-red);
+}
+
+.tui-dialog-actions {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-top: 1px solid var(--tui-line);
+}
+
+.tui-foot-note {
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--tui-faint);
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tui-button {
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  background: var(--tui-surface);
+  color: var(--tui-text);
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+.tui-button:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, var(--tui-surface));
+  color: var(--tui-text);
+}
+
+.tui-button.is-accent {
+  background: var(--tui-accent);
+  color: var(--tui-accent-ink);
+  font-weight: 600;
+}
+
+.tui-button.is-accent:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, var(--tui-accent));
+  color: var(--tui-accent-ink);
+}
+
+.tui-button.is-danger {
+  background: var(--tui-red);
+  color: var(--tui-accent-ink);
+  font-weight: 600;
+}
+
+.tui-button.is-danger:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, var(--tui-red));
+}
+
+.tui-button.is-secondary {
+  background: var(--tui-surface);
+  color: var(--tui-text);
+}
+
+.tui-button.is-ghost {
+  background: transparent;
+  color: var(--tui-dim);
+}
+
+.tui-button.is-ghost:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, transparent);
+  color: var(--tui-text);
+}
+
+.tui-dialog-foot {
+  min-height: 26px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--tui-line);
+  color: var(--tui-faint);
+  font-size: 8px;
+}
+
+.tui-help-body {
+  padding: 10px 10px 12px;
+  gap: 8px 18px;
+}
+
+.tui-help-section > b {
+  color: var(--tui-accent);
+  font-size: 8.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.tui-help-row {
+  grid-template-columns: 14ch minmax(0, 1fr);
+  gap: 4px;
+}
+
+.tui-list-rule {
+  height: 1px;
+  flex-shrink: 0;
+  background: var(--tui-line);
+}
+
+.tui-palette-field {
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  background: color-mix(in srgb, var(--tui-surface-hi) 70%, transparent);
+}
+
+.tui-palette-field em {
+  margin-left: auto;
+  color: var(--tui-faint);
+  font-style: normal;
+  font-size: 8px;
+}
+
+.tui-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 22px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--tui-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 9.5px;
+  text-align: left;
+}
+
+.tui-row:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, transparent);
+}
+
+.tui-row.is-selected {
+  background: var(--tui-selection);
+  color: var(--tui-text);
+  font-weight: 600;
+}
+
+.tui-row.is-selected:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, var(--tui-selection));
+}
+
+.tui-row.is-disabled {
+  color: var(--tui-faint);
+}
+
+.tui-row-mark {
+  flex: 0 0 1ch;
+  width: 1ch;
+  color: var(--tui-faint);
+}
+
+.tui-row.is-selected .tui-row-mark {
+  color: var(--tui-text);
+}
+
+.tui-row-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tui-row em {
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--tui-dim);
+  font-style: normal;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tui-row.is-selected em {
+  color: var(--tui-text);
+}
+
+.tui-current-dot {
+  flex: 0 0 1ch;
+  width: 1ch;
+  color: var(--tui-accent);
+}
+
+.tui-row.is-selected .tui-current-dot {
+  color: var(--tui-text);
+}
+
+.tui-palette-item,
+.tui-picker-item,
+.tui-theme-item {
+  min-height: 22px;
+  padding: 0 6px;
+  color: var(--tui-text);
+  font-size: 9.5px;
+}
+
+.tui-palette-item,
+.tui-palette-item.is-selected,
+.tui-picker-item,
+.tui-picker-item.is-selected,
+.tui-theme-item,
+.tui-theme-item.is-selected {
+  border: 0;
+  background: transparent;
+  color: var(--tui-text);
+  font-weight: 400;
+}
+
+.tui-palette-item.is-selected,
+.tui-picker-item.is-selected,
+.tui-theme-item.is-selected {
+  background: var(--tui-selection);
+  color: var(--tui-text);
+  font-weight: 600;
+}
+
+.tui-palette-item:hover,
+.tui-picker-item:hover,
+.tui-theme-item:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, transparent);
+}
+
+.tui-palette-item.is-selected:hover,
+.tui-picker-item.is-selected:hover,
+.tui-theme-item.is-selected:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, var(--tui-selection));
+}
+
+.tui-palette-item em,
+.tui-picker-item em,
+.tui-theme-item em,
+.tui-theme-item.is-selected em {
+  color: var(--tui-dim);
+}
+
+.tui-palette-item.is-selected em,
+.tui-picker-item.is-selected em,
+.tui-theme-item.is-selected em {
+  color: var(--tui-text);
+}
+
+.tui-theme-list {
+  padding: 4px 2px;
+}
+
+.tui-theme-item {
+  gap: 6px;
+}
+
+.tui-theme-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tui-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tui-theme-item.is-current .tui-theme-name,
+.tui-theme-item.is-selected .tui-theme-name {
+  color: var(--tui-text);
+}
+
+.tui-theme-swatches {
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.tui-theme-swatches i {
+  width: 2ch;
+  height: 9px;
+}
+
+.tui-context {
+  width: min(56ch, calc(100% - 16px));
+}
+
+.tui-context-title {
+  padding: 7px 10px 3px;
+  border-bottom: 0;
+  color: var(--tui-accent);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.tui-context-items {
+  padding: 2px 2px 4px;
+}
+
+.tui-context-item {
+  padding: 0 6px;
+  color: var(--tui-text);
+  font-size: 9px;
+}
+
+.tui-context-item.is-selected {
+  background: var(--tui-selection);
+  color: var(--tui-text);
+  font-weight: 600;
+}
+
+.tui-context-item:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, transparent);
+}
+
+.tui-context-item.is-selected:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, var(--tui-selection));
+}
+
+.tui-context-item em {
+  color: var(--tui-dim);
+}
+
+.tui-context-item.is-selected em {
+  color: var(--tui-text);
+}
+
+.tui-context-foot {
+  padding: 5px 9px;
+  border-top: 1px solid var(--tui-line);
+  color: var(--tui-faint);
+  font-size: 8px;
+}
+
+.tui-section-note {
+  color: var(--tui-dim);
+  font-size: 8.5px;
+}
+
+.tui-agents-list {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  padding: 2px 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.tui-agent-row {
+  min-height: 23px;
+}
+
+.tui-def-row {
+  display: grid;
+  grid-template-columns: 16ch minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  color: var(--tui-dim);
+  font-size: 8.5px;
+}
+
+.tui-def-row > em {
+  overflow: hidden;
+  color: var(--tui-muted);
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tui-def-row > strong {
+  color: var(--tui-text);
+  font-weight: 500;
+}
+
+.tui-def-row.is-field {
+  align-items: start;
+}
+
+.tui-def-row.is-field .tui-field {
+  margin-top: 3px;
+}
+
+.tui-field-label em,
+.tui-dialog-foot em {
+  color: var(--tui-faint);
+  font-style: normal;
+}

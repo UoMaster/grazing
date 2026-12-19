@@ -1,23 +1,23 @@
 import type { Dispatch, RefObject } from 'react';
 import { helpSections } from '../data';
-import type { Action } from '../types';
+import { tuiT } from '../copy';
+import type { Action, TuiState } from '../types';
 
 type Props = {
+  language: TuiState['language'];
   dispatch: Dispatch<Action>;
   helpRef: RefObject<HTMLDivElement | null>;
 };
 
-export function HelpOverlay({ dispatch, helpRef }: Props) {
+export function HelpOverlay({ language, dispatch, helpRef }: Props) {
+  const t = (en: string) => tuiT(language, en);
   return (
-    <div className="tui-dialog tui-help" role="dialog" aria-label="keys">
+    <div className="tui-dialog tui-help" role="dialog" aria-label={t('Keys')}>
       <div className="tui-dialog-bar">
-        <b>keys</b>
-        <button type="button" tabIndex={-1} className="tui-dialog-close" onClick={() => dispatch({ type: 'closeOverlay' })}>
-          esc close
-        </button>
+        <b>{t('Keys')}</b>
       </div>
       <div className="tui-help-body" ref={helpRef}>
-        {helpSections.map((section) => (
+        {helpSections(language).map((section) => (
           <div key={section.title} className="tui-help-section">
             <b>{section.title}</b>
             {section.items.map(([keys, label]) => (
@@ -29,9 +29,11 @@ export function HelpOverlay({ dispatch, helpRef }: Props) {
           </div>
         ))}
       </div>
-      <div className="tui-dialog-foot">
-        <span>j/k scroll</span>
-        <span>esc close</span>
+      <div className="tui-dialog-actions">
+        <button type="button" tabIndex={-1} className="tui-button is-ghost" onClick={() => dispatch({ type: 'closeOverlay' })}>
+          esc {t('Close')}
+        </button>
+        <span className="tui-foot-note">j/k {t('Scroll')}</span>
       </div>
     </div>
   );

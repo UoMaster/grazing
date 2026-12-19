@@ -11,7 +11,7 @@ pub fn relative_time(lang: Language, timestamp: u64) -> String {
         .unwrap_or(0);
     let seconds = now.saturating_sub(timestamp);
     match seconds {
-        0..=59 => i18n::t(lang, "just now").to_string(),
+        0..=59 => i18n::t(lang, "Just now").to_string(),
         60..=3_599 => i18n::tr(
             lang,
             "{count}m ago",

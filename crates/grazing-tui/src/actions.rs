@@ -71,7 +71,7 @@ impl App {
         select_ref: Option<String>,
     ) -> bool {
         if self.activity.running() {
-            self.toast(ToastKind::Error, self.t("a job is already running"));
+            self.toast(ToastKind::Error, self.t("A job is already running"));
             return false;
         }
         self.job_seq += 1;
@@ -94,36 +94,39 @@ impl App {
 
     pub(crate) fn palette_items(&self) -> Vec<PaletteItem> {
         let mut items = vec![
-            item(self.t("new workspace"), "n", Command::NewWorkspace),
-            item(self.t("add project"), "a", Command::AddProject),
-            item(self.t("attach to agent tool"), "", Command::AgentTools),
-            item(self.t("run command"), "x", Command::Run),
-            item(self.t("changes"), "d", Command::OpenChanges(None)),
-            item(self.t("overview"), "1", Command::OpenOverview),
-            item(self.t("activity"), "3", Command::OpenActivity),
-            item(self.t("refresh"), "r", Command::Refresh),
-            item(self.t("fetch remotes"), "F", Command::Fetch),
-            item(self.t("upgrade"), "u", Command::Upgrade),
+            item(self.t("New workspace"), "n", Command::NewWorkspace),
+            item(self.t("Add project"), "a", Command::AddProject),
+            item(self.t("Attach to agent tool"), "", Command::AgentTools),
+            item(self.t("Run command"), "x", Command::Run),
+            item(self.t("Changes"), "d", Command::OpenChanges(None)),
+            item(self.t("Overview"), "1", Command::OpenOverview),
+            item(self.t("Activity"), "3", Command::OpenActivity),
+            item(self.t("Refresh"), "r", Command::Refresh),
+            item(self.t("Fetch remotes"), "F", Command::Fetch),
+            item(self.t("Upgrade"), "u", Command::Upgrade),
             item(
-                self.t("copy workspace path"),
+                self.t("Copy workspace path"),
                 "y",
                 Command::CopyWorkspacePath,
             ),
             item(
-                self.t("open workspace path"),
+                self.t("Open workspace path"),
                 "o",
                 Command::OpenWorkspacePath,
             ),
-            item(self.t("remove workspace"), "X", Command::RemoveWorkspace),
-            item(self.t("keys"), "?", Command::Help),
-            item(self.t("theme"), "t", Command::Theme),
-            item(self.t("settings"), "s", Command::Settings),
-            item(self.t("quit"), "q", Command::Quit),
+            item(self.t("Remove workspace"), "X", Command::RemoveWorkspace),
+            item(self.t("Keys"), "?", Command::Help),
+            item(self.t("Theme"), "t", Command::Theme),
+            item(self.t("Settings"), "s", Command::Settings),
+            item(self.t("Quit"), "q", Command::Quit),
         ];
         for workspace in &self.workspaces {
             let count = workspace.projects.len().to_string();
             items.push(PaletteItem {
-                label: self.tr("space  {reference}", &[("reference", &workspace.reference)]),
+                label: self.tr(
+                    "Workspace  {reference}",
+                    &[("reference", &workspace.reference)],
+                ),
                 hint: if workspace.projects.len() == 1 {
                     self.tr("1 project", &[("count", &count)])
                 } else {
@@ -136,7 +139,7 @@ impl App {
             for project in &workspace.projects {
                 items.push(PaletteItem {
                     label: self.tr(
-                        "project  {project} · {workspace}",
+                        "Project  {project} · {workspace}",
                         &[
                             ("project", &project.name),
                             ("workspace", &workspace.reference),
@@ -163,21 +166,21 @@ impl App {
 
     fn workspace_menu(&mut self, anchor: Option<(u16, u16)>) {
         let Some(details) = self.selected_details().cloned() else {
-            self.toast(ToastKind::Error, self.t("select a workspace first"));
+            self.toast(ToastKind::Error, self.t("Select a workspace first"));
             return;
         };
         let items = vec![
-            context(self.t("overview"), "1", Command::OpenOverview),
-            context(self.t("changes"), "d", Command::OpenChanges(None)),
-            context(self.t("activity"), "3", Command::OpenActivity),
-            context(self.t("run command"), "x", Command::Run),
-            context(self.t("add project"), "a", Command::AddProject),
-            context(self.t("attach to agent tool"), "", Command::AgentTools),
-            context(self.t("copy path"), "y", Command::CopyWorkspacePath),
-            context(self.t("open path"), "o", Command::OpenWorkspacePath),
-            context(self.t("remove workspace"), "X", Command::RemoveWorkspace),
-            context(self.t("refresh"), "r", Command::Refresh),
-            context(self.t("fetch remotes"), "F", Command::Fetch),
+            context(self.t("Overview"), "1", Command::OpenOverview),
+            context(self.t("Changes"), "d", Command::OpenChanges(None)),
+            context(self.t("Activity"), "3", Command::OpenActivity),
+            context(self.t("Run command"), "x", Command::Run),
+            context(self.t("Add project"), "a", Command::AddProject),
+            context(self.t("Attach to agent tool"), "", Command::AgentTools),
+            context(self.t("Copy path"), "y", Command::CopyWorkspacePath),
+            context(self.t("Open path"), "o", Command::OpenWorkspacePath),
+            context(self.t("Remove workspace"), "X", Command::RemoveWorkspace),
+            context(self.t("Refresh"), "r", Command::Refresh),
+            context(self.t("Fetch remotes"), "F", Command::Fetch),
         ];
         self.overlays.push(Overlay::Context(ContextOverlay {
             title: details.reference,
@@ -200,14 +203,14 @@ impl App {
             return;
         };
         if !details.projects.iter().any(|entry| entry.name == project) {
-            let text = self.tr("project {project} is missing", &[("project", &project)]);
+            let text = self.tr("Project {project} is missing", &[("project", &project)]);
             self.toast(ToastKind::Error, text);
             return;
         }
         let title = format!("{} · {project}", details.reference);
         let items = vec![
             context(
-                self.t("open overview"),
+                self.t("Open overview"),
                 "↵",
                 Command::SelectProject {
                     workspace: details.id.clone(),
@@ -215,31 +218,31 @@ impl App {
                 },
             ),
             context(
-                self.t("diff this project"),
+                self.t("Diff this project"),
                 "d",
                 Command::OpenChanges(Some(project.clone())),
             ),
             context(
-                self.t("run in this project"),
+                self.t("Run in this project"),
                 "x",
                 Command::RunInProject(project.clone()),
             ),
             context(
-                self.t("copy project path"),
+                self.t("Copy project path"),
                 "y",
                 Command::CopyProjectPath(project.clone()),
             ),
             context(
-                self.t("open project path"),
+                self.t("Open project path"),
                 "o",
                 Command::OpenProjectPath(project.clone()),
             ),
             context(
-                self.t("remove project"),
+                self.t("Remove project"),
                 "X",
                 Command::RemoveProject(project.clone()),
             ),
-            context(self.t("add project"), "a", Command::AddProject),
+            context(self.t("Add project"), "a", Command::AddProject),
         ];
         self.overlays.push(Overlay::Context(ContextOverlay {
             title,
@@ -252,17 +255,17 @@ impl App {
 
     pub fn open_changes(&mut self, project: Option<String>) {
         let Some(details) = self.selected_details().cloned() else {
-            self.toast(ToastKind::Error, self.t("select a workspace first"));
+            self.toast(ToastKind::Error, self.t("Select a workspace first"));
             return;
         };
         if details.projects.is_empty() {
-            self.toast(ToastKind::Error, self.t("this workspace has no projects"));
+            self.toast(ToastKind::Error, self.t("This workspace has no projects"));
             return;
         }
         if let Some(project) = &project
             && !details.projects.iter().any(|entry| &entry.name == project)
         {
-            let text = self.tr("project {project} is missing", &[("project", project)]);
+            let text = self.tr("Project {project} is missing", &[("project", project)]);
             self.toast(ToastKind::Error, text);
             return;
         }

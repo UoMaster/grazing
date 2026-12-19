@@ -1,6 +1,7 @@
 import { useEffect, useRef, type Dispatch, type KeyboardEvent, type MouseEvent } from 'react';
 import { sidebarGroups } from './state';
 import { workspaceBadge, workspaceHealth, workspaceSubtitle } from './data';
+import { tuiT, tuiTr } from './copy';
 import type { Action, TuiState } from './types';
 
 type Props = {
@@ -16,6 +17,8 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
   const projects = state.workspaces.reduce((sum, workspace) => sum + workspace.projects.length, 0);
   const memory = 42.8 + state.workspaces.length * 0.62 + (state.job ? 11.4 : 0);
   const disk = 2.84 + state.workspaces.length * 0.137 + projects * 0.029;
+  const language = state.language;
+  const t = (en: string) => tuiT(language, en);
 
   useEffect(() => {
     if (!state.selected) return;
@@ -42,7 +45,7 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
   return (
     <aside className="tui-side">
       <div className="tui-side-head">
-        <b>{state.language === '简体中文' ? '工作区' : 'workspaces'} · just now</b>
+        <b>{tuiTr(language, 'Workspaces · {age}', { age: t('Just now') })}</b>
         <span>v0.10.0</span>
       </div>
       {state.filterActive ? (
@@ -54,7 +57,7 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
             spellCheck={false}
             onChange={(event) => dispatch({ type: 'filter', value: event.target.value })}
             onKeyDown={filterKey}
-            aria-label="filter workspaces"
+            aria-label={t('Filter workspaces')}
           />
         </div>
       ) : (
@@ -65,12 +68,14 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
           onClick={() => dispatch({ type: 'startFilter' })}
         >
           <span>/</span>
-          <span>{state.filter || (state.language === '简体中文' ? '筛选' : 'filter')}</span>
+          <span>{state.filter || t('Filter')}</span>
         </button>
       )}
       <div className="tui-rule" />
       <div className="tui-side-body" ref={scrollRef}>
-        {groups.length === 0 ? <div className="tui-side-note">{state.filter ? 'no matches · esc clear' : 'no workspaces · press n'}</div> : null}
+        {groups.length === 0 ? (
+          <div className="tui-side-note">{state.filter ? t('No matches') : t('No projects')}</div>
+        ) : null}
         {groups.map((group) => {
           const showHeader = Boolean(group.key) && multiple;
           return (
@@ -93,7 +98,7 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
                 : group.workspaces.map((workspace) => {
                     const selected = workspace.id === state.selected;
                     const health = workspaceHealth(workspace);
-                    const badge = workspaceBadge(workspace);
+                    const badge = workspaceBadge(workspace, language);
                     return (
                       <button
                         key={workspace.id}
@@ -108,18 +113,23 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
                           onContext(undefined, event);
                         }}
                       >
+                        <span className="tui-ws-mark">{selected ? '▸' : ' '}</span>
                         <span className={`tui-dot is-${health}`} />
                         <span className="tui-ws-name">{workspace.name}</span>
                         {badge ? (
                           <span
                             className={`tui-badge ${
-                              badge.includes('⚑') ? 'is-red' : badge.includes('Δ') ? 'is-yellow' : 'is-blue'
+                              workspace.projects.some((item) => (!item.present || item.conflicts > 0))
+                                ? 'is-red'
+                                : workspace.projects.some((item) => item.dirty > 0 || (item.behind ?? 0) > 0)
+                                  ? 'is-yellow'
+                                  : 'is-blue'
                             }`}
                           >
                             {badge}
                           </span>
                         ) : null}
-                        <span className="tui-ws-sub">{workspaceSubtitle(workspace)}</span>
+                        <span className="tui-ws-sub">{workspaceSubtitle(workspace, language)}</span>
                       </button>
                     );
                   })}
@@ -128,8 +138,8 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
         })}
       </div>
       <div className="tui-side-foot">
-        <span>mem {memory.toFixed(1)} MB</span>
-        <span>disk {disk.toFixed(2)} GB</span>
+        <span>{tuiTr(language, 'Mem {value}', { value: `${memory.toFixed(1)} MB` })}</span>
+        <span>{tuiTr(language, 'Disk {value}', { value: `${disk.toFixed(2)} GB` })}</span>
       </div>
     </aside>
   );

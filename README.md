@@ -810,6 +810,10 @@ backend can be added without restructuring the CLI or clients.
 
 ## Docs and website
 
+TUI visual, component, spacing, copy, and interaction standards are documented in [UI.md](UI.md),
+with the full audit record in [UI_AUDIT.md](UI_AUDIT.md). The in-browser dashboard replica follows
+the same tokens and component rules.
+
 The official site and documentation live in `apps/docs` and are built with React, TypeScript, and
 Vite. It has an English and a Chinese view, a light and a dark ground, a scripted animation for the main
 workspace commands, and an AI branch naming section with a `model login` demo.

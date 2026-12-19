@@ -1,4 +1,5 @@
 import { applyCommand, contextItems, paletteItems, visiblePalette } from './commands';
+import { tuiT, tuiTr } from './copy';
 import { cancelJobConfirm, removalBlockers } from './confirms';
 import { agentTools } from './data';
 import { removeProjectJob, removeWorkspaceJob, runJob, upgradeJob } from './jobs';
@@ -38,7 +39,7 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
       return {
         ...state,
         language: next,
-        toast: { id: state.seq + 1, text: `language · ${next}`, kind: 'success' },
+        toast: { id: state.seq + 1, text: tuiTr(next, 'Language · {language}', { language: next }), kind: 'success' },
         seq: state.seq + 1
       };
     }
@@ -46,7 +47,7 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
       return {
         ...state,
         refreshedAt: Date.now(),
-        toast: { id: state.seq + 1, text: 'fetch remotes · status refreshed', kind: 'success' },
+        toast: { id: state.seq + 1, text: tuiT(state.language, 'Fetch remotes · status refreshed'), kind: 'success' },
         seq: state.seq + 1
       };
     case 'openTheme':
@@ -78,7 +79,7 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
       return {
         ...state,
         overlays: state.overlays.slice(0, -1),
-        toast: { id: state.seq + 1, text: `theme · ${state.theme}`, kind: 'success' },
+        toast: { id: state.seq + 1, text: tuiTr(state.language, 'Theme · {name}', { name: state.theme }), kind: 'success' },
         seq: state.seq + 1
       };
     }
@@ -124,7 +125,7 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
     }
     case 'openContext': {
       const workspace = selectedWorkspace(state);
-      if (!workspace) return toastState(state, 'select a workspace first', 'error');
+      if (!workspace) return toastState(state, tuiT(state.language, 'Select a workspace first'), 'error');
       const project = action.project ?? (state.focus === 'main' ? state.project ?? undefined : undefined);
       const menu = contextItems(state, project);
       if (menu.items.length === 0) return state;
@@ -178,18 +179,18 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
           ? undefined
           : state.workspaces.find((entry) => entry.id === action.workspaceId);
       if (action.kind === 'removeProject') {
-        if (!workspace) return toastState(state, 'workspace is missing', 'error');
-        const blockers = removalBlockers(workspace, action.project, confirm.force, confirm.keep, confirm.forceBranch);
-        if (blockers.length > 0) return toastState(state, `blocked: ${blockers[0]}`, 'error');
+        if (!workspace) return toastState(state, tuiT(state.language, 'Workspace is missing'), 'error');
+        const blockers = removalBlockers(workspace, action.project, confirm.force, confirm.keep, confirm.forceBranch, state.language);
+        if (blockers.length > 0) return toastState(state, tuiTr(state.language, 'Blocked: {reason}', { reason: blockers[0] }), 'error');
         return startJob(
           { ...state, overlays: [] },
           removeProjectJob(workspace, action.project, confirm.force, confirm.keep, confirm.forceBranch)
         );
       }
       if (action.kind === 'removeWorkspace') {
-        if (!workspace) return toastState(state, 'workspace is missing', 'error');
-        const blockers = removalBlockers(workspace, undefined, confirm.force, confirm.keep, confirm.forceBranch);
-        if (blockers.length > 0) return toastState(state, `blocked: ${blockers[0]}`, 'error');
+        if (!workspace) return toastState(state, tuiT(state.language, 'Workspace is missing'), 'error');
+        const blockers = removalBlockers(workspace, undefined, confirm.force, confirm.keep, confirm.forceBranch, state.language);
+        if (blockers.length > 0) return toastState(state, tuiTr(state.language, 'Blocked: {reason}', { reason: blockers[0] }), 'error');
         return startJob(
           { ...state, overlays: [] },
           removeWorkspaceJob(workspace, confirm.force, confirm.keep, confirm.forceBranch)
@@ -205,7 +206,7 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
           overlays: [],
           job: null,
           lines: [...state.lines, { text: '· job stopped by user', kind: 'dim' }],
-          toast: { id: state.seq + 1, text: 'job stopped', kind: 'info' },
+          toast: { id: state.seq + 1, text: tuiT(state.language, 'Job stopped'), kind: 'info' },
           seq: state.seq + 1
         };
       }
@@ -256,14 +257,14 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
             ...state,
             overlays: state.overlays.map((overlay, index) =>
               index === state.overlays.length - 1 && overlay.kind === 'input'
-                ? { ...overlay, error: 'command cannot be empty' }
+                ? { ...overlay, error: tuiT(state.language, 'Enter a command') }
                 : overlay
             )
           };
         }
         const workspace = selectedWorkspace(state);
-        if (!workspace) return toastState(state, 'select a workspace first', 'error');
-        if (state.job) return toastState(state, 'a job is already running', 'error');
+        if (!workspace) return toastState(state, tuiT(state.language, 'Select a workspace first'), 'error');
+        if (state.job) return toastState(state, tuiT(state.language, 'A job is already running'), 'error');
         const history = [value, ...state.history.filter((item) => item !== value)].slice(0, 30);
         return startJob({ ...state, lastCommand: value, history, overlays: [] }, runJob(workspace, top.project, value));
       }
@@ -311,7 +312,7 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
       const tool = top.tools[top.selected - 1];
       if (!tool) return null;
       if (!tool.available) {
-        return updateAgents(state, (overlay) => ({ ...overlay, error: tool.reason ?? 'not available' }));
+        return updateAgents(state, (overlay) => ({ ...overlay, error: tool.reason ?? tuiT(state.language, 'Not available') }));
       }
       return updateAgents(state, (overlay) => ({ ...overlay, step: 'name', error: undefined }));
     }
@@ -326,11 +327,11 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
       const tool = top.tools[top.selected - 1];
       if (!tool) return null;
       const name = top.value.trim();
-      if (!name) return updateAgents(state, (overlay) => ({ ...overlay, error: 'type a project name' }));
+      if (!name) return updateAgents(state, (overlay) => ({ ...overlay, error: tuiT(state.language, 'Type a project name') }));
       return {
         ...state,
         overlays: state.overlays.slice(0, -1),
-        toast: { id: state.seq + 1, text: `${tool.name} · ${name} · switched to it`, kind: 'success' },
+        toast: { id: state.seq + 1, text: tuiTr(state.language, '{label} · {name} · Attached', { label: tool.name, name }), kind: 'success' },
         seq: state.seq + 1
       };
     }
@@ -340,7 +341,7 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
       if (!state.job) return state;
       return {
         ...state,
-        overlays: [...state.overlays, { kind: 'confirm', confirm: cancelJobConfirm(state.job.spec.title) }]
+        overlays: [...state.overlays, { kind: 'confirm', confirm: cancelJobConfirm(state.job.spec.title, state.language) }]
       };
     default:
       break;

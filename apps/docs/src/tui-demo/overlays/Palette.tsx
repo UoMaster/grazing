@@ -1,5 +1,6 @@
 import { useEffect, useRef, type Dispatch, type KeyboardEvent } from 'react';
 import { paletteItems, visiblePalette } from '../commands';
+import { tuiT } from '../copy';
 import type { Action, TuiState } from '../types';
 
 type Props = {
@@ -13,6 +14,7 @@ export function PaletteOverlay({ state, dispatch }: Props) {
   const items = top?.kind === 'palette' ? paletteItems(state) : [];
   const visible = top?.kind === 'palette' ? visiblePalette(state, items) : [];
   const selected = top?.kind === 'palette' ? Math.min(top.selected, Math.max(0, visible.length - 1)) : 0;
+  const t = (en: string) => tuiT(state.language, en);
 
   useEffect(() => {
     if (top?.kind !== 'palette') return;
@@ -36,10 +38,9 @@ export function PaletteOverlay({ state, dispatch }: Props) {
   };
 
   return (
-    <div className="tui-dialog tui-palette" role="dialog" aria-label="command palette">
+    <div className="tui-dialog tui-palette" role="dialog" aria-label={t('Command palette')}>
       <div className="tui-dialog-bar">
-        <b>command</b>
-        <span>{visible.length}</span>
+        <b>{t('Command')}</b>
       </div>
       <div className="tui-palette-field">
         <span>/</span>
@@ -47,15 +48,16 @@ export function PaletteOverlay({ state, dispatch }: Props) {
           autoFocus
           value={top.value}
           spellCheck={false}
-          placeholder="type to filter commands and workspaces"
+          placeholder={t('Type to filter commands and workspaces')}
           onChange={(event) => dispatch({ type: 'paletteValue', value: event.target.value })}
           onKeyDown={onKeyDown}
-          aria-label="command"
+          aria-label={t('Command')}
         />
+        <em>{visible.length}</em>
       </div>
-      <div className="tui-rule" />
+      <div className="tui-list-rule" />
       <div className="tui-palette-list" ref={listRef}>
-        {visible.length === 0 ? <div className="tui-row-note">no matches</div> : null}
+        {visible.length === 0 ? <div className="tui-row-note">{t('No matches')}</div> : null}
         {visible.map((index, position) => {
           const item = items[index];
           if (!item) return null;
@@ -65,20 +67,18 @@ export function PaletteOverlay({ state, dispatch }: Props) {
               type="button"
               tabIndex={-1}
               data-position={position}
-              className={`tui-palette-item ${position === selected ? 'is-selected' : ''}`}
+              className={`tui-row tui-palette-item ${position === selected ? 'is-selected' : ''}`}
               onClick={() => dispatch({ type: 'runCommand', command: item.command })}
             >
-              <span>{item.label}</span>
+              <span className="tui-row-mark">{position === selected ? '▸' : ' '}</span>
+              <span className="tui-row-label">{item.label}</span>
               <em>{item.hint}</em>
             </button>
           );
         })}
       </div>
       <div className="tui-dialog-foot">
-        <span>type to filter</span>
-        <span>↑↓ select</span>
-        <span>↵ run</span>
-        <span>esc close</span>
+        <span>{t('enter Run · esc Close · type Search')}</span>
       </div>
     </div>
   );

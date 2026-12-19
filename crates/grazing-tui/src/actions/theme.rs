@@ -81,7 +81,7 @@ impl App {
         self.theme_config.auto_switch = false;
         self.refresh_theme();
         self.overlays.pop();
-        let text = self.tr("theme · {name}", &[("name", &name)]);
+        let text = self.tr("Theme · {name}", &[("name", &name)]);
         self.toast(ToastKind::Success, text);
     }
 
