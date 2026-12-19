@@ -28,6 +28,7 @@ mod serve;
 mod service;
 mod settings;
 mod show;
+mod skill;
 mod status;
 mod upgrade;
 mod usage;
@@ -49,6 +50,8 @@ use std::process::ExitCode;
     after_help = "Run `grazing` with no command for the interactive dashboard.\n\nExamples:\n  grazing\n  grazing doctor\n  grazing doctor --json\n  grazing serve\n  grazing service status\n  grazing upgrade\n  grazing model login\n  grazing create --describe \"add passkey login\" --project web --project api\n  grazing create uo-work-tree --project A --project C --base A=main --base C=release\n  grazing status\n  grazing status --fetch --json\n  grazing usage\n  grazing usage --json\n  grazing diff --stat\n  grazing path apps/uo-work-tree\n  grazing exec -- cargo test\n  grazing exec -p api -p web --jobs 4 -- npm run lint\n  grazing add --workspace apps/uo-work-tree --project B --base dev\n  grazing remove --workspace apps/uo-work-tree --project B --yes\n  grazing projects api\n  grazing ws\n  grazing ws show apps/uo-work-tree\n  grazing ws rm apps/uo-work-tree --yes\n  grazing ws ls --json"
 )]
 struct Cli {
+    #[arg(long, global = true, help = "Print the agent skill file and exit")]
+    skill: bool,
     #[command(subcommand)]
     command: Option<Command>,
 }
@@ -124,6 +127,10 @@ fn main() -> ExitCode {
             }
         },
     };
+    if cli.skill {
+        skill::print();
+        return ExitCode::SUCCESS;
+    }
     let result = match cli.command {
         None => {
             if !util::is_interactive() {

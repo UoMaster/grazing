@@ -281,6 +281,17 @@ grazing upgrade --json
 
 ## Commands
 
+### --skill
+
+Print the official agent skill Markdown and exit. The skill is embedded in the binary, so it works from any directory without a Git repository, configuration, network, or core service:
+
+```bash
+grazing --skill
+grazing --skill > ~/.claude/skills/grazing/SKILL.md
+```
+
+The source of truth is [`skills/grazing/SKILL.md`](skills/grazing/SKILL.md).
+
 ### doctor
 
 Show the Git projects in a directory, with their current branch and status.

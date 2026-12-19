@@ -423,7 +423,8 @@ export const zh: Dictionary = {
     checks: [
       '一个任务一个工作区，一个分支贯穿整个技术栈。',
       '工作树彼此隔离，两个智能体不会碰对方的 checkout。',
-      'AGENTS.md 会复制到每个工作区。'
+      'AGENTS.md 会复制到每个工作区。',
+      '运行 grazing --skill 打印官方智能体 skill，并放进智能体的 skill 目录。'
     ],
     workspace: '工作区',
     editing: '正在编辑 api/src/auth.rs',
