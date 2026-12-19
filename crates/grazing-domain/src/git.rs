@@ -318,13 +318,18 @@ pub fn unpushed_count(path: &Path) -> Result<usize> {
 }
 
 pub fn unpushed_count_ref(path: &Path, reference: &str) -> Result<usize> {
+    unpushed_count_excluding(path, reference, None)
+}
+
+pub fn unpushed_count_excluding(path: &Path, reference: &str, base: Option<&str>) -> Result<usize> {
     if remotes(path)?.is_empty() {
         return Ok(0);
     }
-    let text = run_read_checked(
-        path,
-        &["rev-list", "--count", reference, "--not", "--remotes"],
-    )?;
+    let mut args = vec!["rev-list", "--count", reference, "--not", "--remotes"];
+    if let Some(base) = base {
+        args.push(base);
+    }
+    let text = run_read_checked(path, &args)?;
     Ok(text.trim().parse().unwrap_or(0))
 }
 

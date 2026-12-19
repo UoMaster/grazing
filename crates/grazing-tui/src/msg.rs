@@ -103,7 +103,6 @@ impl App {
                         })
                         .unwrap_or_default();
                     let known = snapshot
-                        .details
                         .projects
                         .iter()
                         .map(|project| project.name.clone())
@@ -150,13 +149,6 @@ impl App {
                 self.snapshot_loading.remove(&workspace);
                 let pending = self.snapshot_pending.remove(&workspace);
                 self.snapshot_errors.remove(&workspace);
-                if let Some(index) = self
-                    .workspaces
-                    .iter()
-                    .position(|entry| entry.id == workspace)
-                {
-                    self.workspaces[index] = snapshot.details.clone();
-                }
                 let selected = self.selected.as_deref() == Some(workspace.as_str());
                 self.snapshots.insert(workspace, snapshot);
                 if selected {

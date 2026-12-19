@@ -163,7 +163,9 @@ impl Plan {
                             }
                     })
                     .map(|path| path.display().to_string());
-                project.unpushed = git::unpushed_count_ref(&source, &branch_ref).unwrap_or(0);
+                project.unpushed =
+                    git::unpushed_count_excluding(&source, &branch_ref, project.base.as_deref())
+                        .unwrap_or(0);
                 project.unmerged = project
                     .base
                     .as_ref()

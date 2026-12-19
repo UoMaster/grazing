@@ -168,3 +168,58 @@ fn activity_records_job_title_and_detail() {
     assert!(lines.contains("workspace demo · projects A, B"), "{lines}");
     assert!(app.activity.job.is_some());
 }
+
+#[test]
+fn a_late_status_snapshot_keeps_added_projects_and_allows_removal() {
+    let mut app = app_with_projects(2);
+    app.workspaces[0].reference = "parent/demo".to_string();
+    app.workspaces[0].group = Some("parent".to_string());
+    let id = app.workspaces[0].id.clone();
+    app.snapshots.insert(
+        id.clone(),
+        crate::data::Snapshot {
+            projects: Vec::new(),
+            summary: Default::default(),
+            loaded_at: std::time::Instant::now(),
+        },
+    );
+    let mut updated = app.workspaces[0].clone();
+    updated.projects.push(grazing_schema::ProjectDetails {
+        name: "P3".to_string(),
+        source: "/tmp/parent/P3".to_string(),
+        worktree: "/tmp/home/.grazing/workspace/parent/demo/P3".to_string(),
+        base: Some("main".to_string()),
+        branch: Some("demo".to_string()),
+        changes: 0,
+        present: true,
+    });
+    app.snapshot_loading.insert(id.clone());
+    app.handle(Msg::ListLoaded {
+        workspaces: vec![updated],
+        warnings: Vec::new(),
+    });
+    assert!(app.snapshot_pending.contains(&id));
+    app.handle(Msg::SnapshotLoaded {
+        workspace: id.clone(),
+        snapshot: crate::data::Snapshot {
+            projects: Vec::new(),
+            summary: Default::default(),
+            loaded_at: std::time::Instant::now(),
+        },
+    });
+    let names = app.workspaces[0]
+        .projects
+        .iter()
+        .map(|project| project.name.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(names.len(), 3);
+    assert!(names.contains(&"P3"));
+    app.toast = None;
+    app.open_context(Some("P3".to_string()), None);
+    assert!(matches!(app.overlays.last(), Some(Overlay::Context(_))));
+    assert!(app.toast.is_none());
+    app.overlays.clear();
+    app.confirm_remove_project("P3");
+    assert!(matches!(app.overlays.last(), Some(Overlay::Confirm(_))));
+    assert!(app.toast.is_none());
+}
