@@ -323,3 +323,77 @@ button.tui-hint:hover {
 .tui-empty b {
   color: var(--tui-accent);
 }
+
+.tui-logo {
+  justify-content: flex-start;
+  padding: 0 10px;
+}
+
+.tui-side-head {
+  padding: 0 10px;
+}
+
+.tui-tabs {
+  gap: 0;
+  height: 26px;
+  padding: 0 10px;
+  border-bottom: 0;
+  background: var(--tui-panel);
+}
+
+.tui-tab {
+  height: 24px;
+  padding: 0 6px;
+  background: transparent;
+  color: var(--tui-dim);
+  gap: 4px;
+  text-decoration: none;
+}
+
+.tui-tab b {
+  color: inherit;
+  font-weight: 500;
+}
+
+.tui-tab:hover {
+  background: transparent;
+  color: var(--tui-text);
+}
+
+.tui-tab.is-active,
+.tui-tab.is-active:hover {
+  background: transparent;
+  color: var(--tui-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.tui-tabs-summary {
+  gap: 6px;
+  color: var(--tui-muted);
+}
+
+.tui-tabs-summary em {
+  color: var(--tui-dim);
+  font-style: normal;
+}
+
+.tui-view {
+  padding: 6px 16px 0;
+}
+
+.tui-footer {
+  padding: 0 10px;
+  gap: 10px;
+}
+
+.tui-footer-hints,
+.tui-footer-global {
+  gap: 10px;
+}
+
+.tui-window.has-modal .tui-footer {
+  visibility: hidden;
+}

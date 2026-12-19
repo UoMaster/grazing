@@ -419,3 +419,109 @@
 .tui-splitter.is-dragging::before {
   background: var(--tui-accent);
 }
+
+.tui-ch-head {
+  min-height: 28px;
+  gap: 10px;
+}
+
+.tui-modes {
+  gap: 0;
+}
+
+.tui-mode {
+  height: 22px;
+  padding: 0 8px;
+  background: transparent;
+  color: var(--tui-dim);
+}
+
+.tui-mode:hover {
+  background: color-mix(in srgb, var(--tui-text) 10%, transparent);
+  color: var(--tui-text);
+}
+
+.tui-mode.is-active,
+.tui-mode.is-active:hover {
+  background: var(--tui-surface-hi);
+  color: var(--tui-text);
+  font-weight: 600;
+}
+
+.tui-ch-totals {
+  gap: 10px;
+  color: var(--tui-dim);
+  font-size: 8.5px;
+}
+
+.tui-full {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--tui-dim);
+  font-size: 8.5px;
+}
+
+.tui-full b {
+  color: var(--tui-accent);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.tui-full:hover {
+  background: transparent;
+  color: var(--tui-text);
+}
+
+.tui-ch-notice {
+  padding: 2px 0 0;
+  border-bottom: 0;
+  color: var(--tui-yellow);
+  font-size: 8.5px;
+}
+
+.tui-changes > .tui-rule {
+  margin-top: 8px;
+}
+
+.tui-ch-body {
+  padding-top: 6px;
+}
+
+.tui-files-head {
+  flex-shrink: 0;
+  padding: 0 4px 4px;
+  color: var(--tui-dim);
+  font-size: 8.5px;
+  font-weight: 600;
+}
+
+.tui-files > .tui-rule {
+  flex-shrink: 0;
+  margin-bottom: 4px;
+}
+
+.tui-ch-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--tui-muted);
+  font-size: 9.5px;
+}
+
+.tui-ch-empty .tui-hint {
+  color: var(--tui-muted);
+  font-size: 8.5px;
+}
+
+.tui-ch-empty .tui-hint b {
+  color: var(--tui-accent);
+  font-weight: 600;
+}

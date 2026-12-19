@@ -43,7 +43,7 @@ fn language_switches_immediately_and_persists() {
     assert!(has(&text, "改动"), "{text}");
     assert!(has(&text, "活动"), "{text}");
     assert!(has(&text, "领先"), "{text}");
-    assert!(has(&text, "工作区 ·"), "{text}");
+    assert!(has(&text, "状态"), "{text}");
     crate::keys::key(&mut app, key(KeyCode::Char('?')));
     let text = render_text(&mut app, 120, 40);
     assert!(has(&text, "按键"), "{text}");

@@ -4,18 +4,20 @@ use crate::hit::{Hit, HitAction, ScrollArea};
 use crate::theme::Theme;
 use crate::ui::design;
 use crate::ui::design::ModalWidth;
-use crate::ui::modal::{Modal, Tone};
+use crate::ui::modal::{self, Modal, Tone};
 use crate::ui::widgets;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
+mod footer;
 mod name;
 mod preview;
 
 pub fn render(app: &App, state: &BuildState, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let area = buf.area;
-    let height = design::build_height(area.height);
+    let rows = content_rows(app, state);
+    let height = design::build_height(area.height, rows);
     let theme = app.theme;
     let title = app.t(state.title());
     let Some(modal) = Modal::render(
@@ -30,30 +32,65 @@ pub fn render(app: &App, state: &BuildState, buf: &mut Buffer, hits: &mut Vec<Hi
         return;
     };
     let body = modal.body;
-    if body.height < 2 {
+    if body.height == 0 {
+        footer::render_buttons(app, state, &modal, buf, hits, &theme);
         return;
     }
-    render_steps(app, state, body, buf, &theme);
+    render_steps(
+        app,
+        state,
+        Rect::new(body.x, body.y, body.width, 1),
+        buf,
+        &theme,
+    );
     widgets::hline(
         buf,
-        Rect::new(body.x, body.y + 1, body.width, 1),
-        body.y + 1,
+        Rect::new(body.x, body.y + 2, body.width, 1),
+        body.y + 2,
         Style::new().fg(theme.divider()).bg(theme.panel()),
     );
-    let content = Rect::new(
-        body.x,
-        body.y + 2,
-        body.width,
-        body.height.saturating_sub(3),
-    );
-    match state.step {
-        BuildStep::Projects => render_projects(app, state, content, buf, hits, &theme),
-        BuildStep::Intent => render_intent(app, state, content, buf, &theme),
-        BuildStep::Name => name::render_name(app, state, content, buf, &theme),
-        BuildStep::Bases => name::render_bases(app, state, content, buf, hits, &theme),
-        BuildStep::Preview => preview::render(app, state, content, buf, hits, &theme),
+    if body.height > design::BUILD_HEADER_ROWS {
+        let content = Rect::new(
+            body.x,
+            body.y + design::BUILD_HEADER_ROWS,
+            body.width,
+            body.height - design::BUILD_HEADER_ROWS,
+        );
+        match state.step {
+            BuildStep::Projects => render_projects(app, state, content, buf, hits, &theme),
+            BuildStep::Intent => render_intent(app, state, content, buf, &theme),
+            BuildStep::Name => name::render_name(app, state, content, buf, &theme),
+            BuildStep::Bases => name::render_bases(app, state, content, buf, hits, &theme),
+            BuildStep::Preview => preview::render(app, state, content, buf, hits, &theme),
+        }
     }
-    render_buttons(app, state, &modal, buf, hits, &theme);
+    footer::render_buttons(app, state, &modal, buf, hits, &theme);
+}
+
+pub(super) fn content_rows(_app: &App, state: &BuildState) -> u16 {
+    match state.step {
+        BuildStep::Projects => {
+            let rows = state.visible_projects().len().max(1) as u16;
+            5 + rows
+        }
+        BuildStep::Intent => 5,
+        BuildStep::Name => {
+            if state.name.loading {
+                3
+            } else if state.name.manual_mode || state.name.suggestions.is_empty() {
+                4 + u16::from(state.name.error.is_some())
+            } else {
+                let names = state.name.suggestions.len().min(3) as u16;
+                3 + names + u16::from(state.name.error.is_some())
+            }
+        }
+        BuildStep::Bases => {
+            let rows = state.base_projects().len().max(1) as u16;
+            let errors = u16::from(state.branch_error.is_some()) + u16::from(state.error.is_some());
+            2 + rows + if errors > 0 { 1 + errors } else { 0 }
+        }
+        BuildStep::Preview => preview::content_rows(state),
+    }
 }
 
 fn render_steps(app: &App, state: &BuildState, area: Rect, buf: &mut Buffer, theme: &Theme) {
@@ -119,79 +156,47 @@ fn render_projects(
         body.y,
         body.width,
         app.t("Directory"),
-        Style::new().fg(theme.text_muted()).bg(theme.panel()),
+        Style::new()
+            .fg(theme.text_muted())
+            .bg(theme.panel())
+            .add_modifier(Modifier::BOLD),
     );
-    widgets::put_right(
+    modal::hint_right(
         buf,
         Rect::new(body.x, body.y, body.width, 1),
-        body.y,
-        app.t("enter Scan · tab Projects"),
-        Style::new().fg(theme.text_faint()).bg(theme.panel()),
+        "enter",
+        app.t("Scan"),
+        theme,
     );
     let field = Rect::new(body.x, body.y + 1, body.width, 1);
     widgets::field(buf, field, &state.dir, state.dir_focus, theme);
     hits.push(Hit::new(field, HitAction::BuildDirFocus));
-    let mut y = body.y + 2;
-    if state.scan_loading {
-        let text = format!("{} {}", app.spinner(), app.t("Scanning directory…"));
-        widgets::put(
-            buf,
-            body.x,
-            y,
-            body.width,
-            &text,
-            Style::new().fg(theme.accent_color()).bg(theme.panel()),
-        );
-    } else if let Some(error) = &state.scan_error {
-        widgets::put(
-            buf,
-            body.x,
-            y,
-            body.width,
-            &format!("! {error}"),
-            Style::new().fg(theme.danger()).bg(theme.panel()),
-        );
-    } else if let Some(error) = &state.error {
-        widgets::put(
-            buf,
-            body.x,
-            y,
-            body.width,
-            &format!("! {error}"),
-            Style::new().fg(theme.danger()).bg(theme.panel()),
-        );
-    } else {
-        let count = state.scan.len().to_string();
-        let selected = state.selected.len().to_string();
-        let text = if state.scan.len() == 1 {
-            app.tr(
-                "1 project · {selected} selected",
-                &[("selected", &selected)],
-            )
-        } else {
-            app.tr(
-                "{count} projects · {selected} selected",
-                &[("count", &count), ("selected", &selected)],
-            )
-        };
-        widgets::put(
-            buf,
-            body.x,
-            y,
-            body.width,
-            &text,
-            Style::new().fg(theme.text_muted()).bg(theme.panel()),
-        );
-    }
-    y += 1;
-    let header = Rect::new(body.x, y, body.width, 1);
+    render_projects_summary(
+        app,
+        state,
+        Rect::new(body.x, body.y + 2, body.width, 1),
+        buf,
+        theme,
+    );
+    widgets::put(
+        buf,
+        body.x,
+        body.y + 4,
+        body.width,
+        app.t("Projects"),
+        Style::new()
+            .fg(theme.text_muted())
+            .bg(theme.panel())
+            .add_modifier(Modifier::BOLD),
+    );
+    let header = Rect::new(body.x, body.y + 4, body.width, 1);
     if state.filtering {
         widgets::field(buf, header, &state.filter, true, theme);
         if state.filter.value.is_empty() {
             widgets::put(
                 buf,
                 header.x + 1,
-                y,
+                header.y,
                 header.width.saturating_sub(1),
                 &format!("/ {}", app.t("Filter")),
                 Style::new()
@@ -201,28 +206,22 @@ fn render_projects(
         }
         hits.push(Hit::new(header, HitAction::BuildFilterFocus));
     } else {
-        widgets::put(
-            buf,
-            body.x,
-            y,
-            body.width,
-            app.t("Projects"),
-            Style::new()
-                .fg(theme.text_muted())
-                .bg(theme.panel())
-                .add_modifier(Modifier::BOLD),
-        );
+        let filter_hint = format!("/ {}", app.t("Filter"));
         widgets::put_right(
             buf,
-            Rect::new(body.x, y, body.width, 1),
-            y,
-            &format!("/ {}", app.t("Filter")),
+            Rect::new(body.x, body.y + 4, body.width, 1),
+            body.y + 4,
+            &filter_hint,
             Style::new().fg(theme.text_faint()).bg(theme.panel()),
         );
         hits.push(Hit::new(header, HitAction::BuildFilterFocus));
     }
-    y += 1;
-    let list = Rect::new(body.x, y, body.width, body.bottom().saturating_sub(y));
+    let list = Rect::new(
+        body.x,
+        body.y + 5,
+        body.width,
+        body.height.saturating_sub(5),
+    );
     hits.push(Hit::new(list, HitAction::Scroll(ScrollArea::Build)));
     let visible = state.visible_projects();
     let view = list.height as usize;
@@ -331,7 +330,7 @@ fn render_projects(
         );
         widgets::put_right(
             buf,
-            Rect::new(list.x, y, list.width.saturating_sub(1), 1),
+            Rect::new(list.x, y, list.width, 1),
             y,
             &status,
             Style::new()
@@ -347,6 +346,66 @@ fn render_projects(
                 .bg(bg),
         );
         hits.push(Hit::new(rect, HitAction::BuildProject(row)));
+    }
+}
+
+fn render_projects_summary(
+    app: &App,
+    state: &BuildState,
+    area: Rect,
+    buf: &mut Buffer,
+    theme: &Theme,
+) {
+    if state.scan_loading {
+        let text = format!("{} {}", app.spinner(), app.t("Scanning directory…"));
+        widgets::put(
+            buf,
+            area.x,
+            area.y,
+            area.width,
+            &text,
+            Style::new().fg(theme.accent_color()).bg(theme.panel()),
+        );
+    } else if let Some(error) = &state.scan_error {
+        widgets::put(
+            buf,
+            area.x,
+            area.y,
+            area.width,
+            &format!("! {error}"),
+            Style::new().fg(theme.danger()).bg(theme.panel()),
+        );
+    } else if let Some(error) = &state.error {
+        widgets::put(
+            buf,
+            area.x,
+            area.y,
+            area.width,
+            &format!("! {error}"),
+            Style::new().fg(theme.danger()).bg(theme.panel()),
+        );
+    } else {
+        let count = state.scan.len().to_string();
+        let selected = state.selected.len().to_string();
+        let text = if state.scan.len() == 1 {
+            app.tr(
+                "1 project · {selected} selected",
+                &[("selected", &selected)],
+            )
+        } else {
+            app.tr(
+                "{count} projects · {selected} selected",
+                &[("count", &count), ("selected", &selected)],
+            )
+        };
+        widgets::put(
+            buf,
+            area.x,
+            area.y,
+            area.width,
+            &text,
+            Style::new().fg(theme.text_muted()).bg(theme.panel()),
+        );
     }
 }
 
@@ -378,69 +437,11 @@ fn render_intent(app: &App, state: &BuildState, body: Rect, buf: &mut Buffer, th
         );
     }
     if body.height > 4 {
-        widgets::put(
+        modal::hints(
             buf,
-            body.x,
-            body.y + 4,
-            body.width,
-            app.t("enter Generate · tab Type a name yourself · esc Back"),
-            Style::new().fg(theme.text_faint()).bg(theme.panel()),
+            Rect::new(body.x, body.y + 4, body.width, 1),
+            &[("tab", app.t("Type a name yourself"))],
+            theme,
         );
     }
-}
-
-fn render_buttons(
-    app: &App,
-    state: &BuildState,
-    modal: &Modal,
-    buf: &mut Buffer,
-    hits: &mut Vec<Hit>,
-    theme: &Theme,
-) {
-    let footer = modal.footer;
-    let back_action = if state.step == BuildStep::Projects {
-        app.t("Close")
-    } else {
-        app.t("Back")
-    };
-    let back_label = format!("esc {back_action}");
-    let back_width = widgets::button_width(&back_label);
-    let next_label = match state.step {
-        BuildStep::Projects if state.dir_focus => {
-            format!("↵ {}", app.t("Scan"))
-        }
-        BuildStep::Bases => format!("c {}", app.t("Preview")),
-        BuildStep::Preview => format!("↵ {}", app.t("Confirm")),
-        _ => format!("↵ {}", app.t("Next")),
-    };
-    let next_width = widgets::button_width(&next_label);
-    let next_rect = Rect::new(
-        footer.right().saturating_sub(next_width),
-        footer.y,
-        next_width.min(footer.width),
-        1,
-    );
-    let mut x = footer.x;
-    if back_width <= next_rect.x.saturating_sub(x) {
-        let rect = Rect::new(x, footer.y, back_width, 1);
-        widgets::button(buf, rect, &back_label, theme.button_secondary());
-        hits.push(Hit::new(rect, HitAction::BuildBack));
-        x = rect.right().saturating_add(design::BUTTON_GAP);
-    }
-    if state.step == BuildStep::Projects {
-        let all_label = format!("a {}", app.t("All"));
-        let all_width = widgets::button_width(&all_label);
-        if x + all_width + design::BUTTON_GAP <= next_rect.x {
-            let rect = Rect::new(x, footer.y, all_width, 1);
-            widgets::button(buf, rect, &all_label, theme.button_secondary());
-            hits.push(Hit::new(rect, HitAction::BuildToggleAll));
-        }
-    }
-    widgets::button(buf, next_rect, &next_label, theme.button_primary());
-    let action = if state.step == BuildStep::Bases {
-        HitAction::BuildPreview
-    } else {
-        HitAction::BuildNext
-    };
-    hits.push(Hit::new(next_rect, action));
 }

@@ -1,0 +1,36 @@
+ grazing
+ 工作区              │  1 概览  2 改动  3 活动                                       ● 1 个冲突 · 5 个改动 · 状态 刚刚
+ / 筛选              │
+─────────────────────│  apps/demo  分支 demo                                                                    AGENTS
+ ▸ ●demo    1 个冲突 │  ↳ polish the dashboard typography and spacing
+    ↳ polish the das…│  /tmp/home/.grazing/workspace/apps/demo · 来源 /tmp/apps
+                     │  领先/落后相对本地 base 引用（未 fetch）· F 获取最新
+                     │
+                     │  ──────────────────────────────────────────────────────────────────────────────────────────────
+                     │      项目            改动  领先 同步 落后 推送     冲突 最新提交
+                     │  ▸ ● grazing-core       4     2   是    1    1        1 0123456 polish the dashboard · 57年前
+                     │    ● grazing-web        1     2   是    1    1        - 0123456 polish the dashboard · 57年前
+                     │
+                     │  ──────────────────────────────────────────────────────────────────────────────────────────────
+                     │  grazing-core  /tmp/home/.grazing/workspace/apps/demo/grazing-core
+                     │  demo · 基准 main · 4 个改动（已暂存 1 · 未暂存 3 · 未跟踪 1）
+                     │  1 个冲突 · 领先 2 · 落后 1 · 推送 1
+                     │  最新 0123456 polish the dashboard · 57年前
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+                     │
+─────────────────────│
+ 内存 …       磁盘 … │  j/k 工作区  ↵ 主区域  / 筛选  n 新建                   ? 按键  ^p 命令  t 主题  s 设置  q 退出

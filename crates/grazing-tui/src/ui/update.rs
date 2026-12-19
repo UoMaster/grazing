@@ -1,21 +1,27 @@
 use crate::app::{App, Command};
 use crate::hit::{Hit, HitAction};
-use crate::ui::widgets;
+use crate::ui::{design, widgets};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
-use ratatui::style::Style;
+use ratatui::style::{Modifier, Style};
 
 pub fn render_notice(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let Some((text, success)) = app.update.notice(app.lang) else {
         return;
     };
-    let start = area.x + area.width / 2 + 5;
-    let room = area.right().saturating_sub(start);
-    if room < 12 {
+    let brand_width = console::measure_text_width("grazing") as u16;
+    let inset = if app.sidebar_visible {
+        design::SIDEBAR_PAD
+    } else {
+        design::PAGE_PAD
+    };
+    let min_start = area.x + inset + brand_width + design::INLINE_GAP;
+    let end = area.right().saturating_sub(design::PAGE_PAD);
+    if end.saturating_sub(min_start) < 12 {
         return;
     }
-    let width = (console::measure_text_width(&text) as u16).min(room);
-    let rect = Rect::new(area.right().saturating_sub(width), area.y, width, 1);
+    let width = (console::measure_text_width(&text) as u16).min(end.saturating_sub(min_start));
+    let rect = Rect::new(end.saturating_sub(width), area.y, width, 1);
     let color = if success {
         app.theme.success()
     } else {
@@ -30,7 +36,7 @@ pub fn render_notice(app: &App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit
         Style::new()
             .fg(color)
             .bg(app.theme.panel())
-            .add_modifier(ratatui::style::Modifier::BOLD),
+            .add_modifier(Modifier::BOLD),
     );
     hits.push(Hit::new(rect, HitAction::Footer(Command::Upgrade)));
 }

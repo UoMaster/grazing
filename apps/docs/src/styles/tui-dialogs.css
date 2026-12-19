@@ -311,3 +311,48 @@
 .tui-settings-body .tui-build-note {
   padding-left: 2ch;
 }
+
+.tui-settings-dialog {
+  width: min(60ch, calc(100% - 16px));
+  height: auto;
+}
+
+.tui-settings-body {
+  gap: 0;
+  padding: 8px 16px 4px;
+}
+
+.tui-settings-section {
+  margin-bottom: 10px;
+  color: var(--tui-muted);
+  font-size: 8.5px;
+}
+
+.tui-settings-row {
+  margin-bottom: 10px;
+  padding: 5px 6px 5px 0;
+}
+
+.tui-settings-row > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tui-settings-body .tui-build-note {
+  padding-left: 0;
+  color: var(--tui-muted);
+  font-size: 8.5px;
+}
+
+.tui-confirm-body {
+  gap: 3px;
+  padding: 10px 16px 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.tui-prompt-body {
+  gap: 8px;
+  padding: 10px 16px 4px;
+}

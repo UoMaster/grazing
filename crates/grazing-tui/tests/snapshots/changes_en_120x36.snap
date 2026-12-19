@@ -1,0 +1,36 @@
+ grazing
+ Workspaces          │  1 Overview  2 Changes  3 Activity                   ● 1 conflict · 5 changes · Status just now
+ / Filter            │
+─────────────────────│   Working  Staged  Base                   Diff just now · 2 files +13 −3 · All projects  f Full
+ ▸ ●demo  1 conflict │  ! 2 untracked files not shown · b Base diff includes new files
+    ↳ polish the das…│
+                     │  ──────────────────────────────────────────────────────────────────────────────────────────────
+                     │  Files                              │  grazing-core/…/dashboard_layout.rs                +12 −3
+                     │  ───────────────────────────────────│──────────────────────────────────────────────────────────
+                     │    ▾ grazing-core                   │     │ diff --git a/src/lib.rs b/src/lib.rs
+                     │      ▾ src/very_long_module_name    │     │ index 1111111..2222222 100644
+                     │  ▸       dashboard_layout.rs        │     │ --- a/src/lib.rs
+                     │        README.md                    │     │ +++ b/src/lib.rs
+                     │                                     │     │ @@ -1,3 +1,3 @@
+                     │                                     │ 1 1 │  context line
+                     │                                     │ 2   │ -old line
+                     │                                     │   2 │ +new line
+                     │                                     │     │
+                     │                                     │     │
+                     │                                     │     │
+                     │                                     │     │
+                     │                                     │     │
+                     │                                     │     │
+                     │                                     │     │
+                     │                                     │     │
+                     │                                     │     │
+                     │                                     │     │
+                     │                                     │     │
+                     │                                     │     │
+                     │                                     │     │
+                     │                                     │     │
+                     │                                     │     │
+                     │                                     │     │
+                     │                                     │     │
+─────────────────────│                                     │     │
+ Mem …        Disk … │  j/k Row  h/l Fold  ↵ Open  w/S/b Mode          ? Keys  ^p Command  t Theme  s Settings  q Quit

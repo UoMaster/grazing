@@ -45,7 +45,7 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
   return (
     <aside className="tui-side">
       <div className="tui-side-head">
-        <b>{tuiTr(language, 'Workspaces · {age}', { age: t('Just now') })}</b>
+        <b>{t('Workspaces')}</b>
         <span>v0.10.0</span>
       </div>
       {state.filterActive ? (

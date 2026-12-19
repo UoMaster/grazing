@@ -1,0 +1,24 @@
+  grazing
+  ▥ apps/demo  1 Overview  2 Changes  3 Activity      ● 1 conflict · 5 changes
+
+  apps/demo  Branch demo                                                AGENTS
+  ↳ polish the dashboard typography and spacing
+  /tmp/home/.grazing/workspace/apps/demo · Source /tmp/apps
+
+  ────────────────────────────────────────────────────────────────────────────
+      Project      Changes Ahead Sync Pull Push Conflict Last
+  ▸ ● grazing-core       4     2  Yes    1    1        1 0123456 polish the d…
+    ● grazing-web        1     2  Yes    1    1        - 0123456 polish the d…
+
+  ────────────────────────────────────────────────────────────────────────────
+  grazing-core  /tmp/home/.grazing/workspace/apps/demo/grazing-core
+  demo · base main · 4 changes (staged 1 · unstaged 3 · untracked 1)
+  1 conflict · Ahead 2 · Pull 1 · Push 1
+  Last 0123456 polish the dashboard · 57y ago
+
+
+
+
+
+
+  j/k Project  ↵ Menu          ? Keys  ^p Command  t Theme  s Settings  q Quit

@@ -176,7 +176,8 @@ fn fullscreen_hides_chrome_and_escape_restores_it() {
     let (rows, _) = render(&mut app, 120, 30);
     let text = rows.join("\n");
     assert!(!rows[0].trim().eq("grazing"));
-    assert!(rows[0].contains("Working"), "{}", rows[0]);
+    assert!(rows[0].trim().is_empty(), "{}", rows[0]);
+    assert!(rows[1].contains("Working"), "{}", rows[1]);
     assert!(!text.contains("Overview"), "{text}");
     assert!(text.contains("README.md"), "{text}");
     assert!(text.contains("Working"), "{text}");

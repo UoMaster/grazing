@@ -1,5 +1,6 @@
 import type { Dispatch } from 'react';
 import { tuiT } from '../copy';
+import { Hint } from '../ui';
 import type { Action, TuiState } from '../types';
 
 type Props = {
@@ -31,9 +32,9 @@ export function SettingsOverlay({ state, dispatch }: Props) {
         <div className="tui-build-note">{t('Changes apply immediately and are saved globally')}</div>
       </div>
       <div className="tui-dialog-foot">
-        <span>
-          j/k {t('Move')} · ↵ {t('Change')} · esc {t('Close')}
-        </span>
+        <Hint keys="j/k" label={t('Move')} />
+        <Hint keys="↵" label={t('Change')} />
+        <Hint keys="esc" label={t('Close')} />
       </div>
     </div>
   );

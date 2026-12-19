@@ -8,9 +8,6 @@ pub fn lookup(en: &str) -> Option<&'static str> {
         "1 change" => Some("1 个改动"),
         "1 conflict" => Some("1 个冲突"),
         "1 project" => Some("1 个项目"),
-        "1 untracked file not included in this diff · press b for the base diff including new files" => {
-            Some("有 1 个未跟踪文件未包含在此 diff 中 · 按 b 查看包含新文件的 base diff")
-        }
         "3 names" => Some("3 个名称"),
         "?   Keys" => Some("?   按键"),
         "AGENTS.md copied from {path}" => Some("从 {path} 复制 AGENTS.md"),
@@ -36,6 +33,10 @@ pub fn lookup(en: &str) -> Option<&'static str> {
         "All" => Some("全部"),
         "All projects" => Some("全部项目"),
         "Apply" => Some("应用"),
+        "Create Orca project “{name}”" => Some("创建 Orca 项目“{name}”"),
+        "Reuse “{existing}” as “{name}”" => Some("复用“{existing}”并重命名为“{name}”"),
+        "Reuse Orca project “{existing}”" => Some("复用 Orca 项目“{existing}”"),
+        "Diff {age}" => Some("diff {age}"),
         "Asking the model for three branch names…" => Some("正在向模型请求三个分支名称…"),
         "Attach" => Some("附加"),
         "Attach failed: {error}" => Some("附加失败：{error}"),
@@ -105,6 +106,7 @@ pub fn lookup(en: &str) -> Option<&'static str> {
         "Copy workspace path" => Some("复制工作区路径"),
         "Core disconnected" => Some("Core 已断开连接"),
         "Create an Orca project for this workspace" => Some("为当前工作区创建 Orca 项目"),
+        "Create your first workspace" => Some("创建第一个工作区"),
         "Create {reference}" => Some("创建 {reference}"),
         "Current" => Some("当前"),
         "Delete branches" => Some("删除分支"),
@@ -125,16 +127,6 @@ pub fn lookup(en: &str) -> Option<&'static str> {
         "Drag" => Some("拖动"),
         "Ends" => Some("两端"),
         "Enter a command" => Some("输入命令"),
-        "enter Change · c Preview" => Some("回车修改 · c 预览"),
-        "type Filter · ↵ Choose · esc Back" => Some("回车选择 · 输入以筛选 · esc 返回"),
-        "enter Generate · tab Type a name yourself · esc Back" => {
-            Some("回车生成 · tab 自己输入名称 · esc 返回")
-        }
-        "enter Run · esc Close · type Search" => Some("回车运行 · esc 关闭 · 输入以搜索"),
-        "enter Scan · tab Projects" => Some("回车扫描 · tab 项目列表"),
-        "enter Use · r Regenerate · tab Type a name · esc Back" => {
-            Some("回车使用 · r 重新生成 · tab 输入名称 · esc 返回")
-        }
         "Error" => Some("错误"),
         "esc {action}" => Some("esc {action}"),
         "Everywhere" => Some("通用"),
@@ -287,18 +279,16 @@ pub fn lookup(en: &str) -> Option<&'static str> {
             Some("将在全部 {count} 个项目中运行：{projects}")
         }
         "Runs in project: {project}" => Some("将在项目 {project} 中运行"),
-        "Runs through cmd /C · enter Run · esc Cancel" => {
-            Some("通过 cmd /C 运行 · 回车运行 · esc 取消")
-        }
-        "Runs through sh -c · enter Run · esc Cancel" => {
-            Some("通过 sh -c 运行 · 回车运行 · esc 取消")
-        }
+        "Runs through cmd /C" => Some("通过 cmd /C 运行"),
+        "Runs through sh -c" => Some("通过 sh -c 运行"),
         "Saving…" => Some("保存中…"),
         "Scan" => Some("扫描"),
         "Scan the directory first" => Some("请先扫描目录"),
         "Scan the source directory first" => Some("请先扫描源目录"),
         "Scanning directory…" => Some("正在扫描目录…"),
         "Scanning…" => Some("扫描中…"),
+        "Search" => Some("搜索"),
+        "Status {age}" => Some("状态 {age}"),
         "Scope" => Some("范围"),
         "Scroll" => Some("滚动"),
         "Select" => Some("选择"),
@@ -327,7 +317,6 @@ pub fn lookup(en: &str) -> Option<&'static str> {
         "Suggestions" => Some("建议"),
         "Switched to it" => Some("已切换过去"),
         "Sync" => Some("同步"),
-        "tab Type a name · esc Back" => Some("tab 输入名称 · esc 返回"),
         "Terminal too narrow for the sidebar" => Some("终端太窄，无法显示侧边栏"),
         "Terminal too small" => Some("终端太小"),
         "The job will continue in the background after grazing exits" => {
@@ -342,6 +331,7 @@ pub fn lookup(en: &str) -> Option<&'static str> {
         "Tool" => Some("工具"),
         "Type a branch name" => Some("输入分支名称"),
         "Type a name" => Some("输入名称"),
+        "Type a name yourself" => Some("自己输入名称"),
         "Type a project name" => Some("输入项目名称"),
         "Type to filter" => Some("输入以筛选"),
         "Type to filter commands and workspaces" => Some("输入以筛选命令和工作区"),
@@ -355,12 +345,8 @@ pub fn lookup(en: &str) -> Option<&'static str> {
         "Use" => Some("使用"),
         "What are you working on?" => Some("你在做什么？"),
         "Will check existing Orca projects before attaching" => Some("附加前将检查已有 Orca 项目"),
-        "Will create a new Orca project named “{name}”" => Some("将创建新的 Orca 项目“{name}”"),
         "Will reuse existing Orca project “{existing}”" => {
             Some("将复用已有 Orca 项目“{existing}”")
-        }
-        "Will reuse existing Orca project “{existing}” and rename it to “{name}”" => {
-            Some("将复用已有 Orca 项目“{existing}”并重命名为“{name}”")
         }
         "Working" => Some("未暂存"),
         "Working / Staged / Base" => Some("未暂存 / 已暂存 / 基准"),
@@ -405,6 +391,7 @@ pub fn lookup(en: &str) -> Option<&'static str> {
             Some("{branch} · 基准 {base} · {changes} 个改动")
         }
         "{branch} · base {base} · {status}" => Some("{branch} · 基准 {base} · {status}"),
+        "{changes} changes" => Some("{changes} 个改动"),
         "{changes} changes (staged {staged} · unstaged {unstaged} · untracked {untracked})" => {
             Some("{changes} 个改动（已暂存 {staged} · 未暂存 {unstaged} · 未跟踪 {untracked}）")
         }
@@ -419,21 +406,12 @@ pub fn lookup(en: &str) -> Option<&'static str> {
         "{count} missing" => Some("{count} 个缺失"),
         "{count} projects" => Some("{count} 个项目"),
         "{count} projects · {selected} selected" => Some("{count} 个项目 · 已选 {selected} 个"),
-        "{count} untracked files not included in this diff · press b for the base diff including new files" => {
-            Some("有 {count} 个未跟踪文件未包含在此 diff 中 · 按 b 查看包含新文件的 base diff")
-        }
         "{count}d ago" => Some("{count}天前"),
         "{count}h ago" => Some("{count}小时前"),
         "{count}m ago" => Some("{count}分钟前"),
         "{count}mo ago" => Some("{count}个月前"),
         "{count}w ago" => Some("{count}周前"),
         "{count}y ago" => Some("{count}年前"),
-        "{files} files  +{additions}  −{deletions}" => {
-            Some("{files} 个文件  +{additions}  −{deletions}")
-        }
-        "{files} files  +{additions}  −{deletions} · {scope}" => {
-            Some("{files} 个文件  +{additions}  −{deletions}  ·  {scope}")
-        }
         "{files} files +{additions} −{deletions}" => {
             Some("{files} 个文件 +{additions} −{deletions}")
         }
@@ -482,6 +460,12 @@ pub fn lookup(en: &str) -> Option<&'static str> {
         "✓ {title} · {elapsed}" => Some("✓ {title} · {elapsed}"),
         "✕ {title} · {code} · {elapsed}" => Some("✕ {title} · {code} · {elapsed}"),
         "1 project · {selected} selected" => Some("1 个项目 · 已选 {selected} 个"),
+        "1 untracked file not shown · b Base diff includes new files" => {
+            Some("有 1 个未跟踪文件未显示 · 按 b 查看包含新文件的基准 diff")
+        }
+        "{count} untracked files not shown · b Base diff includes new files" => {
+            Some("有 {count} 个未跟踪文件未显示 · 按 b 查看包含新文件的基准 diff")
+        }
         _ => None,
     }
 }

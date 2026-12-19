@@ -8,9 +8,10 @@ import {
   type RefObject
 } from 'react';
 import { buildChangeTree } from './changesTree';
-import { diffFiles, patchFor } from './data';
+import { diffFiles, patchFor, relativeUpdated } from './data';
 import { tuiT, tuiTr } from './copy';
 import { patchLineNumbers } from './patchNumbers';
+import { Hint } from './ui';
 import { selectedWorkspace } from './state';
 import type { Action, DiffMode, TuiState } from './types';
 
@@ -59,8 +60,14 @@ export function Changes({ state, dispatch, patchRef }: Props) {
     : 0;
   const notice =
     state.changes.mode !== 'base' && untracked > 0
-      ? `! ${tr(untracked === 1 ? '1 untracked file not included in this diff · press b for the base diff including new files' : '{count} untracked files not included in this diff · press b for the base diff including new files', { count: untracked })}`
+      ? `! ${tr(untracked === 1 ? '1 untracked file not shown · b Base diff includes new files' : '{count} untracked files not shown · b Base diff includes new files', { count: untracked })}`
       : null;
+  const stats =
+    files.length === 1
+      ? tr('1 file +{additions} −{deletions}', { additions, deletions })
+      : tr('{files} files +{additions} −{deletions}', { files: files.length, additions, deletions });
+  const age = relativeUpdated(state.refreshedAt, language);
+  const diffAge = tr('Diff {age}', { age: age.charAt(0).toLowerCase() + age.slice(1) });
 
   useEffect(() => {
     if (patchRef.current) patchRef.current.scrollTop = 0;
@@ -129,113 +136,119 @@ export function Changes({ state, dispatch, patchRef }: Props) {
         </div>
         <div className="tui-ch-totals">
           <span>
-            {tr('{files} files  +{additions}  −{deletions} · {scope}', {
-              files: files.length,
-              additions,
-              deletions,
-              scope
-            })}
+            {diffAge} · {stats} · {scope}
           </span>
-          <span className="tui-ch-age">{t('Just now')}</span>
           <button type="button" tabIndex={-1} className="tui-full" onClick={() => dispatch({ type: 'toggleFullscreen' })}>
-            f {t(state.changes.fullscreen ? 'Exit full' : 'Full')}
+            <b>f</b> {t(state.changes.fullscreen ? 'Exit full' : 'Full')}
           </button>
         </div>
       </div>
       {notice ? <div className="tui-ch-notice">{notice}</div> : null}
       <div className="tui-rule" />
       <div className="tui-ch-body" ref={bodyRef} style={bodyStyle}>
-        <div className="tui-files" ref={filesRef}>
-          {rows.length === 0 ? <div className="tui-row-note">{t('No changes')}</div> : null}
-          {rows.map((entry, index) =>
-            entry.kind === 'dir' ? (
-              <button
-                key={`dir-${entry.key}`}
-                type="button"
-                tabIndex={-1}
-                className={`tui-file tui-dir ${index === selected ? 'is-selected' : ''}`}
-                style={{ paddingLeft: `${4 + entry.depth * 12}px` }}
-                onClick={() => dispatch({ type: 'selectRow', index })}
-              >
-                <span className="tui-row-mark">{index === selected ? '▸' : ' '}</span>
-                <span className="tui-tree-arrow">{entry.collapsed ? '▸' : '▾'}</span>
-                <span>{entry.label}</span>
-                <em>
-                  +{entry.additions} −{entry.deletions}
-                </em>
-              </button>
-            ) : (
-              <button
-                key={`file-${entry.index}`}
-                type="button"
-                tabIndex={-1}
-                className={`tui-file ${index === selected ? 'is-selected' : ''}`}
-                style={{ paddingLeft: `${4 + entry.depth * 12 + 9}px` }}
-                onClick={() => dispatch({ type: 'selectRow', index })}
-              >
-                <span className="tui-row-mark">{index === selected ? '▸' : ' '}</span>
-                <span className="tui-tree-arrow" />
-                <span>{entry.label}</span>
-                <em>{entry.binary ? t('Binary') : `+${entry.additions} −${entry.deletions}`}</em>
-              </button>
-            )
-          )}
-        </div>
-        <div
-          className={`tui-splitter ${dragging ? 'is-dragging' : ''}`}
-          role="separator"
-          aria-orientation="vertical"
-          onPointerDown={splitterDown}
-          onPointerMove={splitterMove}
-          onPointerUp={splitterUp}
-          onPointerCancel={splitterUp}
-        />
-        <div
-          className={`tui-patch ${state.changes.patchFocus ? 'is-focused' : ''}`}
-          onClick={() => dispatch({ type: 'patchFocus', value: true })}
-        >
-          <div className="tui-patch-head">
-            <b>
-              {state.changes.patchFocus ? '▸ ' : '  '}
-              {current ? `${current.project}/${current.path}` : dir ? dir.title : t('Patch')}
-            </b>
-            {current ? (
-              <span>
-                +{current.additions} −{current.deletions}
-              </span>
-            ) : dir ? (
-              <span>
-                {tr('{files} files  +{additions}  −{deletions}', {
-                  files: dir.files,
-                  additions: dir.additions,
-                  deletions: dir.deletions
-                })}
-              </span>
-            ) : null}
+        {rows.length === 0 ? (
+          <div className="tui-ch-empty">
+            <span>{t('No changes · working tree clean')}</span>
+            <Hint keys="w/S/b" label={t('Mode')} />
           </div>
-          <div className="tui-rule" />
-          {current ? (
-            <div className={`tui-patch-code ${state.changes.wrap ? 'is-wrap' : ''}`} ref={patchRef}>
-              {patchLines.map((line, index) => {
-                const numbers = patchNumbers[index];
-                return (
-                  <div className="tui-patch-line" key={`${index}-${line}`}>
-                    <span className="tui-patch-gutter">
-                      <span>{numbers.old ?? ''}</span>
-                      <span>{numbers.next ?? ''}</span>
-                      <span>│</span>
-                    </span>
-                    <span className={`tui-patch-text ${patchClass(line)}`}>{line}</span>
-                  </div>
-                );
-              })}
+        ) : (
+          <>
+            <div className="tui-files" ref={filesRef}>
+              <div className="tui-files-head">{t('Files')}</div>
+              <div className="tui-rule" />
+              {rows.map((entry, index) =>
+                entry.kind === 'dir' ? (
+                  <button
+                    key={`dir-${entry.key}`}
+                    type="button"
+                    tabIndex={-1}
+                    className={`tui-file tui-dir ${index === selected ? 'is-selected' : ''}`}
+                    style={{ paddingLeft: `${4 + entry.depth * 12}px` }}
+                    onClick={() => dispatch({ type: 'selectRow', index })}
+                  >
+                    <span className="tui-row-mark">{index === selected ? '▸' : ' '}</span>
+                    <span className="tui-tree-arrow">{entry.collapsed ? '▸' : '▾'}</span>
+                    <span>{entry.label}</span>
+                    <em>
+                      +{entry.additions} −{entry.deletions}
+                    </em>
+                  </button>
+                ) : (
+                  <button
+                    key={`file-${entry.index}`}
+                    type="button"
+                    tabIndex={-1}
+                    className={`tui-file ${index === selected ? 'is-selected' : ''}`}
+                    style={{ paddingLeft: `${4 + entry.depth * 12 + 9}px` }}
+                    onClick={() => dispatch({ type: 'selectRow', index })}
+                  >
+                    <span className="tui-row-mark">{index === selected ? '▸' : ' '}</span>
+                    <span className="tui-tree-arrow" />
+                    <span>{entry.label}</span>
+                    <em>{entry.binary ? t('Binary') : `+${entry.additions} −${entry.deletions}`}</em>
+                  </button>
+                )
+              )}
             </div>
-          ) : dir ? (
-            <div className="tui-patch-empty">{t('Select a file to view patch')}</div>
-          ) : (
-            <div className="tui-patch-empty">{t('No changes · working tree clean')}</div>
-          )}
-        </div>
+            <div
+              className={`tui-splitter ${dragging ? 'is-dragging' : ''}`}
+              role="separator"
+              aria-orientation="vertical"
+              onPointerDown={splitterDown}
+              onPointerMove={splitterMove}
+              onPointerUp={splitterUp}
+              onPointerCancel={splitterUp}
+            />
+            <div
+              className={`tui-patch ${state.changes.patchFocus ? 'is-focused' : ''}`}
+              onClick={() => dispatch({ type: 'patchFocus', value: true })}
+            >
+              <div className="tui-patch-head">
+                <b>
+                  {state.changes.patchFocus ? '▸ ' : '  '}
+                  {current ? `${current.project}/${current.path}` : dir ? dir.title : t('Patch')}
+                </b>
+                {current ? (
+                  <span>
+                    +{current.additions} −{current.deletions}
+                  </span>
+                ) : dir ? (
+                  <span>
+                    {dir.files === 1
+                      ? tr('1 file +{additions} −{deletions}', { additions: dir.additions, deletions: dir.deletions })
+                      : tr('{files} files +{additions} −{deletions}', {
+                          files: dir.files,
+                          additions: dir.additions,
+                          deletions: dir.deletions
+                        })}
+                  </span>
+                ) : null}
+              </div>
+              <div className="tui-rule" />
+              {current ? (
+                <div className={`tui-patch-code ${state.changes.wrap ? 'is-wrap' : ''}`} ref={patchRef}>
+                  {patchLines.map((line, index) => {
+                    const numbers = patchNumbers[index];
+                    return (
+                      <div className="tui-patch-line" key={`${index}-${line}`}>
+                        <span className="tui-patch-gutter">
+                          <span>{numbers.old ?? ''}</span>
+                          <span>{numbers.next ?? ''}</span>
+                          <span>│</span>
+                        </span>
+                        <span className={`tui-patch-text ${patchClass(line)}`}>{line}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : dir ? (
+                <div className="tui-patch-empty">{t('Select a file to view patch')}</div>
+              ) : (
+                <div className="tui-patch-empty">{t('No changes · working tree clean')}</div>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

@@ -65,16 +65,16 @@ impl Modal {
                 Style::new().bg(theme.panel()),
             );
         }
+        let compact = rect.height < design::modal_height(1);
+        let pad_y = if compact { 0 } else { design::MODAL_PAD_Y };
+        let gap = if compact { 0 } else { design::MODAL_FOOTER_GAP };
         let content_x = inner.x.saturating_add(design::MODAL_PAD_X);
         let content_width = inner.width.saturating_sub(design::MODAL_PAD_X * 2);
-        let footer_y = inner.bottom().saturating_sub(1).max(inner.y);
+        let footer_y = rect.bottom().saturating_sub(2 + pad_y).max(inner.y);
+        let body_top = inner.y.saturating_add(pad_y);
+        let body_bottom = footer_y.saturating_sub(gap).max(body_top);
         let footer = Rect::new(content_x, footer_y, content_width, 1);
-        let body = Rect::new(
-            content_x,
-            inner.y,
-            content_width,
-            footer_y.saturating_sub(inner.y),
-        );
+        let body = Rect::new(content_x, body_top, content_width, body_bottom - body_top);
         Some(Modal { rect, body, footer })
     }
 }
@@ -103,29 +103,71 @@ pub fn button_row(
     rects
 }
 
-pub fn footer_hint(buf: &mut Buffer, footer: Rect, text: &str, theme: &Theme) {
-    widgets::put(
-        buf,
-        footer.x,
-        footer.y,
-        footer.width,
-        text,
-        Style::new().fg(theme.text_faint()).bg(theme.panel()),
-    );
+pub fn hints(buf: &mut Buffer, footer: Rect, items: &[(&str, &str)], theme: &Theme) -> u16 {
+    let mut cursor = footer.x;
+    let limit = footer.right();
+    for (index, (key, label)) in items.iter().enumerate() {
+        if index > 0 {
+            cursor = cursor.saturating_add(design::INLINE_GAP);
+        }
+        if cursor >= limit {
+            break;
+        }
+        let key_width = console::measure_text_width(key) as u16;
+        widgets::put(
+            buf,
+            cursor,
+            footer.y,
+            limit.saturating_sub(cursor),
+            key,
+            Style::new()
+                .fg(theme.accent_color())
+                .bg(theme.panel())
+                .add_modifier(Modifier::BOLD),
+        );
+        cursor = cursor.saturating_add(key_width + 1);
+        if cursor >= limit {
+            break;
+        }
+        widgets::put(
+            buf,
+            cursor,
+            footer.y,
+            limit.saturating_sub(cursor),
+            label,
+            Style::new().fg(theme.text_muted()).bg(theme.panel()),
+        );
+        cursor = cursor.saturating_add(console::measure_text_width(label) as u16);
+    }
+    cursor
 }
 
-pub fn footer_note(buf: &mut Buffer, footer: Rect, text: &str, error: bool, theme: &Theme) {
-    let color = if error {
-        theme.danger()
-    } else {
-        theme.text_faint()
-    };
-    widgets::put_right(
+pub fn hint_right(buf: &mut Buffer, footer: Rect, key: &str, label: &str, theme: &Theme) {
+    let key_width = console::measure_text_width(key) as u16;
+    let label_width = console::measure_text_width(label) as u16;
+    let width = key_width + 1 + label_width;
+    if width > footer.width {
+        return;
+    }
+    let x = footer.right().saturating_sub(width);
+    widgets::put(
         buf,
-        footer,
+        x,
         footer.y,
-        text,
-        Style::new().fg(color).bg(theme.panel()),
+        key_width,
+        key,
+        Style::new()
+            .fg(theme.accent_color())
+            .bg(theme.panel())
+            .add_modifier(Modifier::BOLD),
+    );
+    widgets::put(
+        buf,
+        x + key_width + 1,
+        footer.y,
+        label_width,
+        label,
+        Style::new().fg(theme.text_muted()).bg(theme.panel()),
     );
 }
 

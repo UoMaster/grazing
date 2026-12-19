@@ -212,6 +212,21 @@ const zh: Record<string, string> = {
   "Attach registers the folder project, then switches to Orca": "附加会注册文件夹项目，然后切换到 Orca",
   "1 project · {selected} selected": "1 个项目 · 已选 {selected} 个",
   "{files} files +{additions} −{deletions}": "{files} 个文件 +{additions} −{deletions}",
+  "1 file +{additions} −{deletions}": "1 个文件 +{additions} −{deletions}",
+  "Status {age}": "状态 {age}",
+  "Diff {age}": "diff {age}",
+  "Search": "搜索",
+  "Type a name yourself": "自己输入名称",
+  "Create your first workspace": "创建第一个工作区",
+  "Create Orca project “{name}”": "创建 Orca 项目“{name}”",
+  "Reuse “{existing}” as “{name}”": "复用“{existing}”并重命名为“{name}”",
+  "Reuse Orca project “{existing}”": "复用 Orca 项目“{existing}”",
+  "1 untracked file not shown · b Base diff includes new files":
+    "有 1 个未跟踪文件未显示 · 按 b 查看包含新文件的基准 diff",
+  "{count} untracked files not shown · b Base diff includes new files":
+    "有 {count} 个未跟踪文件未显示 · 按 b 查看包含新文件的基准 diff",
+  "Runs through sh -c": "通过 sh -c 运行",
+  "Runs through cmd /C": "通过 cmd /C 运行",
 };
 
 export function tuiT(language: TuiLanguage, en: string): string {

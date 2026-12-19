@@ -2,6 +2,7 @@ import { useEffect, useRef, type Dispatch, type KeyboardEvent } from 'react';
 import { pickerBranches } from '../reduceBuild';
 import { currentBuild } from '../state';
 import { tuiT } from '../copy';
+import { Hint } from '../ui';
 import type { Action, Overlay, TuiState } from '../types';
 
 type Props = {
@@ -76,7 +77,9 @@ export function PickerOverlay({ state, picker, dispatch }: Props) {
         })}
       </div>
       <div className="tui-dialog-foot">
-        <span>{t('type Filter · ↵ Choose · esc Back')}</span>
+        <Hint keys="type" label={t('Filter')} />
+        <Hint keys="↵" label={t('Choose')} />
+        <Hint keys="esc" label={t('Back')} />
       </div>
     </div>
   );

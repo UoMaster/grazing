@@ -4,11 +4,12 @@ use crate::ui::design;
 use crate::ui::design::ModalWidth;
 use crate::ui::modal::{self, ButtonKind, Modal, Tone};
 use grazing_schema::RemovalPlan;
+use unicode_width::UnicodeWidthChar;
 
 pub(super) fn render(app: &App, confirm: &ConfirmOverlay, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let theme = app.theme;
     let area = buf.area;
-    let lines = display_lines(app, confirm);
+    let lines = wrapped_lines(app, confirm, area.width);
     let height = design::confirm_height(area, lines.len(), confirm.toggles);
     let Some(modal) = Modal::render(
         buf,
@@ -28,8 +29,11 @@ pub(super) fn render(app: &App, confirm: &ConfirmOverlay, buf: &mut Buffer, hits
     let body = modal.body;
     hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Confirm)));
     let view = design::confirm_body_height(modal.rect.height, confirm.toggles);
-    let visible = (view as u16).min(body.height) as usize;
-    let max_scroll = lines.len().saturating_sub(visible);
+    let list_height = body
+        .height
+        .saturating_sub(design::confirm_toggle_rows(confirm.toggles));
+    let visible = view.min(list_height as usize);
+    let max_scroll = lines.len().saturating_sub(view);
     let scroll = confirm.scroll.min(max_scroll);
     for (row, line) in lines.iter().skip(scroll).take(visible).enumerate() {
         let y = body.y + row as u16;
@@ -41,7 +45,7 @@ pub(super) fn render(app: &App, confirm: &ConfirmOverlay, buf: &mut Buffer, hits
         };
         widgets::put(buf, body.x, y, body.width, &line.text, style);
     }
-    if max_scroll > 0 {
+    if max_scroll > 0 && visible > 0 {
         widgets::scrollbar(
             buf,
             Rect::new(body.right(), body.y, 1, visible as u16),
@@ -50,7 +54,7 @@ pub(super) fn render(app: &App, confirm: &ConfirmOverlay, buf: &mut Buffer, hits
             &theme,
         );
     }
-    if confirm.toggles && body.height >= 4 {
+    if confirm.toggles && body.height >= design::confirm_toggle_rows(confirm.toggles) {
         let start = body.bottom().saturating_sub(3);
         render_toggle(
             buf,
@@ -122,6 +126,92 @@ fn confirm_title(app: &App, confirm: &ConfirmOverlay) -> String {
         }
         _ => confirm.title.clone(),
     }
+}
+
+pub(crate) fn wrapped_lines(
+    app: &App,
+    confirm: &ConfirmOverlay,
+    area_width: u16,
+) -> Vec<ConfirmLine> {
+    let lines = display_lines(app, confirm);
+    if area_width == 0 {
+        return lines;
+    }
+    let modal_width = design::ModalWidth::Regular.width(Rect::new(0, 0, area_width, 1));
+    let content_width = modal_width.saturating_sub(2 + design::MODAL_PAD_X * 2) as usize;
+    if content_width < 8 {
+        return lines;
+    }
+    let mut out = Vec::with_capacity(lines.len());
+    for line in lines {
+        for text in wrap_text(&line.text, content_width) {
+            out.push(ConfirmLine {
+                text,
+                kind: line.kind,
+            });
+        }
+    }
+    out
+}
+
+fn wrap_text(text: &str, width: usize) -> Vec<String> {
+    if width == 0 || console::measure_text_width(text) <= width {
+        return vec![text.to_string()];
+    }
+    let indent = " ".repeat(text.chars().take_while(|ch| *ch == ' ').count());
+    let indent_width = console::measure_text_width(&indent);
+    let mut out = Vec::new();
+    let mut rest = text.to_string();
+    let mut first = true;
+    loop {
+        let avail = if first {
+            width
+        } else {
+            width.saturating_sub(indent_width)
+        };
+        if console::measure_text_width(&rest) <= avail {
+            out.push(if first {
+                rest
+            } else {
+                format!("{indent}{rest}")
+            });
+            break;
+        }
+        let mut used = 0usize;
+        let mut end = 0usize;
+        let mut last_space = None;
+        for (idx, ch) in rest.char_indices() {
+            let w = ch.width().unwrap_or(0);
+            if used + w > avail {
+                break;
+            }
+            used += w;
+            end = idx + ch.len_utf8();
+            if ch == ' ' {
+                last_space = Some(idx);
+            }
+        }
+        if end == 0 {
+            end = rest
+                .chars()
+                .next()
+                .map(|ch| ch.len_utf8())
+                .unwrap_or(rest.len());
+        }
+        let split = last_space.filter(|idx| *idx > 0).unwrap_or(end);
+        let line = rest[..split].trim_end().to_string();
+        out.push(if first {
+            line
+        } else {
+            format!("{indent}{line}")
+        });
+        rest = rest[split..].trim_start_matches(' ').to_string();
+        if rest.is_empty() {
+            break;
+        }
+        first = false;
+    }
+    out
 }
 
 pub(crate) fn display_lines(app: &App, confirm: &ConfirmOverlay) -> Vec<ConfirmLine> {
@@ -372,7 +462,7 @@ fn render_toggle(
         buf,
         rect.x,
         rect.y,
-        2,
+        1,
         if value { "●" } else { "○" },
         Style::new().fg(color).bg(theme.panel()),
     );
@@ -380,10 +470,14 @@ fn render_toggle(
         buf,
         rect.x + 2,
         rect.y,
-        4,
+        1,
         key,
         Style::new()
-            .fg(color)
+            .fg(if disabled {
+                theme.text_faint()
+            } else {
+                theme.accent_color()
+            })
             .bg(theme.panel())
             .add_modifier(Modifier::BOLD),
     );

@@ -54,11 +54,9 @@ impl App {
             title,
             label: self.t("Command").to_string(),
             hint: if cfg!(windows) {
-                self.t("Runs through cmd /C · enter Run · esc Cancel")
-                    .to_string()
+                self.t("Runs through cmd /C").to_string()
             } else {
-                self.t("Runs through sh -c · enter Run · esc Cancel")
-                    .to_string()
+                self.t("Runs through sh -c").to_string()
             },
             detail,
             input,

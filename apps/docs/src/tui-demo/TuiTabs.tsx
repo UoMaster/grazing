@@ -1,7 +1,7 @@
 import type { Dispatch } from 'react';
 import { relativeUpdated, workspaceHealth, workspaceSummary } from './data';
 import { selectedWorkspace } from './state';
-import { tuiT } from './copy';
+import { tuiT, tuiTr } from './copy';
 import type { Action, TuiState, View } from './types';
 import { Spinner } from './ui';
 
@@ -15,6 +15,8 @@ export function TuiTabs({ state, dispatch }: Props) {
   const language = state.language;
   const health = workspace ? workspaceHealth(workspace) : 'yellow';
   const summary = workspace ? workspaceSummary(workspace, language) : tuiT(language, 'No workspace');
+  const age = relativeUpdated(state.refreshedAt, language);
+  const ageText = age.charAt(0).toLowerCase() + age.slice(1);
   const tabs: { view: View; index: string; label: string }[] = [
     { view: 'overview', index: '1', label: tuiT(language, 'Overview') },
     { view: 'changes', index: '2', label: tuiT(language, 'Changes') },
@@ -40,7 +42,7 @@ export function TuiTabs({ state, dispatch }: Props) {
       <div className="tui-tabs-summary">
         <span className={`tui-dot is-${health}`} />
         <span>{summary}</span>
-        {state.view !== 'activity' || !state.job ? <em>{relativeUpdated(state.refreshedAt, language)}</em> : null}
+        <em>{tuiTr(language, 'Status {age}', { age: ageText })}</em>
       </div>
     </div>
   );

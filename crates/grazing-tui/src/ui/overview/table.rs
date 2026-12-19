@@ -1,17 +1,12 @@
 use super::*;
 use crate::app::Focus;
+use crate::hit::ScrollArea;
 use crate::time::relative_time;
 use crate::ui::design;
-use grazing_schema::ProjectStatus;
+use ratatui::style::Style;
 
-pub(super) fn render(
-    app: &mut App,
-    area: Rect,
-    buf: &mut Buffer,
-    hits: &mut Vec<Hit>,
-    theme: &Theme,
-) {
-    render_table(app, area, buf, hits, theme)
+pub(super) fn row_count(app: &App) -> usize {
+    rows(app).len()
 }
 
 struct Row {
@@ -34,6 +29,7 @@ struct Plan {
     last: u16,
 }
 
+const MARKER_WIDTH: u16 = 4;
 const CHANGES_WIDTH: u16 = 7;
 const AHEAD_WIDTH: u16 = 5;
 const SYNC_WIDTH: u16 = 4;
@@ -72,7 +68,11 @@ fn rows(app: &App) -> Vec<Row> {
         .collect()
 }
 
-fn row_from_status(app: &App, project: &ProjectStatus, workspace_branch: &str) -> Row {
+fn row_from_status(
+    app: &App,
+    project: &grazing_schema::ProjectStatus,
+    workspace_branch: &str,
+) -> Row {
     let last = project
         .last_commit
         .as_ref()
@@ -113,8 +113,17 @@ fn row_from_status(app: &App, project: &ProjectStatus, workspace_branch: &str) -
 
 fn plan(usable: u16, max_name: u16) -> Plan {
     let mut name = max_name.clamp(8, 22);
-    let fixed =
-        2 + 1 + CHANGES_WIDTH + 1 + AHEAD_WIDTH + 1 + SYNC_WIDTH + 1 + PULL_WIDTH + 1 + PUSH_WIDTH;
+    let fixed = MARKER_WIDTH
+        + 1
+        + CHANGES_WIDTH
+        + 1
+        + AHEAD_WIDTH
+        + 1
+        + SYNC_WIDTH
+        + 1
+        + PULL_WIDTH
+        + 1
+        + PUSH_WIDTH;
     let mut used = fixed + name;
     if usable < used {
         name = usable.saturating_sub(fixed).max(5);
@@ -145,24 +154,30 @@ fn count(value: Option<usize>) -> String {
     }
 }
 
-fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>, theme: &Theme) {
+pub(super) fn render(
+    app: &mut App,
+    area: Rect,
+    buf: &mut Buffer,
+    hits: &mut Vec<Hit>,
+    theme: &Theme,
+) {
     if area.height == 0 {
         return;
     }
     let rows = rows(app);
     if rows.is_empty() {
-        widgets::put(
+        widgets::center_lines(
             buf,
-            area.x + design::PAGE_PAD,
-            area.y + 1,
-            area.width.saturating_sub(design::PAGE_PAD * 2),
-            app.t("No projects in this workspace · press a to add one"),
-            Style::new().fg(theme.text_muted()).bg(theme.page()),
+            area,
+            &[(
+                app.t("No projects in this workspace · press a to add one"),
+                Style::new().fg(theme.text_muted()).bg(theme.page()),
+            )],
         );
         hits.push(Hit::new(area, HitAction::Scroll(ScrollArea::Overview)));
         return;
     }
-    let inner_x = area.x + design::PAGE_PAD;
+    let page_x = area.x + design::PAGE_PAD;
     let width = area.width.saturating_sub(design::PAGE_PAD * 2);
     let max_name = rows
         .iter()
@@ -170,44 +185,41 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
         .max()
         .unwrap_or(6) as u16;
     let plan = plan(width, max_name);
-    let mut x = inner_x + 2;
-    for (label, value_width) in [
-        (app.t("Project"), plan.name),
-        (app.t("Changes"), CHANGES_WIDTH),
-        (app.t("Ahead"), AHEAD_WIDTH),
-        (app.t("Sync"), SYNC_WIDTH),
-        (app.t("Pull"), PULL_WIDTH),
-        (app.t("Push"), PUSH_WIDTH),
-    ] {
-        widgets::put(
-            buf,
-            x,
-            area.y,
-            value_width,
-            label,
-            Style::new().fg(theme.text_faint()).bg(theme.page()),
-        );
+    let header_style = Style::new().fg(theme.text_faint()).bg(theme.page());
+    let columns = [
+        (app.t("Project"), plan.name, false),
+        (app.t("Changes"), CHANGES_WIDTH, true),
+        (app.t("Ahead"), AHEAD_WIDTH, true),
+        (app.t("Sync"), SYNC_WIDTH, true),
+        (app.t("Pull"), PULL_WIDTH, true),
+        (app.t("Push"), PUSH_WIDTH, true),
+    ];
+    let mut x = page_x + MARKER_WIDTH;
+    for (label, value_width, right) in columns {
+        put_col(buf, x, area.y, value_width, label, header_style, right);
         x += value_width + 1;
     }
     if plan.conflict > 0 {
-        widgets::put(
+        put_col(
             buf,
             x,
             area.y,
             plan.conflict,
             app.t("Conflict"),
-            Style::new().fg(theme.text_faint()).bg(theme.page()),
+            header_style,
+            true,
         );
         x += plan.conflict + 1;
     }
     if plan.last > 0 {
-        widgets::put(
+        put_col(
             buf,
             x,
             area.y,
             plan.last,
             app.t("Last"),
-            Style::new().fg(theme.text_faint()).bg(theme.page()),
+            header_style,
+            false,
         );
     }
     let body = Rect::new(
@@ -254,11 +266,11 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
         } else {
             theme.text_primary()
         };
-        let rect = Rect::new(area.x, y, area.width, 1);
+        let rect = Rect::new(page_x, y, width, 1);
         widgets::fill(buf, rect, Style::new().bg(bg));
         widgets::put(
             buf,
-            area.x,
+            page_x,
             y,
             1,
             if is_selected { "▸" } else { " " },
@@ -273,15 +285,8 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
         } else {
             theme.success()
         };
-        widgets::put(
-            buf,
-            inner_x,
-            y,
-            area.width.saturating_sub(2),
-            "●",
-            Style::new().fg(color).bg(bg),
-        );
-        let mut x = inner_x + 2;
+        widgets::put(buf, page_x + 2, y, 1, "●", Style::new().fg(color).bg(bg));
+        let mut x = page_x + MARKER_WIDTH;
         widgets::put(
             buf,
             x,
@@ -311,17 +316,18 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
         } else {
             (row.changes.to_string(), theme.warning())
         };
-        widgets::put(
+        put_col(
             buf,
             x,
             y,
             CHANGES_WIDTH,
             &changes,
             Style::new().fg(changes_color).bg(bg),
+            true,
         );
         x += CHANGES_WIDTH + 1;
         let ahead = count(row.changes_ahead);
-        widgets::put(
+        put_col(
             buf,
             x,
             y,
@@ -334,11 +340,12 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
                     theme.info()
                 })
                 .bg(bg),
+            true,
         );
         x += AHEAD_WIDTH + 1;
         let has_sync = row.behind.unwrap_or(0) > 0;
         let sync = if has_sync { app.t("Yes") } else { "-" };
-        widgets::put(
+        put_col(
             buf,
             x,
             y,
@@ -351,10 +358,11 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
                     theme.text_faint()
                 })
                 .bg(bg),
+            true,
         );
         x += SYNC_WIDTH + 1;
         let pull = count(row.behind);
-        widgets::put(
+        put_col(
             buf,
             x,
             y,
@@ -367,10 +375,11 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
                     theme.info()
                 })
                 .bg(bg),
+            true,
         );
         x += PULL_WIDTH + 1;
         let push = count(row.unpushed);
-        widgets::put(
+        put_col(
             buf,
             x,
             y,
@@ -383,11 +392,12 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
                     theme.info()
                 })
                 .bg(bg),
+            true,
         );
         x += PUSH_WIDTH + 1;
         if plan.conflict > 0 {
             let conflict = count(Some(row.conflicts));
-            widgets::put(
+            put_col(
                 buf,
                 x,
                 y,
@@ -400,6 +410,7 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
                         theme.text_faint()
                     })
                     .bg(bg),
+                true,
             );
             x += plan.conflict + 1;
         }
@@ -443,6 +454,14 @@ fn render_table(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>
     }
 }
 
+fn put_col(buf: &mut Buffer, x: u16, y: u16, width: u16, text: &str, style: Style, right: bool) {
+    if right {
+        widgets::put_right(buf, Rect::new(x, y, width, 1), y, text, style);
+    } else {
+        widgets::put(buf, x, y, width, text, style);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Plan, plan};
@@ -466,7 +485,7 @@ mod tests {
         let (name, conflict, last) = widths(&plan);
         assert_eq!(name, 14);
         assert_eq!(conflict, 8);
-        assert!(last >= 20);
+        assert!(last >= 18);
     }
 
     #[test]

@@ -179,18 +179,15 @@ fn add_preview_shows_workspace_path_and_conflicts() {
 fn changes_show_untracked_notice_and_diff_freshness() {
     let mut app = app_with_diff(2);
     let text = render_text(&mut app, 120, 30);
-    assert!(
-        text.contains("2 untracked files not included in this diff"),
-        "{text}"
-    );
-    assert!(text.contains("Just now"), "{text}");
+    assert!(text.contains("2 untracked files not shown"), "{text}");
+    assert!(text.contains("Diff just now"), "{text}");
     app.changes.mode = DiffMode::Base;
     let text = render_text(&mut app, 120, 30);
-    assert!(!text.contains("not included in this diff"), "{text}");
+    assert!(!text.contains("untracked files not shown"), "{text}");
     app.changes.mode = DiffMode::Working;
     app.changes.snapshot.as_mut().unwrap().loaded_at = Instant::now() - Duration::from_secs(30);
     let text = render_text(&mut app, 120, 30);
-    assert!(text.contains("30s ago"), "{text}");
+    assert!(text.contains("Diff 30s ago"), "{text}");
     app.refresh_diff();
     assert!(app.changes.loading);
     assert!(app.changes.snapshot.is_some());
@@ -209,11 +206,8 @@ fn changes_show_untracked_notice_and_diff_freshness() {
     });
     assert!(!app.changes.loading);
     let text = render_text(&mut app, 120, 30);
-    assert!(
-        text.contains("1 untracked file not included in this diff"),
-        "{text}"
-    );
-    assert!(text.contains("Just now"), "{text}");
+    assert!(text.contains("1 untracked file not shown"), "{text}");
+    assert!(text.contains("Diff just now"), "{text}");
 }
 
 #[test]
@@ -317,12 +311,12 @@ fn agent_name_step_shows_path_and_orca_plan() {
     assert!(text.contains("Workspace path"), "{text}");
     assert!(text.contains(&details.path), "{text}");
     assert!(text.contains("Orca"), "{text}");
-    assert!(text.contains("Will reuse existing Orca project"), "{text}");
+    assert!(text.contains("Reuse"), "{text}");
     assert!(text.contains("Old"), "{text}");
     assert!(text.contains("opens or switches to Orca"), "{text}");
     app.set_language(zh());
     let text = render_text(&mut app, 120, 40);
-    assert!(has(&text, "将复用已有 Orca 项目"), "{text}");
+    assert!(has(&text, "复用"), "{text}");
     assert!(has(&text, "确认后将附加工作区文件夹"), "{text}");
 }
 

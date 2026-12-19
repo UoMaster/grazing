@@ -26,21 +26,13 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             .set_symbol("│")
             .set_style(Style::new().fg(theme.divider()).bg(theme.sidebar()));
     }
-    let age = app.list_updated_ago();
-    let full_heading = app.tr("Workspaces · {age}", &[("age", &age)]);
-    let heading = if console::measure_text_width(&full_heading)
-        > content.width.saturating_sub(design::SIDEBAR_PAD * 2) as usize
-    {
-        app.t("Workspaces").to_string()
-    } else {
-        full_heading
-    };
+    let heading = app.t("Workspaces");
     widgets::put(
         buf,
         content.x + design::SIDEBAR_PAD,
         content.y,
         content.width.saturating_sub(design::SIDEBAR_PAD * 2),
-        &heading,
+        heading,
         Style::new().fg(theme.text_muted()).bg(theme.sidebar()),
     );
     if content.width >= 30 {

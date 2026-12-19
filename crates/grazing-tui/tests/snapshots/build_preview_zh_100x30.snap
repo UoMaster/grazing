@@ -1,0 +1,30 @@
+ grazing
+ 工作区              │  1 概览  2 改动  3 活动                   ● 1 个冲突 · 5 个改动 · 状态 刚刚
+ / 筛选              │
+─────────────────────│  apps/demo  分支 demo                                                AGENTS
+ ▸ ●demo    1 个冲突 │  ↳ polish the dashboard typography and spacing
+    ↳ polish the das…│  /tmp/home/.grazing/workspace/apps/demo · 来源 /tmp/apps
+      ┌─ 新建工作区 ─────────────────────────────────────────────────────────────────────────┐
+      │                                                                                      │
+      │  1. 来源 › 2. 意图 › 3. 名称 › 4. 基准 › 5. 预览                                     │────
+      │                                                                                      │
+      │  ──────────────────────────────────────────────────────────────────────────────────  │the…
+      │  工作区 apps/demo                                                                    │the…
+      │  路径：/tmp/home/.grazing/workspace/apps/demo                                        │
+      │  分支 polish-ui-spacing                                                              │────
+      │  意图 polish the dashboard typography and spacing                                    │
+      │  从 /tmp/apps/AGENTS.md 复制 AGENTS.md                                               │
+      │                                                                                      │
+      │  项目      基准    工作树                                                            │
+      │  api       main    /tmp/home/.grazing/workspace/apps/demo/api                        │
+      │  web       dev     /tmp/home/.grazing/workspace/apps/demo/web                        │
+      │                                                                                      │
+      │   esc 返回                                                                 ↵ 确认    │
+      │                                                                                      │
+      └──────────────────────────────────────────────────────────────────────────────────────┘
+                     │
+                     │
+                     │
+                     │
+─────────────────────│
+ 内存 …       磁盘 … │

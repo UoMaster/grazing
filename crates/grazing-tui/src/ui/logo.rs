@@ -4,7 +4,7 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
-pub fn render(buf: &mut Buffer, area: Rect, theme: Theme) {
+pub fn render(buf: &mut Buffer, area: Rect, theme: Theme, inset: u16) {
     if area.width == 0 || area.height == 0 {
         return;
     }
@@ -14,9 +14,10 @@ pub fn render(buf: &mut Buffer, area: Rect, theme: Theme) {
     if width > area.width {
         return;
     }
+    let x = (area.x + inset).min(area.right().saturating_sub(width));
     widgets::put(
         buf,
-        area.x + (area.width - width) / 2,
+        x,
         area.y,
         width,
         text,

@@ -7,9 +7,11 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
+const HEADER_HEIGHT: u16 = 3;
+
 pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     let theme = app.theme;
-    if area.height < 2 {
+    if area.height < HEADER_HEIGHT + 1 {
         return;
     }
     let page_x = area.x + design::PAGE_PAD;
@@ -31,42 +33,63 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         let elapsed = job.started.elapsed().as_secs();
         let spinner = app.spinner();
         let prefix = format!("{spinner} ");
-        let room = page_width.saturating_sub(title_width + 2 + prefix.len() as u16 + 6) as usize;
-        let text = format!(
-            "{prefix}{} · {elapsed}s",
-            crate::input::fit(&job.title, room.max(1))
-        );
+        let suffix = format!(" · {elapsed}s");
+        let fixed = title_width
+            + design::INLINE_GAP
+            + console::measure_text_width(&prefix) as u16
+            + console::measure_text_width(&suffix) as u16;
+        let room = page_width.saturating_sub(fixed).max(1) as usize;
+        let text = format!("{prefix}{}{suffix}", crate::input::fit(&job.title, room));
         widgets::put(
             buf,
-            page_x + title_width + 2,
+            page_x + title_width + design::INLINE_GAP,
             area.y,
-            page_width.saturating_sub(title_width + 2),
+            page_width.saturating_sub(title_width + design::INLINE_GAP),
             &text,
             Style::new().fg(theme.accent_color()).bg(theme.page()),
         );
+    }
+    let body_y = area.y + HEADER_HEIGHT;
+    let body = Rect::new(
+        page_x,
+        body_y,
+        page_width,
+        area.bottom().saturating_sub(body_y),
+    );
+    let view = body.height as usize;
+    let max_scroll = app.activity.lines.len().saturating_sub(view);
+    app.activity.scroll_from_bottom = app.activity.scroll_from_bottom.min(max_scroll);
+    let offset = app.activity.scroll_from_bottom;
+    let status = if offset > 0 {
+        Some((
+            format!("↑ {offset}"),
+            Style::new().fg(theme.warning()).bg(theme.page()),
+        ))
     } else if !app.activity.lines.is_empty() {
-        widgets::put_right(
-            buf,
-            Rect::new(page_x, area.y, page_width, 1),
-            area.y,
-            &app.tr(
+        Some((
+            app.tr(
                 "{count} lines",
                 &[("count", &app.activity.lines.len().to_string())],
             ),
             Style::new().fg(theme.text_faint()).bg(theme.page()),
+        ))
+    } else {
+        None
+    };
+    if let Some((text, style)) = status {
+        widgets::put_right(
+            buf,
+            Rect::new(page_x, area.y, page_width, 1),
+            area.y,
+            &text,
+            style,
         );
     }
     widgets::hline(
         buf,
-        Rect::new(page_x, area.y + 1, page_width, 1),
-        area.y + 1,
-        Style::new().fg(theme.divider()).bg(theme.page()),
-    );
-    let body = Rect::new(
-        page_x,
+        Rect::new(page_x, area.y + 2, page_width, 1),
         area.y + 2,
-        page_width,
-        area.height.saturating_sub(2),
+        Style::new().fg(theme.divider()).bg(theme.page()),
     );
     hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Activity)));
     hits.push(Hit::new(body, HitAction::ActivityArea));
@@ -87,15 +110,14 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
         );
         return;
     }
-    let view = body.height as usize;
     if view == 0 {
         return;
     }
-    let max_scroll = app.activity.lines.len().saturating_sub(view);
-    app.activity.scroll_from_bottom = app.activity.scroll_from_bottom.min(max_scroll);
-    let offset = app.activity.scroll_from_bottom;
     let end = app.activity.lines.len().saturating_sub(offset);
     let start = end.saturating_sub(view);
+    let text_width = body
+        .width
+        .saturating_sub(if max_scroll > 0 { 1 } else { 0 });
     for (row, line) in app.activity.lines[start..end].iter().enumerate() {
         let y = body.y + row as u16;
         let text = line.text.replace('\t', "    ");
@@ -103,18 +125,9 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
             buf,
             body.x,
             y,
-            body.width.saturating_sub(2),
+            text_width,
             &text,
             line_style(line.kind, &theme),
-        );
-    }
-    if offset > 0 {
-        widgets::put_right(
-            buf,
-            Rect::new(page_x, area.y, page_width, 1),
-            area.y,
-            &format!("↑ {offset}"),
-            Style::new().fg(theme.warning()).bg(theme.page()),
         );
     }
     if max_scroll > 0 {

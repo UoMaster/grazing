@@ -20,7 +20,7 @@ pub(super) fn render_name(
         widgets::put(
             buf,
             body.x,
-            body.y + 1,
+            body.y,
             body.width,
             &text,
             Style::new()
@@ -28,24 +28,14 @@ pub(super) fn render_name(
                 .bg(theme.panel())
                 .add_modifier(Modifier::BOLD),
         );
-        if body.height > 3 {
+        if body.height > 2 {
             widgets::put(
                 buf,
                 body.x,
-                body.y + 3,
+                body.y + 2,
                 body.width,
                 &fit(&state.intent.value, body.width as usize),
                 Style::new().fg(theme.text_muted()).bg(theme.panel()),
-            );
-        }
-        if body.height > 4 {
-            widgets::put(
-                buf,
-                body.x,
-                body.y + 4,
-                body.width,
-                app.t("tab Type a name · esc Back"),
-                Style::new().fg(theme.text_faint()).bg(theme.panel()),
             );
         }
         return;
@@ -54,7 +44,7 @@ pub(super) fn render_name(
         widgets::put(
             buf,
             body.x,
-            body.y + 1,
+            body.y,
             body.width,
             app.t("Branch name"),
             Style::new()
@@ -62,13 +52,15 @@ pub(super) fn render_name(
                 .bg(theme.panel())
                 .add_modifier(Modifier::BOLD),
         );
-        let field = Rect::new(body.x, body.y + 2, body.width, 1);
-        widgets::field(buf, field, &state.name.manual, true, theme);
-        if body.height > 4 {
+        if body.height > 1 {
+            let field = Rect::new(body.x, body.y + 1, body.width, 1);
+            widgets::field(buf, field, &state.name.manual, true, theme);
+        }
+        if body.height > 3 {
             widgets::put(
                 buf,
                 body.x,
-                body.y + 4,
+                body.y + 3,
                 body.width,
                 app.t(
                     "Lowercase letters, digits, and single hyphens · this is also the directory name",
@@ -77,12 +69,12 @@ pub(super) fn render_name(
             );
         }
         if let Some(error) = &state.name.error
-            && body.height > 5
+            && body.height > 4
         {
             widgets::put(
                 buf,
                 body.x,
-                body.y + 5,
+                body.y + 4,
                 body.width,
                 &format!("! {error}"),
                 Style::new().fg(theme.danger()).bg(theme.panel()),
@@ -93,7 +85,7 @@ pub(super) fn render_name(
     widgets::put(
         buf,
         body.x,
-        body.y + 1,
+        body.y,
         body.width,
         app.t("Branch name"),
         Style::new()
@@ -101,9 +93,10 @@ pub(super) fn render_name(
             .bg(theme.panel())
             .add_modifier(Modifier::BOLD),
     );
-    for (index, name) in state.name.suggestions.iter().enumerate() {
-        let y = body.y + 2 + index as u16;
-        if y >= body.bottom().saturating_sub(2) {
+    let names = state.name.suggestions.len().min(3);
+    for (index, name) in state.name.suggestions.iter().take(names).enumerate() {
+        let y = body.y + 1 + index as u16;
+        if y >= body.bottom() {
             break;
         }
         let selected = index == state.name.selected;
@@ -123,7 +116,15 @@ pub(super) fn render_name(
             buf,
             body.x,
             y,
-            body.width,
+            2,
+            if selected { "▸" } else { " " },
+            Style::new().fg(fg).bg(bg),
+        );
+        widgets::put(
+            buf,
+            body.x + 2,
+            y,
+            body.width.saturating_sub(2),
             &format!("{} {} {name}", index + 1, if selected { "●" } else { "○" }),
             Style::new().fg(fg).bg(bg).add_modifier(if selected {
                 Modifier::BOLD
@@ -132,26 +133,32 @@ pub(super) fn render_name(
             }),
         );
     }
-    if let Some(error) = &state.name.error
-        && body.height > 7
-    {
-        widgets::put(
+    if let Some(error) = &state.name.error {
+        let y = body.y + 2 + names as u16;
+        if y < body.bottom() {
+            widgets::put(
+                buf,
+                body.x,
+                y,
+                body.width,
+                &format!("! {error}"),
+                Style::new().fg(theme.danger()).bg(theme.panel()),
+            );
+        }
+    }
+    let hint_y = body.y + 2 + names as u16 + u16::from(state.name.error.is_some());
+    if hint_y < body.bottom() {
+        modal::hints(
             buf,
-            body.x,
-            body.y + 6,
-            body.width,
-            &format!("! {error}"),
-            Style::new().fg(theme.danger()).bg(theme.panel()),
+            Rect::new(body.x, hint_y, body.width, 1),
+            &[
+                ("1/2/3", app.t("Choose")),
+                ("r", app.t("Regenerate")),
+                ("tab", app.t("Type a name")),
+            ],
+            theme,
         );
     }
-    widgets::put(
-        buf,
-        body.x,
-        body.bottom().saturating_sub(1),
-        body.width,
-        app.t("enter Use · r Regenerate · tab Type a name · esc Back"),
-        Style::new().fg(theme.text_faint()).bg(theme.panel()),
-    );
 }
 
 pub(super) fn render_bases(
@@ -176,23 +183,42 @@ pub(super) fn render_bases(
             .bg(theme.panel())
             .add_modifier(Modifier::BOLD),
     );
-    widgets::put_right(
-        buf,
-        Rect::new(body.x, body.y, body.width, 1),
-        body.y,
-        if state.branches_loading {
-            app.t("Loading branches…")
-        } else {
-            app.t("enter Change · c Preview")
-        },
-        Style::new().fg(theme.text_faint()).bg(theme.panel()),
-    );
+    if state.branches_loading {
+        widgets::put_right(
+            buf,
+            Rect::new(body.x, body.y, body.width, 1),
+            body.y,
+            &format!("{} {}", app.spinner(), app.t("Loading branches…")),
+            Style::new().fg(theme.accent_color()).bg(theme.panel()),
+        );
+    } else {
+        modal::hint_right(
+            buf,
+            Rect::new(body.x, body.y, body.width, 1),
+            "enter",
+            app.t("Change"),
+            theme,
+        );
+    }
     let projects = state.base_projects();
-    let view = body.height.saturating_sub(4) as usize;
+    let rows = projects.len().max(1) as u16;
+    let errors = base_errors(state);
+    let show_errors = !errors.is_empty();
+    let list_height = body.height.saturating_sub(
+        2 + if show_errors {
+            1 + errors.len() as u16
+        } else {
+            0
+        },
+    );
+    let view = list_height as usize;
     let start = state.base_cursor.saturating_sub(view.saturating_sub(1));
     for (y, (index, project)) in
         (body.y + 2..).zip(projects.iter().enumerate().skip(start).take(view))
     {
+        if y >= body.bottom() {
+            break;
+        }
         let selected = index == state.base_cursor;
         let bg = if selected {
             theme.selection()
@@ -233,7 +259,7 @@ pub(super) fn render_bases(
             .unwrap_or_else(|| "-".to_string());
         widgets::put_right(
             buf,
-            Rect::new(body.x, y, body.width.saturating_sub(1), 1),
+            Rect::new(body.x, y, body.width, 1),
             y,
             &base,
             Style::new()
@@ -246,28 +272,33 @@ pub(super) fn render_bases(
         );
         hits.push(Hit::new(rect, HitAction::BuildBase(index)));
     }
-    if let Some(error) = &state.branch_error
-        && body.height >= 3
-    {
-        widgets::put(
-            buf,
-            body.x,
-            body.bottom().saturating_sub(3),
-            body.width,
-            &format!("! {error}"),
-            Style::new().fg(theme.danger()).bg(theme.panel()),
-        );
+    if show_errors {
+        let blank_y = body.y + 2 + rows;
+        let error_start = blank_y + 1;
+        for (offset, error) in errors.iter().enumerate() {
+            let y = error_start + offset as u16;
+            if y >= body.bottom() {
+                break;
+            }
+            widgets::put(
+                buf,
+                body.x,
+                y,
+                body.width,
+                &format!("! {error}"),
+                Style::new().fg(theme.danger()).bg(theme.panel()),
+            );
+        }
     }
-    if let Some(error) = &state.error
-        && body.height >= 2
-    {
-        widgets::put(
-            buf,
-            body.x,
-            body.bottom().saturating_sub(2),
-            body.width,
-            &format!("! {error}"),
-            Style::new().fg(theme.danger()).bg(theme.panel()),
-        );
+}
+
+fn base_errors(state: &BuildState) -> Vec<&str> {
+    let mut errors = Vec::new();
+    if let Some(error) = state.branch_error.as_deref() {
+        errors.push(error);
     }
+    if let Some(error) = state.error.as_deref() {
+        errors.push(error);
+    }
+    errors
 }
