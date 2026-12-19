@@ -426,7 +426,8 @@ export const en = {
     checks: [
       'One workspace per task, one branch across the stack.',
       "Worktrees are isolated; neither agent touches the other's checkout.",
-      'AGENTS.md is copied into every workspace.'
+      'AGENTS.md is copied into every workspace.',
+      'Run grazing --skill to print the official agent skill, then embed it in your skill directory.'
     ],
     workspace: 'workspace',
     editing: 'editing api/src/auth.rs',
