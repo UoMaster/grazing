@@ -7,7 +7,7 @@ export function initialState(): TuiState {
   const first = workspaces[0];
   return {
     workspaces,
-    update: { current: '0.10.0', latest: '0.11.0', available: true },
+    update: { current: '0.11.0', latest: '0.11.1', available: true },
     selected: first.id,
     project: first.projects[0]?.name ?? null,
     focus: 'sidebar',

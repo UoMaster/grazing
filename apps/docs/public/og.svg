@@ -20,7 +20,7 @@
   <text x="1100" y="140" fill="#a8d98b" font-family="Menlo, monospace" font-size="8" letter-spacing="1">TUI</text>
   <rect x="760" y="152" width="110" height="348" fill="#121714"/>
   <text x="772" y="176" fill="#a8d98b" font-family="Menlo, monospace" font-size="12" font-weight="700">grazing</text>
-  <text x="840" y="176" fill="#4b534c" font-family="Menlo, monospace" font-size="7">v0.11.0</text>
+  <text x="840" y="176" fill="#4b534c" font-family="Menlo, monospace" font-size="7">v0.11.1</text>
   <text x="772" y="198" fill="#4b534c" font-family="Menlo, monospace" font-size="8">/ filter</text>
   <path d="M760 212h110" stroke="#262e28"/>
   <text x="772" y="234" fill="#737d74" font-family="Menlo, monospace" font-size="8">▾ apps</text>
