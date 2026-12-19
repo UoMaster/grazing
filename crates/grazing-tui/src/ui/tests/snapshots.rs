@@ -95,6 +95,9 @@ pub(super) fn picker_app() -> App {
 fn input_app() -> App {
     let mut app = sample_app();
     app.open_run(None);
+    if let Some(Overlay::Input(input)) = app.overlays.last_mut() {
+        input.hint = "Runs through sh -c".to_string();
+    }
     app
 }
 
