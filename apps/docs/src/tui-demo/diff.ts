@@ -1,5 +1,10 @@
 import type { FileEntry, Workspace } from './types';
 
+const untrackedFiles: Record<string, { path: string; additions: number }> = {
+  web: { path: 'src/auth/passkey.test.ts', additions: 14 },
+  db: { path: 'migrations/0022_invoice_items.sql', additions: 9 }
+};
+
 const files = {
   api: [
     { path: 'src/routes/auth.rs', additions: 18, deletions: 6 },
@@ -25,7 +30,12 @@ export function diffFiles(workspace: Workspace, mode: 'working' | 'staged' | 'ba
       { path: `src/${item.name}.ts`, additions: 5, deletions: 2 }
     ];
     if (mode === 'base') {
-      for (const entry of entries.slice(0, 2)) result.push({ project: item.name, ...entry });
+      const baseCount = Math.min(entries.length, Math.max(item.dirty, (item.ahead ?? 0) > 0 ? 2 : 0));
+      for (const entry of entries.slice(0, baseCount)) result.push({ project: item.name, ...entry });
+      if (item.untracked > 0) {
+        const added = untrackedFiles[item.name] ?? { path: `src/${item.name}.new.ts`, additions: 6 };
+        result.push({ project: item.name, path: added.path, additions: added.additions, deletions: 0 });
+      }
       continue;
     }
     if (mode === 'staged') {
@@ -61,6 +71,17 @@ export function patchFor(file: FileEntry): string[] {
       '+  return finishLogin(userId, credential)',
       '-  return verify(userId, await challenge(userId))',
       ' }'
+    ]);
+  }
+  if (file.path.endsWith('passkey.test.ts')) {
+    return header.concat([
+      '@@ -0,0 +1,6 @@',
+      "+import { test } from 'node:test'",
+      "+import { beginLogin } from './passkey'",
+      '+',
+      "+test('passkey login uses a single-use challenge', async () => {",
+      '+  await beginLogin("user-1")',
+      '+})'
     ]);
   }
   if (file.path.endsWith('session.ts')) {

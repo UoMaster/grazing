@@ -1,6 +1,14 @@
 name: Pages
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/docs/**'
+      - '.github/workflows/pages.yml'
+      - 'install.sh'
+      - 'install.ps1'
+      - 'install.cmd'
   workflow_dispatch:
 
 permissions:
@@ -14,6 +22,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +48,7 @@ jobs:
           path: apps/docs/dist
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     environment:
       name: github-pages

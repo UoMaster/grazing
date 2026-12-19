@@ -193,6 +193,7 @@ export type Overlay =
       value: string;
       loading: boolean;
       attaching: boolean;
+      previewLoading: boolean;
       error?: string;
     }
   | { kind: 'theme'; selected: number; original: TuiTheme; error?: string }
@@ -316,6 +317,7 @@ export type Action =
   | { type: 'agentTools' }
   | { type: 'agentMove'; delta: number }
   | { type: 'agentChoose' }
+  | { type: 'agentPreview' }
   | { type: 'agentBack' }
   | { type: 'agentValue'; value: string }
   | { type: 'agentSubmit' }

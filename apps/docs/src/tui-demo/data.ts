@@ -212,6 +212,18 @@ export function helpSections(language: TuiLanguage) {
       ]
     },
     {
+      title: tuiT(language, 'Changes'),
+      items: [
+        ['w / S / b', tuiT(language, 'Working / Staged / Base')],
+        ['A', tuiT(language, 'Toggle all projects or one')],
+        ['enter / space', tuiT(language, 'Open directory or focus patch')],
+        ['h / l', tuiT(language, 'Fold tree / pan focused patch')],
+        ['W', tuiT(language, 'Wrap or unwrap long lines')],
+        ['0', tuiT(language, 'Reset the patch pan')],
+        ['f', tuiT(language, 'Fullscreen changes')]
+      ]
+    },
+    {
       title: tuiT(language, 'Git status'),
       items: [
         [tuiT(language, 'Changes'), tuiT(language, 'Files modified in the project')],
@@ -221,17 +233,6 @@ export function helpSections(language: TuiLanguage) {
         [tuiT(language, 'Push'), tuiT(language, 'Commits not pushed to the remote')],
         [tuiT(language, 'Conflict'), tuiT(language, 'Files with merge conflicts')],
         [tuiT(language, 'Local refs'), tuiT(language, 'Ahead/behind use local refs and do not fetch; press F to fetch')]
-      ]
-    },
-    {
-      title: tuiT(language, 'Changes'),
-      items: [
-        ['w / S / b', tuiT(language, 'Working / Staged / Base')],
-        ['A', tuiT(language, 'Toggle all projects or one')],
-        ['↵ / space', tuiT(language, 'Open directory or focus patch')],
-        ['h / l', tuiT(language, 'Fold tree / pan focused patch')],
-        ['W', tuiT(language, 'Wrap or unwrap long lines')],
-        ['f', tuiT(language, 'Fullscreen changes')]
       ]
     },
     {

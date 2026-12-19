@@ -44,13 +44,13 @@ export const zh: Dictionary = {
     ledeStrong: '工作区',
     ledeAfter: '，每个项目都检出同一个分支。选好项目，为每个项目选好基础分支，然后回到代码。',
     watch: '试用交互面板',
-    meta: ['Rust 单文件二进制', '交互式 TUI', 'CLI 无守护进程', '一个 JSON 注册表', 'AI 分支名', '所有命令支持 --json'],
+    meta: ['Rust 单文件二进制', '交互式 TUI', 'CLI 无守护进程', '一个 JSON 注册表', 'AI 分支名', '支持 --json 输出'],
     chrome: 'grazing — create · ~/Code/apps',
     workspace: '工作区',
     worktrees: '个工作树',
     created: '已创建 ~/.grazing/workspace/apps/checkout',
     copied: 'AGENTS.md 已复制 · 3 个工作树 · 1 个分支',
-    synced: '注册表已同步',
+    synced: '注册表已更新',
     fig: '图 01',
     figCaption: '一个工作区 · 三个工作树 · 一个分支'
   },
@@ -65,7 +65,7 @@ export const zh: Dictionary = {
     title: '这不是截图。',
     titleAccent: '浏览器里的真面板。',
     body:
-      '直接运行 grazing，终端里看到的就是这块面板。现在我们把它原样搬进了 DOM：可以点、可以按真实快捷键、可以打开菜单、创建工作区、执行同步。所有操作都跑在内存注册表里，不会碰你的机器。',
+      '直接运行 grazing，终端里看到的就是这块面板。现在我们把它原样搬进了 DOM：可以点、可以按真实快捷键、可以打开菜单、创建工作区、执行命令。所有操作都跑在内存注册表里，不会碰你的机器。',
     badges: ['键盘优先', '支持鼠标', '纯内存'],
     chrome: {
       expand: '全屏',
@@ -86,12 +86,12 @@ export const zh: Dictionary = {
       palette: '命令面板'
     },
     stageHint: '点击窗口后即可使用真实快捷键和鼠标：悬停预览按钮，拖选文本即可复制，按 ? 查看完整键位。',
-    themeNote: '主题保存在 ~/.grazing/config.toml。按 t 预览 19 套内置配色，回车即可写入。按 s 打开设置：语言可在 English 与简体中文之间立即切换，并保存到 ~/.grazing/settings.json；未设置时跟随系统语言。',
+    themeNote: '主题保存在 ~/.grazing/config.toml。按 t 预览 19 套内置配色，回车即可写入。按 s 打开设置：语言可在 English 与简体中文之间立即切换，并保存到 ~/.grazing/settings.json；未设置时跟随系统语言。NO_COLOR 或 TERM=dumb 会回退到单色主题。',
     features: [
       {
         tag: '01 · 侧边栏',
         title: '所有工作区，一屏掌握。',
-        body: '健康状态点、改动数、sync 或 push 提示、冲突，以及你写下的需求。未选中的工作区不会用过期列表数据冒充绿色干净状态；侧栏标题显示列表刷新时间，按 F 可获取远端更新刷新领先/落后数据。屏幕不够高时每个工作区自动收成一行，屏幕变窄时侧栏自动隐藏、按 z 重新展开；/ 过滤，h/l 折叠分组，每一行都支持点击和右键。'
+        body: '健康状态点、改动数、推送或同步提示、冲突，以及你写下的需求。未选中的工作区不会用过期列表数据冒充绿色干净状态；侧栏标题显示列表刷新时间，按 F 可获取远端更新刷新领先/落后数据。屏幕不够高时每个工作区自动收成一行，屏幕变窄时侧栏自动隐藏、按 z 重新展开；/ 过滤，h/l 折叠分组，每一行都支持点击和右键。'
       },
       {
         tag: '02 · 审查',
@@ -101,7 +101,7 @@ export const zh: Dictionary = {
       {
         tag: '03 · 任务',
         title: '长任务持续输出。',
-        body: 'create、add、remove、exec 都会变成实时日志，记录任务标题以及关键参数、工作区和项目，方便事后追溯。运行命令弹窗会列出将在哪些项目（或全部项目）中运行。你可以继续浏览、查看别的工作区；按 e 并在确认后停止任务。'
+        body: 'create、add、remove、ws rm、exec 都会变成实时日志，记录任务标题以及关键参数、工作区和项目，方便事后追溯。运行命令弹窗会列出将在哪些项目（或全部项目）中运行。你可以继续浏览、查看别的工作区；按 e 并在确认后停止任务。'
       },
       {
         tag: '04 · 安全',
@@ -121,7 +121,7 @@ export const zh: Dictionary = {
       {
         tag: '07 · 设置',
         title: 'English 或简体中文，立即生效。',
-        body: '按 s 或在命令面板选择设置。语言是第一项平台级设置，由 Core 持久化在 ~/.grazing/settings.json 并与 CLI 共享；切换后所有视图、弹窗、提示和 toast 无需重启立即更新。未设置时跟随系统语言。'
+        body: '按 s 或在命令面板选择设置。语言是第一项平台级设置，由 Core 持久化在 ~/.grazing/settings.json 并与 CLI 共享（grazing settings --language en|zh-CN|system）；切换后所有视图、弹窗、提示和 toast 无需重启立即更新。未设置时跟随系统语言。'
       }
     ],
     noteBefore: '所有操作都只发生在内存里。',
@@ -149,7 +149,7 @@ export const zh: Dictionary = {
     label: '02 — 命令',
     title: '这些命令。',
     titleAccent: '一个心智模型。',
-    bodyBefore: '每条命令都是纯参数 CLI，支持 ',
+    bodyBefore: '每条工作区命令都是纯参数 CLI，支持 ',
     bodyCode: '--json',
     bodyAfter: ' 模式，所以同一套流程既适合你，也适合脚本和智能体。选一条命令，看它如何工作。',
     tablist: 'grazing 命令',
@@ -308,7 +308,7 @@ export const zh: Dictionary = {
     wsrm: {
       short: '清空整个工作区，先做一次预演。',
       caption:
-        '实时计划会列出每个项目、worktree 路径、分支操作、改动、未推送与未合并提交，并明确删除整个目录及非 Git 文件。未推送或未合并提交默认拦截分支删除，除非保留分支或显式传 --force-branch。',
+        '实时计划会列出每个项目、worktree 路径、分支操作、改动、未推送与未合并提交，并明确删除整个目录及非 Git 文件。有改动的工作树需要 --force；未推送或未合并提交默认拦截分支删除，除非保留分支或显式传 --force-branch。',
       workspace: '工作区',
       projects: '3 个项目',
       dryRun: '预演',
@@ -334,9 +334,9 @@ export const zh: Dictionary = {
       download: '下载 grazing-aarch64-apple-darwin.tar.gz',
       verify: '校验 SHA256SUMS',
       replace: '替换 ~/.local/bin/grazing',
-      restart: '重启 grazing 使用 v0.12.0',
+      restart: '重启 grazing 使用 v0.11.0',
       installed: '已安装 ~/.local/bin/grazing',
-      done: '已更新 v0.11.0 → v0.12.0 · 重启 grazing'
+      done: '已更新 v0.10.0 → v0.11.0 · 重启 grazing'
     }
   },
   features: {
@@ -344,7 +344,7 @@ export const zh: Dictionary = {
     title: '表面很小。',
     titleAccent: '锋利边缘都处理好了。',
     body:
-      'CLI 保持无守护进程；面板共享一个本地 Core 服务。Git 和一个 JSON 注册表仍然是事实来源，其余部分用来把锋利边缘变安全。',
+      'CLI 保持无守护进程；面板共享一个本地 Core 服务。Git 和一个 JSON 注册表仍然是事实来源。grazing 负责创建和管理工作区、并行运行命令并展示状态，提交、推送、PR、合并和同步交给 git 与你的工具。',
     registryTag: '注册表',
     registryTitle: '唯一事实来源。',
     registryBody: '在首次使用时创建，每条命令都会校准；如果文件丢失，会从工作区目录重建。',
@@ -354,7 +354,7 @@ export const zh: Dictionary = {
     basesBody: 'api 基于 main，web 基于 release，db 基于 origin/main。每个项目都记得自己的分支从哪里来。',
     scriptingTag: '脚本化',
     scriptingTitle: '纯参数，JSON 输出。',
-    scriptingBody: '每条命令都支持非交互参数和 --json。不需要 TTY，也没有需要照看的提示。',
+    scriptingBody: '每条工作区命令都支持非交互参数和 --json。不需要 TTY，也没有需要照看的提示。',
     safetyTag: '安全',
     safetyTitle: '删除之前先检查。',
     safetyBody: '有改动的工作树会阻止命令。--dry-run 预览，--keep-branches 保留，脚本中必须显式传 --yes。',
@@ -384,7 +384,7 @@ export const zh: Dictionary = {
     notes: [
       {
         title: '关掉窗口，任务还在跑。',
-        body: '关闭面板后，create、add、remove 或 exec 任务仍然在 Core 中运行；重新打开会重新连接。'
+        body: '关闭面板后，create、add、remove、ws rm 或 exec 任务仍然在 Core 中运行；重新打开会重新连接。'
       },
       {
         title: 'CLI 仍然无守护进程。',
@@ -396,7 +396,7 @@ export const zh: Dictionary = {
       },
       {
         title: '对接外部工具是 Core 的能力。',
-        body: 'Agent 工具交接不写在客户端里：GET /api/agent-tools 列出可用平台，POST /api/agent-tools/attach 执行交接，POST /api/agent-tools/open 切到对应工作区。今天只有 Orca；Core 会从 GRAZING_ORCA、PATH、macOS app bundle 或 Windows 标准安装位置找到它的 CLI，客户端只负责画弹窗。'
+        body: 'Agent 工具交接不写在客户端里：GET /api/agent-tools 列出可用平台，POST /api/agent-tools/preview 检查路径是否已有对应项目，POST /api/agent-tools/attach 执行交接，POST /api/agent-tools/open 切到对应工作区。今天只有 Orca；Core 会从 GRAZING_ORCA、PATH、macOS app bundle 或 Windows 标准安装位置找到它的 CLI，客户端只负责画弹窗。'
       },
       {
         title: '更新由 Core 驱动。',
@@ -424,7 +424,7 @@ export const zh: Dictionary = {
       '一个任务一个工作区，一个分支贯穿整个技术栈。',
       '工作树彼此隔离，两个智能体不会碰对方的 checkout。',
       'AGENTS.md 会复制到每个工作区。',
-      '运行 grazing --skill 打印官方智能体 skill，并放进智能体的 skill 目录。'
+      '运行 grazing --skill 打印官方内置的智能体 skill，并保存到智能体的 skill 目录。'
     ],
     workspace: '工作区',
     editing: '正在编辑 api/src/auth.rs',
@@ -468,7 +468,7 @@ export const zh: Dictionary = {
       '一个分支贯穿整个技术栈。一条命令完成设置。描述要做的事，或者自己输入名字。CLI 无守护进程，面板共享一个本地 Core，没有额外状态需要同步。',
     star: '在 GitHub 上加星',
     commands: '查看命令',
-    meta: 'Rust 二进制 · macOS、Linux 与 Windows · 一个 JSON 注册表 · AI 分支名 · 所有命令支持 --json'
+    meta: 'Rust 二进制 · macOS、Linux 与 Windows · 一个 JSON 注册表 · AI 分支名 · 支持 --json 输出'
   },
   footer: {
     registry: '一个注册表',

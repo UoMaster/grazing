@@ -7,7 +7,7 @@ export function initialState(): TuiState {
   const first = workspaces[0];
   return {
     workspaces,
-    update: { current: '0.11.0', latest: '0.12.0', available: true },
+    update: { current: '0.10.0', latest: '0.11.0', available: true },
     selected: first.id,
     project: first.projects[0]?.name ?? null,
     focus: 'sidebar',
@@ -26,10 +26,10 @@ export function initialState(): TuiState {
     theme: 'grazing',
     language: (() => {
       try {
-        return window.localStorage.getItem('grazing-tui-language') === '简体中文' ? '简体中文' : 'English';
-      } catch {
-        return 'English';
-      }
+        const stored = window.localStorage.getItem('grazing-tui-language');
+        if (stored === '简体中文' || stored === 'English') return stored;
+      } catch {}
+      return window.navigator.language.toLowerCase().startsWith('zh') ? '简体中文' : 'English';
     })(),
     history: ['cargo test', 'cargo clippy --all-targets', 'git status --short'],
     ended: false,
@@ -228,7 +228,8 @@ export function agentsOverlay(workspace: Workspace): Overlay {
     step: 'tools',
     value: (workspace.intent ?? '').trim() || workspace.branch,
     loading: true,
-    attaching: false
+    attaching: false,
+    previewLoading: false
   };
 }
 

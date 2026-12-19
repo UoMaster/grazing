@@ -104,9 +104,15 @@ export function AgentsOverlay({ language, agents, dispatch }: Props) {
               />
             </div>
           </div>
-          <div className="tui-build-note is-accent">
-            {tuiTr(language, 'Create Orca project “{name}”', { name })}
-          </div>
+          {agents.previewLoading ? (
+            <div className="tui-loading">
+              <Spinner active /> {t('Checking existing Orca projects…')}
+            </div>
+          ) : (
+            <div className="tui-build-note is-accent">
+              {tuiTr(language, 'Create Orca project “{name}”', { name })}
+            </div>
+          )}
           <div className="tui-build-note">{t('Confirming attaches the workspace folder and opens or switches to Orca')}</div>
           {agents.error ? <div className="tui-error">! {agents.error}</div> : null}
           {agents.attaching ? (

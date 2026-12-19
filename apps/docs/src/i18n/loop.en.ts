@@ -11,7 +11,7 @@ export const loopEn = {
       command: 'grazing status --fetch',
       points: [
         'Optional fetch; local base refs are used unless you pass --fetch.',
-        'Conflict, missing worktree, and stale base reporting.',
+        'Conflict, missing worktree, and base comparison errors.',
         'JSON for scripts and agents.'
       ],
       preview: [

@@ -46,7 +46,7 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
     <aside className="tui-side">
       <div className="tui-side-head">
         <b>{t('Workspaces')}</b>
-        <span>v0.11.0</span>
+        <span>v{state.update.current}</span>
       </div>
       {state.filterActive ? (
         <div className="tui-filter is-active">

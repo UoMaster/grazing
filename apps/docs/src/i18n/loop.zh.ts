@@ -11,7 +11,7 @@ export const loopZh = {
       command: 'grazing status --fetch',
       points: [
         '按需 fetch；默认基于本地 base 引用，不自动联网。',
-        '冲突、缺失工作树、失效基础分支都会单独报告。',
+        '冲突、缺失工作树和基准比较错误都会单独报告。',
         'JSON 输出给脚本和智能体。'
       ],
       preview: [
