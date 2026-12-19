@@ -63,6 +63,14 @@ export function useTuiDemo() {
     return () => window.clearTimeout(timer);
   }, [loadingTools]);
 
+  const previewLoading = top?.kind === 'agents' && top.step === 'name' && top.previewLoading;
+
+  useEffect(() => {
+    if (!previewLoading) return;
+    const timer = window.setTimeout(() => dispatch({ type: 'agentPreview' }), 520);
+    return () => window.clearTimeout(timer);
+  }, [previewLoading]);
+
   return { state, dispatch, refs: { activity: activityRef, patch: patchRef, help: helpRef } };
 }
 

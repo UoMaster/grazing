@@ -314,11 +314,14 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
       if (!tool.available) {
         return updateAgents(state, (overlay) => ({ ...overlay, error: tool.reason ?? tuiT(state.language, 'Not available') }));
       }
-      return updateAgents(state, (overlay) => ({ ...overlay, step: 'name', error: undefined }));
+      return updateAgents(state, (overlay) => ({ ...overlay, step: 'name', previewLoading: true, error: undefined }));
     }
+    case 'agentPreview':
+      if (!top || top.kind !== 'agents') return null;
+      return updateAgents(state, (overlay) => ({ ...overlay, previewLoading: false }));
     case 'agentBack':
       if (!top || top.kind !== 'agents') return null;
-      return updateAgents(state, (overlay) => ({ ...overlay, step: 'tools', error: undefined }));
+      return updateAgents(state, (overlay) => ({ ...overlay, step: 'tools', previewLoading: false, error: undefined }));
     case 'agentValue':
       if (!top || top.kind !== 'agents') return null;
       return updateAgents(state, (overlay) => ({ ...overlay, value: action.value, error: undefined }));

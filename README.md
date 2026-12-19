@@ -104,11 +104,12 @@ dashboard. The main area has three views:
   added files in the file list, patch, stat, name-only, JSON, and API (with bounded handling for
   huge or binary files); working and staged modes show a note with how many untracked files they
   leave out. The header shows when the diff was fetched and refreshes on re-entry, window focus,
-  and `r`. `Enter` expands the patch to the full width, `h` / `l` pan long lines, and `Esc`
-  returns to the split view.
-- `activity` — a live log of `create`, `add`, `remove`, and `exec` runs, with the job title, key
-  parameters, workspace, projects, streamed output, and the exit status of each job. The run
-  dialog lists the projects it will run in (or all projects).
+  and `r`. `Enter` toggles directories and focuses the patch while the file tree stays visible;
+  `W` toggles word wrap, `h` / `l` pan long lines when unwrapped, `0` resets the pan, `f` opens
+  a fullscreen Changes view, and `Esc` returns to the tree or split view.
+- `activity` — a live log of `create`, `add`, `remove`, `ws rm`, and `exec` runs, with the job
+  title, key parameters, workspace, projects, streamed output, and the exit status of each job.
+  The run dialog lists the projects it will run in (or all projects).
 
 Every action maps to an existing command, but confirmation is required before anything destructive:
 create and add use the same project scan, base-branch selection, and AI/manual branch naming as
@@ -199,7 +200,8 @@ Colors accept `#rgb`, `#rrggbb`, `rgb(r, g, b)`, named ANSI colors, and the rese
 `default`, `none`, and `transparent`. With `auto_switch = true`, `light_name` and `dark_name`
 choose the palette for the terminal's reported appearance at startup (`COLORFGBG`, or
 `GRAZING_APPEARANCE=light|dark`); `[theme.custom.light]` and `[theme.custom.dark]` layer
-mode-specific overrides on top of `[theme.custom]`.
+mode-specific overrides on top of `[theme.custom]`. Setting a non-empty `NO_COLOR` or
+`TERM=dumb` renders the dashboard in a monochrome theme without changing the saved theme.
 
 The git columns are explicit: `ahead` counts the commits on top of the local base ref, `sync yes`
 means the local base ref has commits to bring in, `pull` counts the commits behind the local base
@@ -837,7 +839,9 @@ npm run build
 ```
 
 The site is a static build with relative asset URLs. To publish it with GitHub Pages, enable
-Pages with **GitHub Actions** as the source and run the **Pages** workflow.
+Pages with **GitHub Actions** as the source. Pushing docs, workflow, or installer changes to
+`main` rebuilds and deploys the site automatically; the **Pages** workflow can also be run
+manually from `main`.
 
 ## Development
 

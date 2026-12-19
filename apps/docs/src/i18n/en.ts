@@ -43,13 +43,13 @@ export const en = {
     ledeAfter:
       ', with the same branch checked out in every project. Pick the projects, pick each base branch, and get back to the code.',
     watch: 'Try the dashboard',
-    meta: ['Rust binary', 'Interactive TUI', 'Daemonless CLI', 'One JSON registry', 'AI branch names', '--json everywhere'],
+    meta: ['Rust binary', 'Interactive TUI', 'Daemonless CLI', 'One JSON registry', 'AI branch names', '--json outputs'],
     chrome: 'grazing — create · ~/Code/apps',
     workspace: 'workspace',
     worktrees: 'worktrees',
     created: 'created ~/.grazing/workspace/apps/checkout',
     copied: 'AGENTS.md copied · 3 worktrees · 1 branch',
-    synced: 'registry synced',
+    synced: 'registry updated',
     fig: 'FIG. 01',
     figCaption: 'one workspace · three worktrees · one branch'
   },
@@ -85,12 +85,12 @@ export const en = {
       palette: 'palette'
     },
     stageHint: 'Click the window, then use the real keys and mouse. Hover to preview buttons, drag across text to select and copy it, and press ? for the full map.',
-    themeNote: 'Themes live in ~/.grazing/config.toml. Press t, preview any of the 19 palettes, and Enter writes the choice. Press s for settings: language switches between English and 简体中文 immediately and is saved in ~/.grazing/settings.json; until set it follows the system language.',
+    themeNote: 'Themes live in ~/.grazing/config.toml. Press t, preview any of the 19 palettes, and Enter writes the choice. Press s for settings: language switches between English and 简体中文 immediately and is saved in ~/.grazing/settings.json; until set it follows the system language. NO_COLOR or TERM=dumb falls back to a monochrome theme.',
     features: [
       {
         tag: '01 · sidebar',
         title: 'Every workspace in reach.',
-        body: 'Health dot, change count, a sync or push hint, conflicts, and the intent you described. Unselected rows never claim a clean green state from stale list data; the header shows when the list was refreshed, and F fetches remotes when you want fresh ahead/behind counts. Rows compact to one line on short screens, the sidebar hides itself on narrow terminals and comes back with z, and / filters, h/l folds groups, and every row answers to a click or a right-click.'
+        body: 'Health dot, change count, a push or sync hint, conflicts, and the intent you described. Unselected rows never claim a clean green state from stale list data; the header shows when the list was refreshed, and F fetches remotes when you want fresh ahead/behind counts. Rows compact to one line on short screens, the sidebar hides itself on narrow terminals and comes back with z, and / filters, h/l folds groups, and every row answers to a click or a right-click.'
       },
       {
         tag: '02 · review',
@@ -100,7 +100,7 @@ export const en = {
       {
         tag: '03 · jobs',
         title: 'Long jobs keep streaming.',
-        body: 'create, add, remove, and exec become a live log that records the job title plus its key parameters, workspace, and projects for later tracing. The run dialog lists the exact projects it will run in, or all of them. Move around, inspect another workspace, and press e to stop the job after a confirmation.'
+        body: 'create, add, remove, ws rm, and exec become a live log that records the job title plus its key parameters, workspace, and projects for later tracing. The run dialog lists the exact projects it will run in, or all of them. Move around, inspect another workspace, and press e to stop the job after a confirmation.'
       },
       {
         tag: '04 · safety',
@@ -120,7 +120,7 @@ export const en = {
       {
         tag: '07 · settings',
         title: 'English or 简体中文, immediately.',
-        body: 'Press s or pick settings in the palette. Language is the first global setting, saved by the core in ~/.grazing/settings.json and shared with the CLI; choosing a language updates every view, dialog, hint, and toast without restarting. With no stored choice it follows the system language.'
+        body: 'Press s or pick settings in the palette. Language is the first global setting, saved by the core in ~/.grazing/settings.json and shared with the CLI (grazing settings --language en|zh-CN|system); choosing a language updates every view, dialog, hint, and toast without restarting. With no stored choice it follows the system language.'
       }
     ],
     noteBefore: 'Everything runs in memory. ',
@@ -148,7 +148,7 @@ export const en = {
     label: '02 — The commands',
     title: 'The commands.',
     titleAccent: 'One mental model.',
-    bodyBefore: 'Every command is a pure-argument CLI with a ',
+    bodyBefore: 'Every workspace command is a pure-argument CLI with a ',
     bodyCode: '--json',
     bodyAfter: ' mode, so the same workflow works for you, your scripts, and your agents. Pick one and watch it work.',
     tablist: 'grazing commands',
@@ -307,7 +307,7 @@ export const en = {
     wsrm: {
       short: 'Clear a whole workspace, with a dry run first.',
       caption:
-        'A live plan lists every project, worktree path, branch action, changes, unpushed and unmerged commits, plus the whole directory and non-Git files. Unpushed or unmerged commits block branch deletion unless you keep branches or pass --force-branch.',
+        'A live plan lists every project, worktree path, branch action, changes, unpushed and unmerged commits, plus the whole directory and non-Git files. Dirty worktrees need --force; unpushed or unmerged commits block branch deletion unless you keep branches or pass --force-branch.',
       workspace: 'workspace',
       projects: '3 projects',
       dryRun: 'dry run',
@@ -333,9 +333,9 @@ export const en = {
       download: 'download grazing-aarch64-apple-darwin.tar.gz',
       verify: 'verify SHA256SUMS',
       replace: 'replace ~/.local/bin/grazing',
-      restart: 'restart grazing to use v0.12.0',
+      restart: 'restart grazing to use v0.11.0',
       installed: 'installed ~/.local/bin/grazing',
-      done: 'updated v0.11.0 → v0.12.0 · restart grazing'
+      done: 'updated v0.10.0 → v0.11.0 · restart grazing'
     }
   },
   features: {
@@ -343,7 +343,7 @@ export const en = {
     title: 'Small surface.',
     titleAccent: 'Sharp edges handled.',
     body:
-      'The CLI stays daemonless. The dashboard shares one local core service, while Git and a single JSON registry remain the source of truth. The rest is there to make the sharp edges safe.',
+      'The CLI stays daemonless. The dashboard shares one local core service, while Git and a single JSON registry remain the source of truth. grazing creates and manages workspaces, runs commands, and reports their state; commits, pushes, pull requests, merges, and syncs stay with git and your tools.',
     registryTag: 'registry',
     registryTitle: 'One source of truth.',
     registryBody:
@@ -354,7 +354,7 @@ export const en = {
     basesBody: 'api from main, web from release, db from origin/main. Each project remembers where its branch came from.',
     scriptingTag: 'scripting',
     scriptingTitle: 'Pure flags. JSON out.',
-    scriptingBody: 'Every command supports non-interactive flags and --json. No TTY required, no prompts to babysit.',
+    scriptingBody: 'Workspace commands support non-interactive flags and --json. No TTY required, no prompts to babysit.',
     safetyTag: 'safety',
     safetyTitle: 'Deletion that checks first.',
     safetyBody:
@@ -387,7 +387,7 @@ export const en = {
     notes: [
       {
         title: 'Jobs survive the window.',
-        body: 'Close the dashboard and a create, add, remove, or exec job keeps running in the core. Reopen it and reconnect.'
+        body: 'Close the dashboard and a create, add, remove, ws rm, or exec job keeps running in the core. Reopen it and reconnect.'
       },
       {
         title: 'The CLI stays daemonless.',
@@ -399,7 +399,7 @@ export const en = {
       },
       {
         title: 'Integrations belong to the core.',
-        body: 'Agent tool handoff is a core capability, not a client script: GET /api/agent-tools lists the platforms, POST /api/agent-tools/attach runs the handoff, and POST /api/agent-tools/open switches to the tool on that workspace. Orca is the first and its CLI is resolved from GRAZING_ORCA, PATH, the macOS app bundle, or the standard Windows install locations; every client only draws the dialog.'
+        body: 'Agent tool handoff is a core capability, not a client script: GET /api/agent-tools lists the platforms, POST /api/agent-tools/preview checks whether a path maps to an existing project, POST /api/agent-tools/attach runs the handoff, and POST /api/agent-tools/open switches to the tool on that workspace. Orca is the first and its CLI is resolved from GRAZING_ORCA, PATH, the macOS app bundle, or the standard Windows install locations; every client only draws the dialog.'
       },
       {
         title: 'Updates come from the core.',
@@ -427,7 +427,7 @@ export const en = {
       'One workspace per task, one branch across the stack.',
       "Worktrees are isolated; neither agent touches the other's checkout.",
       'AGENTS.md is copied into every workspace.',
-      'Run grazing --skill to print the official agent skill, then embed it in your skill directory.'
+      'Run grazing --skill to print the official embedded agent skill, then save it in your agent\'s skill directory.'
     ],
     workspace: 'workspace',
     editing: 'editing api/src/auth.rs',
@@ -471,7 +471,7 @@ export const en = {
       'One branch across the whole stack. One command to set it up. Describe the work, or type the name yourself. A daemonless CLI, one local core for the dashboard, and no extra state to keep in sync.',
     star: 'Star on GitHub',
     commands: 'See the commands',
-    meta: 'Rust binary · macOS, Linux & Windows · one JSON registry · AI branch names · --json everywhere'
+    meta: 'Rust binary · macOS, Linux & Windows · one JSON registry · AI branch names · --json outputs'
   },
   footer: {
     registry: 'one registry',
