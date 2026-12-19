@@ -53,17 +53,17 @@ export function UpgradeScene({ active, playKey }: SceneProps) {
       <div className="scene-split">
         <div className="scene-panel">
           <div className="panel-label">
-            {copy.version} <b>v0.11.0</b>
+            {copy.version} <b>v0.12.0</b>
           </div>
           <div className="upgrade-versions">
             <div className="upgrade-version">
               <em>{copy.current}</em>
-              <b>v0.10.0</b>
+              <b>v0.11.0</b>
             </div>
             <span className="upgrade-arrow">→</span>
             <div className="upgrade-version is-new" data-version>
               <em>{copy.latest}</em>
-              <b>v0.11.0</b>
+              <b>v0.12.0</b>
             </div>
           </div>
           <div className="upgrade-result" data-result>

@@ -34,7 +34,7 @@ export const zh: Dictionary = {
     core: '核心',
     agents: '智能体',
     quickstart: '快速开始',
-    version: 'v0.10.0'
+    version: 'v0.11.0'
   },
   hero: {
     eyebrow: '多项目 Git Worktree 工作区',
@@ -334,9 +334,9 @@ export const zh: Dictionary = {
       download: '下载 grazing-aarch64-apple-darwin.tar.gz',
       verify: '校验 SHA256SUMS',
       replace: '替换 ~/.local/bin/grazing',
-      restart: '重启 grazing 使用 v0.11.0',
+      restart: '重启 grazing 使用 v0.12.0',
       installed: '已安装 ~/.local/bin/grazing',
-      done: '已更新 v0.10.0 → v0.11.0 · 重启 grazing'
+      done: '已更新 v0.11.0 → v0.12.0 · 重启 grazing'
     }
   },
   features: {
@@ -410,8 +410,8 @@ export const zh: Dictionary = {
       { command: 'grazing service stop', body: '显式停止 Core 及其任务。' }
     ],
     layers: 'schema → protocol → domain · core → server · 客户端',
-    release: '阅读 v0.10.0 更新公告',
-    releaseHref: 'https://github.com/UoMaster/grazing/releases/tag/v0.10.0'
+    release: '阅读 v0.11.0 更新公告',
+    releaseHref: 'https://github.com/UoMaster/grazing/releases/tag/v0.11.0'
   },
   agents: {
     label: '06 — 为智能体而做',
