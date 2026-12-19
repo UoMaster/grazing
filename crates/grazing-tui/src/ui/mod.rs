@@ -1,5 +1,6 @@
 mod activity;
 mod build;
+pub(crate) mod design;
 mod changes;
 mod footer;
 mod logo;

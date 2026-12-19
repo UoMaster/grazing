@@ -1,4 +1,4 @@
-use ratatui::style::{Color, Style};
+use ratatui::style::{Color, Modifier, Style};
 
 mod config;
 mod palette;
@@ -42,11 +42,87 @@ impl Theme {
         Style::new().fg(self.text).bg(self.bg)
     }
 
+    pub fn page(&self) -> Color {
+        self.bg
+    }
+
+    pub fn panel(&self) -> Color {
+        self.panel_bg
+    }
+
+    pub fn control(&self) -> Color {
+        self.surface0
+    }
+
+    pub fn control_active(&self) -> Color {
+        self.surface1
+    }
+
+    pub fn divider(&self) -> Color {
+        self.surface1
+    }
+
+    pub fn text_primary(&self) -> Color {
+        self.text
+    }
+
+    pub fn text_secondary(&self) -> Color {
+        self.subtext0
+    }
+
+    pub fn text_muted(&self) -> Color {
+        self.overlay1
+    }
+
+    pub fn text_faint(&self) -> Color {
+        self.overlay0
+    }
+
+    pub fn accent_color(&self) -> Color {
+        self.accent
+    }
+
+    pub fn danger(&self) -> Color {
+        self.red
+    }
+
+    pub fn warning(&self) -> Color {
+        self.yellow
+    }
+
+    pub fn success(&self) -> Color {
+        self.green
+    }
+
+    pub fn info(&self) -> Color {
+        self.blue
+    }
+
+    pub fn special(&self) -> Color {
+        self.mauve
+    }
+
     pub fn accent_foreground(&self) -> Color {
         self.accent_fg.unwrap_or(match self.panel_bg {
             Color::Reset => self.surface_dim,
             color => color,
         })
+    }
+
+    pub fn on_color(&self, fill: Color) -> Color {
+        if fill == self.accent {
+            return self.accent_foreground();
+        }
+        match (fill, self.bg, self.text) {
+            (Color::Rgb(r, g, b), Color::Rgb(br, bg, bb), Color::Rgb(tr, tg, tb)) => {
+                if contrast((r, g, b), (br, bg, bb)) >= contrast((r, g, b), (tr, tg, tb)) {
+                    self.bg
+                } else {
+                    self.text
+                }
+            }
+            _ => self.accent_foreground(),
+        }
     }
 
     pub fn sidebar(&self) -> Color {
@@ -66,12 +142,46 @@ impl Theme {
         }
         match (color, self.accent) {
             (Color::Rgb(red, green, blue), Color::Rgb(ar, ag, ab)) => Color::Rgb(
-                blend(red, ar, 45),
-                blend(green, ag, 45),
-                blend(blue, ab, 45),
+                blend(red, ar, 22),
+                blend(green, ag, 22),
+                blend(blue, ab, 22),
             ),
             _ => self.overlay0,
         }
+    }
+
+    pub fn selection_fg(&self) -> Color {
+        self.on_color(self.selection())
+    }
+
+    pub fn button_primary(&self) -> Style {
+        Style::new()
+            .fg(self.accent_foreground())
+            .bg(self.accent)
+            .add_modifier(Modifier::BOLD)
+    }
+
+    pub fn button_secondary(&self) -> Style {
+        Style::new().fg(self.text).bg(self.surface0)
+    }
+
+    pub fn button_ghost(&self) -> Style {
+        Style::new().fg(self.text_muted()).bg(self.panel_bg)
+    }
+
+    pub fn button_danger(&self) -> Style {
+        Style::new()
+            .fg(self.on_color(self.red))
+            .bg(self.red)
+            .add_modifier(Modifier::BOLD)
+    }
+
+    pub fn segment_active(&self) -> Style {
+        self.button_primary()
+    }
+
+    pub fn segment_idle(&self) -> Style {
+        Style::new().fg(self.text_muted()).bg(self.surface0)
     }
 
     pub fn hover_bg(&self, bg: Color) -> Color {
@@ -96,7 +206,26 @@ impl Theme {
 }
 
 fn mix(base: u8, target: u8) -> u8 {
-    ((base as u16 * 78 + target as u16 * 22) / 100) as u8
+    ((base as u16 * 90 + target as u16 * 10) / 100) as u8
+}
+
+fn contrast(left: (u8, u8, u8), right: (u8, u8, u8)) -> f32 {
+    let left = luminance(left);
+    let right = luminance(right);
+    let (bright, dark) = if left > right { (left, right) } else { (right, left) };
+    (bright + 0.05) / (dark + 0.05)
+}
+
+fn luminance((red, green, blue): (u8, u8, u8)) -> f32 {
+    let channel = |value: u8| {
+        let value = value as f32 / 255.0;
+        if value <= 0.03928 {
+            value / 12.92
+        } else {
+            ((value + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
 }
 
 fn blend(base: u8, target: u8, weight: u16) -> u8 {
