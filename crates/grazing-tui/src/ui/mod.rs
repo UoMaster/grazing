@@ -47,8 +47,7 @@ fn render_frame(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
     }
     let mut hits = Vec::new();
     let fullscreen = app.view == View::Changes && app.changes.fullscreen;
-    let main;
-    if fullscreen {
+    let main = if fullscreen {
         app.sidebar_visible = false;
         app.focus = crate::app::Focus::Main;
         let content = Rect::new(
@@ -65,7 +64,7 @@ fn render_frame(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
             &mut hits,
             theme,
         );
-        main = Rect::new(area.x, area.y, area.width, area.height);
+        Rect::new(area.x, area.y, area.width, area.height)
     } else {
         let sidebar_width = app.sidebar_width(area.width);
         app.sidebar_visible = sidebar_width > 0;
@@ -134,8 +133,8 @@ fn render_frame(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
             &mut hits,
             theme,
         );
-        main = main_rect;
-    }
+        main_rect
+    };
     if app.overlays.iter().any(|overlay| overlay.dims_background()) {
         widgets::dim(buf, area);
     }
