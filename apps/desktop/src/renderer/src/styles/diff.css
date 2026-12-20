@@ -96,8 +96,8 @@
 .code-text .t { color: #7fd5c2; }
 .code-text .c { color: #78887e; }
 .code-text .n { color: #e8b98a; }
-.code-text .w-add { background: var(--diff-add-word); border-radius: 2px; box-shadow: 0 0 0 1px rgba(125, 210, 155, 0.14); }
-.code-text .w-del { background: var(--diff-del-word); border-radius: 2px; box-shadow: 0 0 0 1px rgba(241, 139, 145, 0.14); }
+.code-text .w-add { background: var(--diff-add-word); border-radius: 2px; box-shadow: 0 0 0 1px var(--diff-add-gutter); }
+.code-text .w-del { background: var(--diff-del-word); border-radius: 2px; box-shadow: 0 0 0 1px var(--diff-del-gutter); }
 .hunk-row {
   height: 26px; display: flex; align-items: center; padding: 0 14px; background: #121914;
   border-top: 1px solid #1c2721; border-bottom: 1px solid #1c2721; font-family: var(--font-mono); font-size: 10.5px;

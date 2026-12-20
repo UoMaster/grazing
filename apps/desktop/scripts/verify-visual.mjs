@@ -218,12 +218,94 @@ async function captureMain() {
     await page.waitForTimeout(500)
     await shot(page, '12-settings-light.png')
 
+    await page.locator('.ws-row').nth(1).click()
+    await page.locator('.wd-title').waitFor()
+    await page.getByRole('tab', { name: /改动/ }).click()
+    await page.locator('.wd-changes-tab .code-row').first().waitFor()
+    if ((await page.locator('.code-row.unified').count()) > 0) {
+      await page.getByRole('button', { name: '统一视图' }).click()
+      await page.locator('.code-row.unified').waitFor({ state: 'detached' })
+    }
+    await page.waitForTimeout(500)
+    checks.lightDiffSplit = await page.evaluate(() => {
+      const bg = (selector) => {
+        const element = document.querySelector(selector)
+        return element ? getComputedStyle(element).backgroundColor : null
+      }
+      const isDarkOpaque = (value) => {
+        const match = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(value)
+        if (!match) return false
+        const alpha = match[4] === undefined ? 1 : Number(match[4])
+        if (alpha < 0.5) return false
+        return (Number(match[1]) * 0.2126 + Number(match[2]) * 0.7152 + Number(match[3]) * 0.0722) / 255 < 0.55
+      }
+      const lns = [...document.querySelectorAll('.wd-changes-tab .side .ln')].map((element) => getComputedStyle(element).backgroundColor)
+      return {
+        contextLn: bg('.side.context .ln'),
+        delLn: bg('.side.del .ln'),
+        addLn: bg('.side.add .ln'),
+        hunkBg: bg('.hunk-row'),
+        omitBg: bg('.collapse-row'),
+        wordAddBg: bg('.w-add'),
+        wordDelBg: bg('.w-del'),
+        darkOpaqueLn: lns.filter(isDarkOpaque).length,
+        sampleLnBackgrounds: [...new Set(lns)].slice(0, 8)
+      }
+    })
+    if (checks.lightDiffSplit.darkOpaqueLn > 0) throw new Error('light split diff contains dark opaque line-number backgrounds')
+    await shot(page, '13-diff-light-split.png')
+
     await page.locator('.ws-row').first().click()
     await page.locator('.wd-title').waitFor()
+    await page.getByRole('tab', { name: /改动/ }).click()
+    await page.locator('.wd-changes-tab .code-row').first().waitFor()
+    await page.locator('.tree-file').filter({ hasText: '.env.example' }).click()
+    await page.locator('.df-path').filter({ hasText: '.env.example' }).waitFor()
+    if ((await page.locator('.code-row.unified').count()) === 0) {
+      await page.getByRole('button', { name: '并排视图' }).click()
+      await page.locator('.code-row.unified').first().waitFor()
+    }
+    await page.locator('.wd-changes-tab .unified-row.side.context .old-ln').first().waitFor()
+    await page.waitForTimeout(450)
+    checks.lightDiffUnified = await page.evaluate(() => {
+      const isDarkOpaque = (value) => {
+        const match = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(value)
+        if (!match) return false
+        const alpha = match[4] === undefined ? 1 : Number(match[4])
+        if (alpha < 0.5) return false
+        return (Number(match[1]) * 0.2126 + Number(match[2]) * 0.7152 + Number(match[3]) * 0.0722) / 255 < 0.55
+      }
+      const rows = [...document.querySelectorAll('.unified-row')]
+      const rowStyle = (rowClass, lnClass, prop) => {
+        const row = rows.find((element) => element.classList.contains(rowClass))
+        const ln = row?.querySelector(`.${lnClass}`)
+        return ln ? getComputedStyle(ln)[prop] : null
+      }
+      const lns = [...document.querySelectorAll('.unified-row .ln')].map((element) => getComputedStyle(element).backgroundColor)
+      return {
+        contextOldBg: rowStyle('context', 'old-ln', 'backgroundColor'),
+        contextNewBg: rowStyle('context', 'new-ln', 'backgroundColor'),
+        contextOldColor: rowStyle('context', 'old-ln', 'color'),
+        addOldBg: rowStyle('add', 'old-ln', 'backgroundColor'),
+        addNewBg: rowStyle('add', 'new-ln', 'backgroundColor'),
+        addColor: rowStyle('add', 'new-ln', 'color'),
+        darkOpaqueLn: lns.filter(isDarkOpaque).length,
+        sampleLnBackgrounds: [...new Set(lns)].slice(0, 8)
+      }
+    })
+    if (
+      checks.lightDiffUnified.darkOpaqueLn > 0 ||
+      checks.lightDiffUnified.contextOldBg !== 'rgb(238, 242, 236)' ||
+      checks.lightDiffUnified.contextNewBg !== 'rgb(238, 242, 236)'
+    ) {
+      throw new Error('light unified diff gutter regression: ' + JSON.stringify(checks.lightDiffUnified))
+    }
+    await shot(page, '14-diff-light-unified.png')
+
     await page.locator('.crumbs .crumb').first().click()
     await page.locator('.t-row').first().waitFor()
     await page.waitForTimeout(400)
-    await shot(page, '13-overview-light.png')
+    await shot(page, '15-overview-light.png')
   } finally {
     const errors = ctx.errors.filter((entry) => entry.startsWith('pageerror'))
     await ctx.close()
@@ -243,7 +325,7 @@ async function captureBench() {
     await page.getByRole('button', { name: /打开改动/ }).first().click()
     await page.locator('.wd-changes-tab .code-row').first().waitFor({ timeout: 15000 })
     await page.waitForTimeout(700)
-    await shot(page, '15-large-diff.png')
+    await shot(page, '17-large-diff.png')
   } finally {
     const errors = ctx.errors.filter((entry) => entry.startsWith('pageerror'))
     await ctx.close()
@@ -258,7 +340,7 @@ async function captureDisconnected() {
     await control({ action: 'outage', value: true })
     await page.locator('.off-title').waitFor({ timeout: 10000 })
     await page.waitForTimeout(450)
-    await shot(page, '14-disconnected.png')
+    await shot(page, '16-disconnected.png')
   } finally {
     const errors = ctx.errors.filter((entry) => entry.startsWith('pageerror'))
     await ctx.close()
@@ -269,7 +351,7 @@ async function captureDisconnected() {
 rmSync(outDir, { recursive: true, force: true })
 mkdirSync(outDir, { recursive: true })
 await captureMain()
-if (!only || '14-disconnected'.includes(only)) await captureDisconnected()
-if (!only || '15-large-diff.png'.includes(only)) await captureBench()
+if (!only || '16-disconnected'.includes(only)) await captureDisconnected()
+if (!only || '17-large-diff.png'.includes(only)) await captureBench()
 writeFileSync(join(outDir, 'manifest.json'), JSON.stringify({ viewport: { width: 1512, height: 982, deviceScaleFactor: 2 }, screenshots: manifest, checks }, null, 2))
 console.log(`visual verification captured ${manifest.length} screenshots`)

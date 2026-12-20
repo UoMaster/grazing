@@ -7,11 +7,11 @@
   "version": "1.0.0",
   "minimumSystemVersion": "13.0",
   "icon": "build/icon.icns",
-  "appBytes": 281681920,
-  "appMiB": 268.63,
-  "dmgBytes": 134455279,
-  "dmgMiB": 128.22,
-  "asarBytes": 11298468,
+  "appBytes": 281706496,
+  "appMiB": 268.66,
+  "dmgBytes": 134904532,
+  "dmgMiB": 128.65,
+  "asarBytes": 11299263,
   "asarMiB": 10.78,
   "codesign": {
     "verified": true,
@@ -29,6 +29,10 @@
   },
   "releaseCheck": {
     "ready": false,
-    "missing": ["CSC_NAME", "notarizationCredentials", "GRAZING_DESKTOP_UPDATE_URL"]
+    "missing": [
+      "CSC_NAME",
+      "notarizationCredentials",
+      "GRAZING_DESKTOP_UPDATE_URL"
+    ]
   }
 }

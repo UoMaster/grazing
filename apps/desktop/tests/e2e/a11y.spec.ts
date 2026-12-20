@@ -100,3 +100,84 @@ test('disconnected state and light theme pass automated accessibility checks', a
   await expect(page.locator('html')).toHaveClass(/theme-light/)
   await scan(page, 'settings light')
 })
+
+test('light theme diff gutters pass contrast checks across split unified and modes', async () => {
+  launched = await launchApp()
+  const { page } = launched
+  await waitForOverview(page)
+  await page.keyboard.press('Meta+Comma')
+  await page.locator('.set-title').waitFor()
+  await page.getByRole('radio', { name: /浅色/ }).click()
+  await expect(page.locator('html')).toHaveClass(/theme-light/)
+  await page.locator('.ws-row').nth(1).click()
+  await expect(page.locator('.wd-title')).toHaveText('探索前台创建技能')
+  await page.getByRole('tab', { name: /改动/ }).click()
+  await expect(page.locator('.wd-changes-tab .code-row').first()).toBeVisible()
+  if ((await page.locator('.code-row.unified').count()) > 0) {
+    await page.getByRole('button', { name: '统一视图' }).click()
+    await expect(page.locator('.code-row.unified')).toHaveCount(0)
+  }
+  const splitGutters = await page.evaluate(() => {
+    const bg = (selector: string) => {
+      const element = document.querySelector(selector)
+      return element ? getComputedStyle(element).backgroundColor : null
+    }
+    const lns = [...document.querySelectorAll('.wd-changes-tab .side .ln')].map((element) => getComputedStyle(element).backgroundColor)
+    return { context: bg('.side.context .ln'), del: bg('.side.del .ln'), add: bg('.side.add .ln'), hunk: bg('.hunk-row'), omit: bg('.collapse-row'), lns }
+  })
+  expect(splitGutters.context).toBe('rgb(238, 242, 236)')
+  expect(splitGutters.del).toBe('rgba(180, 50, 58, 0.12)')
+  expect(splitGutters.add).toBe('rgba(38, 132, 82, 0.14)')
+  expect(splitGutters.hunk).toBe('rgb(240, 243, 238)')
+  expect(splitGutters.omit).toBe('rgb(244, 246, 242)')
+  expect(splitGutters.lns.some((value) => /^rgb\(12, 16, 14\)$|^rgb\(16, 35, 26\)$|^rgb\(34, 20, 22\)$/.test(value))).toBe(false)
+  await scan(page, 'light diff split')
+
+  await page.getByRole('button', { name: '并排视图' }).click()
+  await expect(page.locator('.code-row.unified').first()).toBeVisible()
+  await scan(page, 'light diff unified nuxt')
+
+  await page.locator('.ws-row').first().click()
+  await expect(page.locator('.wd-title')).toHaveText('升级云端浏览器功能')
+  await page.getByRole('tab', { name: /改动/ }).click()
+  await expect(page.locator('.wd-changes-tab .code-row').first()).toBeVisible()
+  if ((await page.locator('.code-row.unified').count()) === 0) {
+    await page.getByRole('button', { name: '并排视图' }).click()
+    await expect(page.locator('.code-row.unified').first()).toBeVisible()
+  }
+  await page.locator('.tree-file').filter({ hasText: '.env.example' }).click()
+  await expect(page.locator('.df-path')).toContainText('.env.example')
+  await expect(page.locator('.wd-changes-tab .unified-row.side.context .old-ln').first()).toBeVisible()
+  const unifiedGutters = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('.unified-row')]
+    const rowBg = (rowClass: string, lnClass: string) => {
+      const row = rows.find((element) => element.classList.contains(rowClass))
+      const ln = row?.querySelector(`.${lnClass}`)
+      return ln ? getComputedStyle(ln).backgroundColor : null
+    }
+    const lns = [...document.querySelectorAll('.unified-row .ln')].map((element) => getComputedStyle(element).backgroundColor)
+    return {
+      contextOld: rowBg('context', 'old-ln'),
+      contextNew: rowBg('context', 'new-ln'),
+      addOld: rowBg('add', 'old-ln'),
+      addNew: rowBg('add', 'new-ln'),
+      lns
+    }
+  })
+  expect(unifiedGutters.contextOld).toBe('rgb(238, 242, 236)')
+  expect(unifiedGutters.contextNew).toBe('rgb(238, 242, 236)')
+  expect(unifiedGutters.addOld).toBe('rgba(38, 132, 82, 0.14)')
+  expect(unifiedGutters.addNew).toBe('rgba(38, 132, 82, 0.14)')
+  expect(unifiedGutters.lns.some((value) => /^rgb\(12, 16, 14\)$|^rgb\(16, 35, 26\)$|^rgb\(34, 20, 22\)$/.test(value))).toBe(false)
+  await scan(page, 'light diff unified env')
+
+  await page.getByRole('radio', { name: /基准/ }).click()
+  await expect(page.locator('.wd-changes-tab .unified-row.side.context .old-ln').first()).toBeVisible()
+  await scan(page, 'light diff unified base')
+  await page.getByRole('radio', { name: /已暂存/ }).click()
+  await expect(page.locator('.diff-state')).toBeVisible()
+  await expect(page.locator('.wd-changes-tab .side .ln')).toHaveCount(0)
+  await scan(page, 'light diff staged empty')
+  await page.getByRole('radio', { name: /未暂存/ }).click()
+  await expect(page.locator('.wd-changes-tab .code-row').first()).toBeVisible()
+})

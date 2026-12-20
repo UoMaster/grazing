@@ -13,16 +13,17 @@
 | 项目 | 结果 |
 | --- | --- |
 | 单元测试（Vitest） | 3 个文件 / 18 个测试全部通过 |
-| E2E（Playwright Electron） | 10 个 spec / 47 个测试全部通过（约 1.3 分钟） |
-| 无障碍（axe-core WCAG 2.1 A/AA） | 关键/严重违规 0；覆盖 11+ 关键页面与弹窗 |
-| 真实渲染截图 | 15 张，全部 3024×1964（1512×982@2x），已保留在 `verification/screenshots/` |
+| E2E（Playwright Electron） | 10 个 spec / 48 个测试全部通过（约 1.3 分钟） |
+| 无障碍（axe-core WCAG 2.1 A/AA） | 关键/严重违规 0；覆盖 12+ 关键页面、弹窗与浅色 diff 全状态 |
+| 浅色 diff 专项 | split/unified、working/staged/base 全状态与词级/查找高亮 token 化；旧行号暗底修复；axe 0 违规 |
+| 真实渲染截图 | 17 张，全部 3024×1964（1512×982@2x），已保留在 `verification/screenshots/` |
 | 真实 Core 只读验证 | 通过（Core v0.11.1；3 工作区 / 8 项目；仅 GET/SSE；无写入） |
-| 冷启动到首屏（中位数） | 进程启动到 `list-ready` DOM 提交 **297.25 ms**；spawn 到就绪 **407 ms**（达标 ≤1.0 s / 目标 ≤500 ms） |
-| 大 diff 首屏（6,670 配对行 / 1.01 MB patch） | 点击到首行可见 **53.25 ms**（内部 DOM 提交 32.5–37.0 ms；达标 ≤200 ms） |
-| 大 diff 5 秒连续滚动 | **119.97 fps**，平均 8.33 ms，p95 8.9 ms，0 长任务，0 掉帧（达标 ≥60 fps） |
-| idle RSS（硬门槛 ≤300 MiB） | **469.7 MiB — 未达标**（Electron 栈地板上限，见 §6） |
-| 大 diff 内存增量（目标 ≤80 MiB） | **+128.1 MiB — 未达标**（见 §6） |
-| 打包 | `.app` 268.63 MiB、DMG 128.22 MiB、asar 10.78 MB；ad-hoc + hardened runtime 签名校验通过；DMG CRC 校验通过 |
+| 冷启动到首屏（中位数） | 进程启动到 `list-ready` DOM 提交 **301.76 ms**；spawn 到就绪 **412 ms**（达标 ≤1.0 s / 目标 ≤500 ms） |
+| 大 diff 首屏（6,670 配对行 / 1.01 MB patch） | 点击到首行可见 **51.20 ms**（内部 DOM 提交 30.7–33.1 ms；达标 ≤200 ms） |
+| 大 diff 5 秒连续滚动 | **119.96 fps**，平均 8.33 ms，p95 9.5 ms，0 长任务，0 掉帧（达标 ≥60 fps） |
+| idle RSS（硬门槛 ≤300 MiB） | **467.0 MiB — 未达标**（Electron 栈地板上限，见 §6） |
+| 大 diff 内存增量（目标 ≤80 MiB） | **+128.8 MiB — 未达标**（见 §6） |
+| 打包 | `.app` 268.66 MiB、DMG 128.65 MiB、asar 10.78 MB；ad-hoc + hardened runtime 签名校验通过；DMG CRC 校验通过 |
 | 正式发布签名/公证 | 未配置 Developer ID / 公证 / 更新 feed；`release:check` 明确报缺项；`spctl` 拒绝 ad-hoc 属预期 |
 
 **诚实结论**：功能、交互、视觉对齐、自动测试、无障碍自动扫描、真实 Core 只读链路、冷启动、大 diff 首屏与滚动性能全部通过；Electron 栈的 idle RSS 与打开大 diff 的内存增量仍不满足设计硬门槛（`≤300 MiB` / `≤80 MiB`），这是按决策保留 Electron 栈后的真实缺口，未做任何数据粉饰。
@@ -52,14 +53,14 @@
 | `settings.spec.ts` | 5 | 主题/动态效果/恢复窗口即时生效并持久化、语言 PUT Core/菜单切换/失败回滚重试、侧栏宽度重置/退出确认/代理工具刷新/快捷键帮助/关于、断连时设置可用与语言禁用、重启恢复主题/语言/侧栏/上次工作区 |
 | `palette.spec.ts` | 4 | 上下文分组/中英文过滤/最近使用/空态、键盘导航与 `⌘1–9`、焦点还原/菜单动作/IME 组合、全局快捷键/输入保护/快捷键帮助/斜杠聚焦 |
 | `lifecycle.spec.ts` | 3 | 启动断连诊断复制（无 token）/ensure 失败/自动恢复、断连清空陈旧视图并自动重同步、Core 重启识别与运行中 job 已中断提示 |
-| `a11y.spec.ts` | 3 | axe-core 扫描总览、详情、详情内改动 Tab、命令面板、设置、快捷键弹窗、向导、移除、附加、断连、浅色主题 |
+| `a11y.spec.ts` | 4 | axe-core 扫描总览、详情、详情内改动 Tab、命令面板、设置、快捷键弹窗、向导、移除、附加、断连、浅色主题；新增浅色 diff split/unified/working/base/空态 staged 的 gutter 计算样式与对比度断言 |
 
 注：验证过程中临时调试 spec 已删除，最终仓库只保留上述 10 个正式 spec。
 
 ### 2.3 无障碍
 
 - 规则集：`wcag2a`、`wcag2aa`、`wcag21a`、`wcag21aa`（禁用 `region` 地标规则），以 critical / serious 为阻断阈值。
-- 修复记录：对比度 token（`--text-4` 深/浅色、浅色 `--text-3`、diff 词级高亮底色、注释 token、keycap）、`label-content-name-mismatch`（移除工具栏/树/代码格上覆盖可见文本的 `aria-label`）、快捷键滚动区域 `tabIndex`。
+- 修复记录：对比度 token（`--text-4` 深/浅色、浅色 `--text-3`、`--diff-add-text`/`--diff-del-text` 浅色加深、diff 词级/查找高亮底色、注释 token、keycap）、`label-content-name-mismatch`（移除工具栏/树/代码格上覆盖可见文本的 `aria-label`）、快捷键滚动区域 `tabIndex`。
 - 模态/弹窗焦点陷阱、焦点归还、安全初始焦点（移除计划取消聚焦、附加名称输入聚焦、向导目录聚焦）等由 E2E 断言覆盖。
 - 未执行 VoiceOver 人工走查（环境限制），列为后续人工项。
 
@@ -68,7 +69,7 @@
 ## 3. 真实渲染视觉验收
 
 脚本：`node scripts/verify-visual.mjs`（`corepack pnpm@10.34.10 verify:visual`）
-输出：`verification/screenshots/`（15 张 3024×1964 PNG）与 `verification/screenshots/manifest.json`
+输出：`verification/screenshots/`（17 张 3024×1964 PNG）与 `verification/screenshots/manifest.json`
 
 - 通过 CDP `Emulation.setDeviceMetricsOverride` 强制 1512×982 @2x，全部截图尺寸一致。
 - 使用隔离临时 HOME + mock Core（fixture 来自真实 Core 只读 GET 录制），因此截图显示绝对路径且诊断行显示 `~/.grazing/service.json`；真实用户 HOME 下路径会按 home 缩写。
@@ -88,9 +89,11 @@
 | `10-remove-dialog.png` | 移除计划（阻断态、选项、阻断原因） | 与设计稿 06 一致 |
 | `11-attach-orca.png` | 附加到 Orca 弹窗（创建预览） | 名称校验/预览/按钮状态正常 |
 | `12-settings-light.png` | 浅色设置页（主题卡片、实时预览、数据边界） | 与设计稿 07 一致 |
-| `13-overview-light.png` | 浅色总览 | 浅色 token 对比度/层级正常 |
-| `14-disconnected.png` | 深色断连页（诊断信息、复制、启动 Core 并重试、自动重试说明） | 与设计稿 08 一致；显示 `~/.grazing/service.json`、无 token |
-| `15-large-diff.png` | 合成 20 文件 / 6,670 配对行大 diff（详情内改动 Tab） | 虚拟滚动首屏正常，文件树 20 文件 |
+| `13-diff-light-split.png` | **浅色并排 diff**（`nuxt.config.ts`：3 hunk、省略条、删除/新增/上下文、词级新增高亮） | 浅色 gutter/hunk/省略条/增删行全部使用浅色 token；旧/新行号可读，axe 0 违规 |
+| `14-diff-light-unified.png` | **浅色统一视图**（`zhilin-agent/.env.example`，复现老板反馈场景） | 上下文与新增行的旧/新行号列均为浅色 gutter（`rgb(238,242,236)` / 绿 tint）；无暗色行号底残留；axe 0 违规 |
+| `15-overview-light.png` | 浅色总览 | 浅色 token 对比度/层级正常 |
+| `16-disconnected.png` | 深色断连页（诊断信息、复制、启动 Core 并重试、自动重试说明） | 与设计稿 08 一致；显示 `~/.grazing/service.json`、无 token |
+| `17-large-diff.png` | 合成 20 文件 / 6,670 配对行大 diff（详情内改动 Tab） | 虚拟滚动首屏正常，文件树 20 文件 |
 
 ### 3.1 老板反馈修复证据：详情 Tab 栏左对齐
 
@@ -121,6 +124,19 @@
   - 详情内嵌 `改动` Tab 按 `esc` 返回同工作区详情 `概览` Tab（不跳回全局总览）。
 - 修复过程中发现并解决：Radix Tabs 默认 `activationMode="automatic"` 会在弹窗关闭归还焦点到旧 Tab 触发器时重新触发 `onValueChange('overview')`，导致命令面板执行“打开改动”后被旧 Tab 抢回；改为 `activationMode="manual"`，并补了回归测试。
 - 快捷键帮助/文案/英文文案同步更新（`--changed interactions / shortcuts`）。
+
+### 3.4 老板反馈修复：浅色模式 diff 行号/gutter 残留暗色
+
+- 复现：浅色主题下 `zhilin-agent/.env.example` 统一视图（以及所有 unified 上下文行），旧行号列背景是 `rgb(12, 16, 14)`（`#0c100e` 深色），深色数字压深底几乎不可读；新行号列正常浅色。根因：`.unified-row.side.context .ln.old-ln { background: #0c100e }`（特异性 0,5,0）高于 `.theme-light .unified-row.side .ln`（0,4,0），浅色覆盖未生效；同时 split/unified 的 add/del gutter 与 hunk/omit 背景使用了硬编码 `#f6e9ea/#e7f3eb/#f1f4f0/#f4f6f2`，未统一走浅色 token。
+- 修复（`src/renderer/src/styles/tokens.css`、`extra.css`、`diff.css`）：
+  - 浅色 unified 旧/新行号：上下文行统一 `background: var(--bg-gutter); color: var(--text-3)`（显式补 `.theme-light .unified-row.side.context .ln.old-ln` 更高特异性规则，并给 add/del 的 `.ln.old-ln` 同等覆盖）；add 行 `var(--diff-add-gutter)` + `var(--diff-add-text)`，del 行 `var(--diff-del-gutter)` + `var(--diff-del-text)`。
+  - 浅色 split：上下文 `var(--bg-gutter)`、add `var(--diff-add-gutter)`、del `var(--diff-del-gutter)`、blank `var(--bg-surface-2)`；代码文字 `var(--text)`、注释 `var(--text-3)`。
+  - hunk/省略/列头/查找栏：`var(--bg-surface-2)`/`var(--bg-code)`/`var(--border-soft)`；查找高亮新增并改用 `--diff-find-bg/--diff-find-ring/--diff-find-current/--diff-find-current-fg`（深/浅两套 token）；词级高亮底色继续使用 `--diff-add-word`/`--diff-del-word`，描边改为 `--diff-add-gutter`/`--diff-del-gutter`。
+  - 对比度：浅色 `--diff-add-text` 从 `#217548` 加深为 `#1b6a40`，`--diff-del-text` 从 `#b4323a` 加深为 `#a32a31`。gutter 上合成背景对比度由 add **4.13** / del **4.35** 提升为 add **4.81** / del **5.13**；词级高亮上 add **5.05** / del **5.44**；行背景上与内容区上均 ≥5.4。
+- 验证：
+  - `verification/screenshots/manifest.json` 实测：`lightDiffSplit` 中 context `rgb(238,242,236)`、del `rgba(180,50,58,0.12)`、add `rgba(38,132,82,0.14)`、hunk `rgb(240,243,238)`、omit `rgb(244,246,242)`，`darkOpaqueLn: 0`；`lightDiffUnified` 中 `contextOldBg=contextNewBg=rgb(238,242,236)`、`contextOldColor=rgb(85,98,91)`、`addOldBg=addNewBg=rgba(38,132,82,0.14)`、`addColor=rgb(27,106,64)`，`darkOpaqueLn: 0`。脚本对暗色不透明行号底做硬失败断言。
+  - 新增 E2E `a11y.spec.ts` 第 4 个测试：浅色下检查 split（nuxt.config.ts 删除/新增/上下文/hunk/省略/词级）与 unified（`.env.example`、模式切到基准、已暂存空态、回未暂存）行号/gutter 计算样式，并用 axe-core 扫描全部状态；结果 0 critical/serious（修复过程中 axe 捕获浅色新增行号对比度 4.13，删除行号按同公式计算为 4.35，均已通过加深 token 修复）。
+  - 新增真实渲染截图：`verification/screenshots/13-diff-light-split.png`（浅色并排，含删除/新增/上下文/hunk/省略）与 `14-diff-light-unified.png`（浅色统一视图 `zhilin-agent/.env.example`，旧/新行号均浅色背景）；逐屏检查确认无暗色残留、层级/圆角/对齐正常。
 
 ---
 
@@ -161,27 +177,27 @@
 
 | 指标 | 设计门槛 / 目标 | 实测（5 次中位数） | 状态 |
 | --- | --- | --- | --- |
-| 冷启动到首屏可交互（进程启动 → `list-ready` DOM 提交） | 硬门槛 ≤1.0 s；目标 ≤500 ms | **297.25 ms**（window ready 209.22 ms；spawn→ready 407 ms） | 达标 |
-| idle RSS（首屏后静置 ~3.3 s，主进程树 RSS 中位数） | 硬门槛 ≤300 MiB | **469.7 MiB**（主进程 ~170 MiB + renderer ~165 MiB + 两个 helper ~87/44.5 MiB，4 进程） | **未达标** |
-| 大 diff 首屏（1,014,119 B，6,670 配对行，点击“打开改动”到首行可见） | ≤200 ms | **53.25 ms**（页面内 DOM 提交 32.5–37.0 ms；parse 2.9 ms；后台高亮 144.9 ms 在首屏后完成） | 达标 |
-| 大 diff 5 秒连续滚动 FPS（rAF 统计） | ≥60 fps（120Hz 屏目标 100+） | **119.97 fps**（平均帧 8.33 ms，p95 8.9 ms，p99 9.3 ms，最大 9.4 ms，>25ms 0 帧，长任务 0，最多 52 个可见行/共 6,671 行） | 达标 |
-| 大 diff 内存增量（总览 RSS → 打开大 diff 后 RSS） | ≤80 MiB | **+128.1 MiB**（490.6 → 618.7 MiB；滚动 5 s 后 729.2 MiB） | **未达标** |
-| `.app` 体积 | 基线 275 MiB | **268.63 MiB**（281,681,920 B） | 优于基线 |
-| DMG 体积 | — | **128.22 MiB**（134,455,279 B） | — |
+| 冷启动到首屏可交互（进程启动 → `list-ready` DOM 提交） | 硬门槛 ≤1.0 s；目标 ≤500 ms | **301.76 ms**（window ready 202.12 ms；spawn→ready 412 ms） | 达标 |
+| idle RSS（首屏后静置 ~3.3 s，主进程树 RSS 中位数） | 硬门槛 ≤300 MiB | **467.0 MiB**（主进程 ~170 MiB + renderer ~165 MiB + 两个 helper ~87/44.5 MiB，4 进程） | **未达标** |
+| 大 diff 首屏（1,014,119 B，6,670 配对行，点击“打开改动”到首行可见） | ≤200 ms | **51.20 ms**（页面内 DOM 提交 30.7–33.1 ms；parse ~3 ms；后台高亮 ~141 ms 在首屏后完成） | 达标 |
+| 大 diff 5 秒连续滚动 FPS（rAF 统计） | ≥60 fps（120Hz 屏目标 100+） | **119.96 fps**（平均帧 8.33 ms，p95 9.5 ms，p99 10.3 ms，最大 10.4 ms，>25ms 0 帧，长任务 0，最多 52 个可见行/共 6,671 行） | 达标 |
+| 大 diff 内存增量（总览 RSS → 打开大 diff 后 RSS） | ≤80 MiB | **+128.8 MiB**（487.0 → 615.8 MiB；滚动 5 s 后 725.3 MiB） | **未达标** |
+| `.app` 体积 | 基线 275 MiB | **268.66 MiB**（281,706,496 B） | 优于基线 |
+| DMG 体积 | — | **128.65 MiB**（134,904,532 B） | — |
 | `app.asar` 体积 | — | **10.78 MB**（11,298,468 B） | — |
-| 初始 renderer JS / CSS | — | 1,748,826 B（约 1.70 MiB）/ 151,367 B（约 148 KiB）；Worker 488,397 B；懒加载块见 `results.json` | — |
+| 初始 renderer JS / CSS | — | 1,748,826 B（约 1.70 MiB）/ 152,103 B（约 149 KiB）；Worker 488,397 B；懒加载块见 `results.json` | — |
 
 补充观察：
 
-- 冷启动第 1 次在新签名打包后首次由 LaunchServices 启动时出现 `spawn→ready` 3,774 ms 的一次性系统校验延迟（其 `processStart→ready` 仍为 318.5 ms）；第 2–5 次 spawn→ready 为 402–420 ms，中位数 407 ms。设计口径的进程启动→首屏 5 次中位数 297.25 ms 达标。
+- 冷启动第 1 次在新签名打包后首次由 LaunchServices 启动时出现 `spawn→ready` 1,966 ms 的一次性系统校验延迟（其 `processStart→ready` 仍为 322.4 ms）；第 2–5 次 spawn→ready 为 402–417 ms，中位数 412 ms。设计口径的进程启动→首屏 5 次中位数 301.76 ms 达标。
 - 滚动基准为 5 秒内从大 diff 12% 扫到 72%（约 8.8 万 px）的连续滚动；窗口保持前台/置顶，120Hz 显示器下接近满帧。
 - 已实施的内存/启动优化：
   1. 仅主进程实际需要的 `zod`、`electron-updater` 保留在 `dependencies`，其余渲染依赖移至 `devDependencies` 由 Vite 打包；`.app` 从 328.4 MB 降到 268.6 MiB，asar 从 ~55 MiB 降到 10.78 MB。
   2. 次要视图/弹窗（设置、向导、移除、附加、快捷键）按需懒加载；初始 renderer JS 从 2.42 MB 降到 1.75 MB；CommandPalette/DiffView 保持预加载避免首次按键竞争。
   3. Worker 不可用时的 Lezer 回退改为动态 import，把全部 Lezer 解析器移出初始 bundle；`electron-updater` 改为仅显式启用时动态导入。
-  4. 大 patch 渐进高亮：主线程先解析（2.9 ms）并立即渲染未着色行，Worker 后台完成语法高亮后局部更新；首屏从 ~800 ms 降到 53 ms。
-  5. 初始空闲高亮时内存由约 481 MiB 降到 469.7 MiB（约 −12 MiB），大 diff 增量仍为 +128 MiB；Electron 45 主进程/多进程基线本身约 421 MiB（同机对 baseline `.app` 直接启动 3.5 s 后 `ps` 树实测：主 168 + helper 77 + 44 + renderer 132 = 421 MiB），因此 300 MiB 硬门槛在 Electron 栈上无法通过，需按设计稿评估 Tauri 2/WKWebView 或更深的内存策略。
-  6. 5 MB patch 流式解析/分片与逐视口 token 裁剪尚未实现；当前大 diff 仍会把完整解析结果与 token 保活在查询缓存，滚动期间 V8 堆继续增长（滚动后 729 MiB），是后续优化重点。
+  4. 大 patch 渐进高亮：主线程先解析（~3 ms）并立即渲染未着色行，Worker 后台完成语法高亮后局部更新；首屏从 ~800 ms 降到 51 ms。
+  5. 初始空闲高亮时内存由约 481 MiB 降到 467.0 MiB，大 diff 增量仍为 +128.8 MiB；Electron 45 主进程/多进程基线本身约 421 MiB（同机对 baseline `.app` 直接启动 3.5 s 后 `ps` 树实测：主 168 + helper 77 + 44 + renderer 132 = 421 MiB），因此 300 MiB 硬门槛在 Electron 栈上无法通过，需按设计稿评估 Tauri 2/WKWebView 或更深的内存策略。
+  6. 5 MB patch 流式解析/分片与逐视口 token 裁剪尚未实现；当前大 diff 仍会把完整解析结果与 token 保活在查询缓存，滚动期间 V8 堆继续增长（滚动后 725.3 MiB），是后续优化重点。
 
 ---
 
@@ -206,11 +222,11 @@
 
 ## 8. 已知缺口、偏差与后续建议
 
-1. **性能硬门槛未过**：idle RSS（469.7 vs ≤300 MiB）与大 diff 内存增量（+128.1 vs ≤80 MiB）未达标，已在 §6 给出同机基线对照与优化记录；若继续 Electron 栈，需要更深的内存治理（逐视口 token/流式解析/Worker 退出与堆裁剪），或按设计稿评估 Tauri 2 栈。本次未擅自切换技术栈。
+1. **性能硬门槛未过**：idle RSS（467.0 vs ≤300 MiB）与大 diff 内存增量（+128.8 vs ≤80 MiB）未达标，已在 §6 给出同机基线对照与优化记录；若继续 Electron 栈，需要更深的内存治理（逐视口 token/流式解析/Worker 退出与堆裁剪），或按设计稿评估 Tauri 2 栈。本次未擅自切换技术栈。
 2. **真实 Core 写操作未验证**：按要求写/删除/附件/设置 PUT/取消等只在隔离 mock Core 上验证；真实 Core 仅做只读 GET/SSE 验证。
 3. **截图限制**：页面截图不含 macOS 原生标题栏红绿灯；视觉验收使用隔离临时 HOME 导致截图显示绝对路径；原生菜单栏截图未包含。
 4. **无障碍人工项**：未执行 VoiceOver 实测；自动 axe 扫描（wcag2a/aa/21a/21aa，排除 region）无 critical/serious 违规。
-5. **Diff bake-off 局限**：CM6 侧在 jsdom 中测量创建时间，未做真实 Chromium 首屏/滚动/内存对比；自定义阅读器在 6,670 行场景已由应用基准验证（53.25 ms / 119.97 fps）。
+5. **Diff bake-off 局限**：CM6 侧在 jsdom 中测量创建时间，未做真实 Chromium 首屏/滚动/内存对比；自定义阅读器在 6,670 行场景已由应用基准验证（51.20 ms / 119.96 fps）。
 6. **正式签名/公证/自动更新**：尚未配置，需按 §7 待办完成；当前仅 ad-hoc 本地包，`spctl` 拒绝属预期。
 7. **平台范围**：本轮仅在 macOS arm64 真机验证；Windows/Linux 未验证（`scripts/check-windows.sh` 仅做 Core crate 编译检查通过，未产生桌面端 Windows 包）。
 8. **交互细节**：专注模式默认隐藏侧栏，可通过工具栏显隐侧栏；`⌘D` 默认进入详情改动 Tab（不再直接全屏），`⇧⌘D` 进入专注阅读；历史持久化的 `diff` 视图恢复时仍优先恢复专注视图，`esc` 可回到详情改动 Tab。
