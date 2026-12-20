@@ -1,0 +1,35 @@
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "PingFang SC", monospace; --bg-window: #0b0e0d;
+  --bg-sidebar: #0c100e; --bg-content: #101412; --bg-surface: #141a17; --bg-surface-2: #1a211d; --bg-input: #101512;
+  --bg-hover: rgba(232, 236, 230, 0.045); --bg-selected: #1b2a21; --bg-selected-strong: #223529; --bg-code: #0d110f;
+  --bg-gutter: #0b0f0d; --border-sidebar: #1a211d; --border: #202822; --border-soft: #1a211c; --border-strong: #2d3931;
+  --text: #e7ece5; --text-2: #b3bdb4; --text-3: #86938a; --text-4: #7d8a81; --accent: #a8d98b; --accent-hover: #bbe5a3;
+  --accent-fg: #0e1a0b; --accent-soft: rgba(168, 217, 139, 0.12); --accent-line: rgba(168, 217, 139, 0.42);
+  --green: #8dd7a4; --amber: #e6c277; --red: #f18b91; --blue: #8ab7ff; --purple: #c9acf2; --teal: #7fd5c2;
+  --peach: #e8b98a; --amber-soft: rgba(230, 194, 119, 0.13); --amber-line: rgba(230, 194, 119, 0.32);
+  --red-soft: rgba(241, 139, 145, 0.11); --red-line: rgba(241, 139, 145, 0.32);
+  --green-soft: rgba(141, 215, 164, 0.12); --green-line: rgba(141, 215, 164, 0.32);
+  --diff-add-bg: rgba(125, 210, 155, 0.105); --diff-add-gutter: rgba(125, 210, 155, 0.17);
+  --diff-add-word: rgba(125, 210, 155, 0.14); --diff-add-text: #93d9ac; --diff-del-bg: rgba(241, 139, 145, 0.10);
+  --diff-del-gutter: rgba(241, 139, 145, 0.16); --diff-del-word: rgba(241, 139, 145, 0.12); --diff-del-text: #ee989d;
+  --shadow-overlay: 0 28px 80px rgba(0, 0, 0, 0.62), 0 4px 16px rgba(0, 0, 0, 0.45);
+  --shadow-menu: 0 12px 36px rgba(0, 0, 0, 0.5); --radius-xs: 4px; --radius-sm: 5px; --radius-md: 7px;
+  --radius-lg: 10px; --radius-xl: 12px;
+}
+.theme-light {
+  --bg-window: #eef0ec; --bg-sidebar: #f1f3ef; --bg-content: #fafbf9; --bg-surface: #ffffff; --bg-surface-2: #f0f3ee;
+  --bg-input: #f5f7f3; --bg-hover: rgba(25, 38, 28, 0.045); --bg-selected: #e3eedd; --bg-selected-strong: #d5e7cd;
+  --bg-code: #f4f6f2; --bg-gutter: #eef2ec; --border-sidebar: #e0e6de; --border: #e2e7e0; --border-soft: #eaeee8;
+  --border-strong: #cbd5ca; --text: #1a211c; --text-2: #47534b; --text-3: #55625b; --text-4: #65726a;
+  --accent: #2f6c3a; --accent-hover: #275b31; --accent-fg: #f7fbf5; --accent-soft: #e3f0de;
+  --accent-line: rgba(47, 108, 58, 0.45); --green: #217548; --amber: #8c5c00; --red: #b4323a; --blue: #255da8;
+  --purple: #6c42a8; --teal: #146f64; --peach: #8c5520; --amber-soft: #f8f0dd; --amber-line: #e6d2a2;
+  --red-soft: #f9e8e8; --red-line: #e7bcbe; --green-soft: #e4f1e8; --green-line: #b5d6c1;
+  --diff-add-bg: rgba(38, 132, 82, 0.09); --diff-add-gutter: rgba(38, 132, 82, 0.14);
+  --diff-add-word: rgba(38, 132, 82, 0.10); --diff-add-text: #217548; --diff-del-bg: rgba(180, 50, 58, 0.08);
+  --diff-del-gutter: rgba(180, 50, 58, 0.12); --diff-del-word: rgba(180, 50, 58, 0.08); --diff-del-text: #b4323a;
+  --shadow-overlay: 0 28px 80px rgba(20, 30, 24, 0.20), 0 4px 16px rgba(20, 30, 24, 0.10);
+  --shadow-menu: 0 12px 36px rgba(20, 30, 24, 0.16);
+}

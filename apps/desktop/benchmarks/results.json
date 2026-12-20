@@ -1,0 +1,1545 @@
+{
+  "generatedAt": "2026-12-20T06:25:34.119Z",
+  "system": {
+    "os": "macOS 27.3 (26C62)",
+    "chip": "Apple M4 Pro",
+    "memoryGb": 48,
+    "node": "v24.22.1",
+    "loadAverage": "{ 3.73 3.77 4.55 }"
+  },
+  "binary": {
+    "mode": "packaged",
+    "executable": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop",
+    "appPath": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app"
+  },
+  "artifacts": {
+    "mode": "packaged",
+    "executable": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop",
+    "appBytes": 281681920,
+    "appMiB": 268.6,
+    "asarBytes": 11298468,
+    "asarMiB": 10.78,
+    "rendererAssets": [
+      {
+        "name": "AttachDialog-5ZxkHM8_.js",
+        "bytes": 16566
+      },
+      {
+        "name": "CreateWizard-CMTA_HzX.js",
+        "bytes": 61143
+      },
+      {
+        "name": "JobExecutionPanel-CYnx527z.js",
+        "bytes": 12707
+      },
+      {
+        "name": "RemoveDialog-BYV6kKoX.js",
+        "bytes": 26217
+      },
+      {
+        "name": "SettingsView-DQu9X-e8.js",
+        "bytes": 60415
+      },
+      {
+        "name": "ShortcutsDialog-DvRb_g3o.js",
+        "bytes": 2419
+      },
+      {
+        "name": "dist-Bc7es4sq.js",
+        "bytes": 54800
+      },
+      {
+        "name": "index-CreqZO49.js",
+        "bytes": 1748826
+      },
+      {
+        "name": "index-zpoSjqWa.css",
+        "bytes": 151367
+      },
+      {
+        "name": "parseAndHighlight-C3gvSjgy.js",
+        "bytes": 458846
+      },
+      {
+        "name": "shortcutGroups-CXOeREIU.js",
+        "bytes": 2183
+      },
+      {
+        "name": "worker-DJet2wC7.js",
+        "bytes": 488397
+      }
+    ]
+  },
+  "coldStart": {
+    "runs": [
+      {
+        "index": 1,
+        "ok": true,
+        "phase": "list-ready",
+        "error": null,
+        "spawnToReadyMs": 3774,
+        "processStartToReadyMs": 318.48291015625,
+        "windowReadyMs": 223.48291015625,
+        "startupData": {
+          "rows": 3
+        },
+        "memoryAtReady": {
+          "totalRssBytes": 494403584,
+          "totalRssMiB": 471.5,
+          "samplesKiB": [
+            481600,
+            482624,
+            482608,
+            483024,
+            483008,
+            483008
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 89990,
+              "ppid": 89835,
+              "rssMiB": 170,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 90018,
+              "ppid": 89990,
+              "rssMiB": 91.9,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 90019,
+              "ppid": 89990,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 90021,
+              "ppid": 89990,
+              "rssMiB": 165.3,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "memoryIdle": {
+          "totalRssBytes": 493961216,
+          "totalRssMiB": 471.1,
+          "samplesKiB": [
+            482544,
+            482544,
+            482544,
+            482224,
+            482192,
+            482224
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 89990,
+              "ppid": 89835,
+              "rssMiB": 170,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 90018,
+              "ppid": 89990,
+              "rssMiB": 91.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 90019,
+              "ppid": 89990,
+              "rssMiB": 44.6,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 90021,
+              "ppid": 89990,
+              "rssMiB": 164.8,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "marks": [
+          {
+            "name": "list-ready",
+            "data": {
+              "rows": 3
+            }
+          }
+        ],
+        "result": null
+      },
+      {
+        "index": 2,
+        "ok": true,
+        "phase": "list-ready",
+        "error": null,
+        "spawnToReadyMs": 420,
+        "processStartToReadyMs": 299.169677734375,
+        "windowReadyMs": 216.169677734375,
+        "startupData": {
+          "rows": 3
+        },
+        "memoryAtReady": {
+          "totalRssBytes": 497065984,
+          "totalRssMiB": 474,
+          "samplesKiB": [
+            483984,
+            484304,
+            484336,
+            486528,
+            486496,
+            486496
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 90449,
+              "ppid": 89835,
+              "rssMiB": 172,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 90450,
+              "ppid": 90449,
+              "rssMiB": 92.3,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 90451,
+              "ppid": 90449,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 90452,
+              "ppid": 90449,
+              "rssMiB": 166.3,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "memoryIdle": {
+          "totalRssBytes": 484769792,
+          "totalRssMiB": 462.3,
+          "samplesKiB": [
+            473408,
+            473408,
+            473408,
+            473408,
+            473392,
+            473424
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 90449,
+              "ppid": 89835,
+              "rssMiB": 168.7,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 90450,
+              "ppid": 90449,
+              "rssMiB": 83.4,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 90451,
+              "ppid": 90449,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 90452,
+              "ppid": 90449,
+              "rssMiB": 165.8,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "marks": [
+          {
+            "name": "list-ready",
+            "data": {
+              "rows": 3
+            }
+          }
+        ],
+        "result": null
+      },
+      {
+        "index": 3,
+        "ok": true,
+        "phase": "list-ready",
+        "error": null,
+        "spawnToReadyMs": 407,
+        "processStartToReadyMs": 297.245361328125,
+        "windowReadyMs": 192.245361328125,
+        "startupData": {
+          "rows": 3
+        },
+        "memoryAtReady": {
+          "totalRssBytes": 498671616,
+          "totalRssMiB": 475.6,
+          "samplesKiB": [
+            485680,
+            486736,
+            486768,
+            487216,
+            487200,
+            487216
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 90667,
+              "ppid": 89835,
+              "rssMiB": 171.8,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 90668,
+              "ppid": 90667,
+              "rssMiB": 94.4,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 90669,
+              "ppid": 90667,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 90670,
+              "ppid": 90667,
+              "rssMiB": 165.1,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "memoryIdle": {
+          "totalRssBytes": 493387776,
+          "totalRssMiB": 470.5,
+          "samplesKiB": [
+            481824,
+            481824,
+            481824,
+            481824,
+            481824,
+            481904
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 90667,
+              "ppid": 89835,
+              "rssMiB": 172.6,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 90668,
+              "ppid": 90667,
+              "rssMiB": 89,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 90669,
+              "ppid": 90667,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 90670,
+              "ppid": 90667,
+              "rssMiB": 164.6,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "marks": [
+          {
+            "name": "list-ready",
+            "data": {
+              "rows": 3
+            }
+          }
+        ],
+        "result": null
+      },
+      {
+        "index": 4,
+        "ok": true,
+        "phase": "list-ready",
+        "error": null,
+        "spawnToReadyMs": 405,
+        "processStartToReadyMs": 295.775634765625,
+        "windowReadyMs": 205.775634765625,
+        "startupData": {
+          "rows": 3
+        },
+        "memoryAtReady": {
+          "totalRssBytes": 497696768,
+          "totalRssMiB": 474.6,
+          "samplesKiB": [
+            484816,
+            485840,
+            485856,
+            486256,
+            486208,
+            486208
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 91110,
+              "ppid": 89835,
+              "rssMiB": 171.8,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 91111,
+              "ppid": 91110,
+              "rssMiB": 91.3,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 91112,
+              "ppid": 91110,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 91113,
+              "ppid": 91110,
+              "rssMiB": 167.3,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "memoryIdle": {
+          "totalRssBytes": 492290048,
+          "totalRssMiB": 469.5,
+          "samplesKiB": [
+            480752,
+            480752,
+            480752,
+            480752,
+            480800,
+            480848
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 91110,
+              "ppid": 89835,
+              "rssMiB": 172.6,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 91111,
+              "ppid": 91110,
+              "rssMiB": 86,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 91112,
+              "ppid": 91110,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 91113,
+              "ppid": 91110,
+              "rssMiB": 166.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "marks": [
+          {
+            "name": "list-ready",
+            "data": {
+              "rows": 3
+            }
+          }
+        ],
+        "result": null
+      },
+      {
+        "index": 5,
+        "ok": true,
+        "phase": "list-ready",
+        "error": null,
+        "spawnToReadyMs": 402,
+        "processStartToReadyMs": 289.21630859375,
+        "windowReadyMs": 209.21630859375,
+        "startupData": {
+          "rows": 3
+        },
+        "memoryAtReady": {
+          "totalRssBytes": 497795072,
+          "totalRssMiB": 474.7,
+          "samplesKiB": [
+            485248,
+            485920,
+            485920,
+            486384,
+            486336,
+            486336
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 91542,
+              "ppid": 89835,
+              "rssMiB": 172,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 91543,
+              "ppid": 91542,
+              "rssMiB": 92.4,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 91544,
+              "ppid": 91542,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 91545,
+              "ppid": 91542,
+              "rssMiB": 166.1,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "memoryIdle": {
+          "totalRssBytes": 492535808,
+          "totalRssMiB": 469.7,
+          "samplesKiB": [
+            480992,
+            480992,
+            480992,
+            480992,
+            481024,
+            481072
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 91542,
+              "ppid": 89835,
+              "rssMiB": 172.8,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 91543,
+              "ppid": 91542,
+              "rssMiB": 87.2,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 91544,
+              "ppid": 91542,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 91545,
+              "ppid": 91542,
+              "rssMiB": 165.3,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "marks": [
+          {
+            "name": "list-ready",
+            "data": {
+              "rows": 3
+            }
+          }
+        ],
+        "result": null
+      }
+    ],
+    "summary": {
+      "runs": 5,
+      "spawnToReadyMs": 407,
+      "processStartToReadyMs": 297.25,
+      "windowReadyMs": 209.22,
+      "idleRssBytes": 492535808,
+      "idleRssMiB": 469.7,
+      "readyRssMiB": 474.6,
+      "processCount": 4
+    }
+  },
+  "largeDiff": {
+    "scrollMs": 5000,
+    "runs": [
+      {
+        "index": 1,
+        "ok": true,
+        "firstPaintMs": 51.79,
+        "inPageFirstPaintMs": 35.8,
+        "probe": {
+          "clickAt": 1178,
+          "rowsAt": 1195,
+          "visibleAt": 1214,
+          "longTasks": []
+        },
+        "firstPaintSettledMs": 53.05,
+        "domState": {
+          "path": "bench-repo/session-manager.tsTypeScript+6670 −6670",
+          "hunk": "@@ -1,6670 +1,6670 @@",
+          "renderedRows": 39
+        },
+        "scroll": {
+          "durationMs": 5010,
+          "frames": 602,
+          "fps": 119.97,
+          "averageFrameMs": 8.33,
+          "p95FrameMs": 8.9,
+          "p99FrameMs": 9.3,
+          "maxFrameMs": 9.4,
+          "framesOver25Ms": 0,
+          "framesOver50Ms": 0,
+          "longTaskCount": 0,
+          "longTaskMaxMs": null,
+          "maxRenderedRows": 52,
+          "scrollHeight": 146766,
+          "clientHeight": 583,
+          "finalScrollTop": 105252
+        },
+        "overviewMemory": {
+          "totalRssBytes": 512688128,
+          "totalRssMiB": 488.9,
+          "samplesKiB": [
+            500512,
+            500672,
+            500896
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 91762,
+              "ppid": 89835,
+              "rssMiB": 178.4,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 91806,
+              "ppid": 91762,
+              "rssMiB": 92,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 91807,
+              "ppid": 91762,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 91851,
+              "ppid": 91762,
+              "rssMiB": 174.2,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "largeDiffMemory": {
+          "totalRssBytes": 644579328,
+          "totalRssMiB": 614.7,
+          "samplesKiB": [
+            629472,
+            629472,
+            629456
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 91762,
+              "ppid": 89835,
+              "rssMiB": 191.4,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 91806,
+              "ppid": 91762,
+              "rssMiB": 100.2,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 91807,
+              "ppid": 91762,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 91851,
+              "ppid": 91762,
+              "rssMiB": 278.6,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "afterScrollMemory": {
+          "totalRssBytes": 757694464,
+          "totalRssMiB": 722.6,
+          "samplesKiB": [
+            739936,
+            739936,
+            739936
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 91762,
+              "ppid": 89835,
+              "rssMiB": 192.2,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 91806,
+              "ppid": 91762,
+              "rssMiB": 99.8,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 91807,
+              "ppid": 91762,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 91851,
+              "ppid": 91762,
+              "rssMiB": 386,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "marks": [
+          {
+            "name": "list-ready",
+            "data": {
+              "rows": 4
+            }
+          },
+          {
+            "name": "patch-timing",
+            "data": {
+              "fetchStartAt": 1137,
+              "fetchMs": 8,
+              "clientParseMs": 5,
+              "workerParseMs": 2.9,
+              "workerHighlightMs": 0,
+              "at": 1150
+            }
+          },
+          {
+            "name": "diff-mounted",
+            "data": {
+              "at": 1189
+            }
+          },
+          {
+            "name": "diff-ready",
+            "data": {
+              "file": "src/services/cloud-browser/session-manager.ts",
+              "parseMs": 2.9,
+              "highlightMs": 0,
+              "rows": 6671,
+              "bytes": 1014119,
+              "progressive": true,
+              "at": 1189
+            }
+          },
+          {
+            "name": "diff-highlighted",
+            "data": {
+              "highlightMs": 144.9,
+              "at": 1350
+            }
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "index": 2,
+        "ok": true,
+        "firstPaintMs": 53.25,
+        "inPageFirstPaintMs": 37,
+        "probe": {
+          "clickAt": 1175,
+          "rowsAt": 1191,
+          "visibleAt": 1212,
+          "longTasks": []
+        },
+        "firstPaintSettledMs": 54.54,
+        "domState": {
+          "path": "bench-repo/session-manager.tsTypeScript+6670 −6670",
+          "hunk": "@@ -1,6670 +1,6670 @@",
+          "renderedRows": 39
+        },
+        "scroll": {
+          "durationMs": 5002,
+          "frames": 600,
+          "fps": 119.75,
+          "averageFrameMs": 8.36,
+          "p95FrameMs": 8.8,
+          "p99FrameMs": 9.4,
+          "maxFrameMs": 16.7,
+          "framesOver25Ms": 0,
+          "framesOver50Ms": 0,
+          "longTaskCount": 0,
+          "longTaskMaxMs": null,
+          "maxRenderedRows": 52,
+          "scrollHeight": 146766,
+          "clientHeight": 583,
+          "finalScrollTop": 105252
+        },
+        "overviewMemory": {
+          "totalRssBytes": 514441216,
+          "totalRssMiB": 490.6,
+          "samplesKiB": [
+            502288,
+            502384,
+            502656
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 92376,
+              "ppid": 89835,
+              "rssMiB": 178.7,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 92377,
+              "ppid": 92376,
+              "rssMiB": 92.7,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 92378,
+              "ppid": 92376,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 92379,
+              "ppid": 92376,
+              "rssMiB": 174.9,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "largeDiffMemory": {
+          "totalRssBytes": 648708096,
+          "totalRssMiB": 618.7,
+          "samplesKiB": [
+            633504,
+            633504,
+            633488
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 92376,
+              "ppid": 89835,
+              "rssMiB": 191.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 92377,
+              "ppid": 92376,
+              "rssMiB": 100.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 92378,
+              "ppid": 92376,
+              "rssMiB": 44.6,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 92379,
+              "ppid": 92376,
+              "rssMiB": 282.1,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "afterScrollMemory": {
+          "totalRssBytes": 767688704,
+          "totalRssMiB": 732.1,
+          "samplesKiB": [
+            749696,
+            749696,
+            749680
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 92376,
+              "ppid": 89835,
+              "rssMiB": 192.6,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 92377,
+              "ppid": 92376,
+              "rssMiB": 99.6,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 92378,
+              "ppid": 92376,
+              "rssMiB": 44.6,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 92379,
+              "ppid": 92376,
+              "rssMiB": 395.4,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "marks": [
+          {
+            "name": "list-ready",
+            "data": {
+              "rows": 4
+            }
+          },
+          {
+            "name": "patch-timing",
+            "data": {
+              "fetchStartAt": 1133,
+              "fetchMs": 10,
+              "clientParseMs": 4,
+              "workerParseMs": 2.8,
+              "workerHighlightMs": 0,
+              "at": 1147
+            }
+          },
+          {
+            "name": "diff-mounted",
+            "data": {
+              "at": 1186
+            }
+          },
+          {
+            "name": "diff-ready",
+            "data": {
+              "file": "src/services/cloud-browser/session-manager.ts",
+              "parseMs": 2.8,
+              "highlightMs": 0,
+              "rows": 6671,
+              "bytes": 1014119,
+              "progressive": true,
+              "at": 1186
+            }
+          },
+          {
+            "name": "diff-highlighted",
+            "data": {
+              "highlightMs": 144,
+              "at": 1346
+            }
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "index": 3,
+        "ok": true,
+        "firstPaintMs": 54.74,
+        "inPageFirstPaintMs": 32.5,
+        "probe": {
+          "clickAt": 1157,
+          "rowsAt": 1174,
+          "visibleAt": 1190,
+          "longTasks": []
+        },
+        "firstPaintSettledMs": 55.99,
+        "domState": {
+          "path": "bench-repo/session-manager.tsTypeScript+6670 −6670",
+          "hunk": "@@ -1,6670 +1,6670 @@",
+          "renderedRows": 39
+        },
+        "scroll": {
+          "durationMs": 5009,
+          "frames": 602,
+          "fps": 119.98,
+          "averageFrameMs": 8.33,
+          "p95FrameMs": 8.7,
+          "p99FrameMs": 9.2,
+          "maxFrameMs": 9.4,
+          "framesOver25Ms": 0,
+          "framesOver50Ms": 0,
+          "longTaskCount": 0,
+          "longTaskMaxMs": null,
+          "maxRenderedRows": 52,
+          "scrollHeight": 146766,
+          "clientHeight": 583,
+          "finalScrollTop": 105252
+        },
+        "overviewMemory": {
+          "totalRssBytes": 514981888,
+          "totalRssMiB": 491.1,
+          "samplesKiB": [
+            502832,
+            502912,
+            503184
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 92756,
+              "ppid": 89835,
+              "rssMiB": 178.8,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 92757,
+              "ppid": 92756,
+              "rssMiB": 93.3,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 92758,
+              "ppid": 92756,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 92759,
+              "ppid": 92756,
+              "rssMiB": 174.8,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "largeDiffMemory": {
+          "totalRssBytes": 649609216,
+          "totalRssMiB": 619.5,
+          "samplesKiB": [
+            634384,
+            634384,
+            634368
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 92756,
+              "ppid": 89835,
+              "rssMiB": 191.6,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 92757,
+              "ppid": 92756,
+              "rssMiB": 101,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 92758,
+              "ppid": 92756,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 92759,
+              "ppid": 92756,
+              "rssMiB": 282.4,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "afterScrollMemory": {
+          "totalRssBytes": 758661120,
+          "totalRssMiB": 723.5,
+          "samplesKiB": [
+            740880,
+            740880,
+            740832
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 92756,
+              "ppid": 89835,
+              "rssMiB": 192.2,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 92757,
+              "ppid": 92756,
+              "rssMiB": 100.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 92758,
+              "ppid": 92756,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 92759,
+              "ppid": 92756,
+              "rssMiB": 386.3,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "marks": [
+          {
+            "name": "list-ready",
+            "data": {
+              "rows": 4
+            }
+          },
+          {
+            "name": "patch-timing",
+            "data": {
+              "fetchStartAt": 1114,
+              "fetchMs": 4,
+              "clientParseMs": 5,
+              "workerParseMs": 2.9,
+              "workerHighlightMs": 0,
+              "at": 1123
+            }
+          },
+          {
+            "name": "diff-mounted",
+            "data": {
+              "at": 1169
+            }
+          },
+          {
+            "name": "diff-ready",
+            "data": {
+              "file": "src/services/cloud-browser/session-manager.ts",
+              "parseMs": 2.9,
+              "highlightMs": 0,
+              "rows": 6671,
+              "bytes": 1014119,
+              "progressive": true,
+              "at": 1169
+            }
+          },
+          {
+            "name": "diff-highlighted",
+            "data": {
+              "highlightMs": 142.7,
+              "at": 1323
+            }
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "index": 4,
+        "ok": true,
+        "firstPaintMs": 54.2,
+        "inPageFirstPaintMs": 33.2,
+        "probe": {
+          "clickAt": 1159,
+          "rowsAt": 1176,
+          "visibleAt": 1193,
+          "longTasks": []
+        },
+        "firstPaintSettledMs": 55.4,
+        "domState": {
+          "path": "bench-repo/session-manager.tsTypeScript+6670 −6670",
+          "hunk": "@@ -1,6670 +1,6670 @@",
+          "renderedRows": 39
+        },
+        "scroll": {
+          "durationMs": 5008,
+          "frames": 602,
+          "fps": 120.01,
+          "averageFrameMs": 8.33,
+          "p95FrameMs": 9,
+          "p99FrameMs": 9.3,
+          "maxFrameMs": 9.4,
+          "framesOver25Ms": 0,
+          "framesOver50Ms": 0,
+          "longTaskCount": 0,
+          "longTaskMaxMs": null,
+          "maxRenderedRows": 52,
+          "scrollHeight": 146766,
+          "clientHeight": 583,
+          "finalScrollTop": 105252
+        },
+        "overviewMemory": {
+          "totalRssBytes": 516702208,
+          "totalRssMiB": 492.8,
+          "samplesKiB": [
+            504512,
+            504592,
+            504880
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 93145,
+              "ppid": 89835,
+              "rssMiB": 178.9,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 93146,
+              "ppid": 93145,
+              "rssMiB": 94.3,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 93147,
+              "ppid": 93145,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 93148,
+              "ppid": 93145,
+              "rssMiB": 175.4,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "largeDiffMemory": {
+          "totalRssBytes": 650117120,
+          "totalRssMiB": 620,
+          "samplesKiB": [
+            634880,
+            634880,
+            634864
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 93145,
+              "ppid": 89835,
+              "rssMiB": 191.7,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 93146,
+              "ppid": 93145,
+              "rssMiB": 101.3,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 93147,
+              "ppid": 93145,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 93148,
+              "ppid": 93145,
+              "rssMiB": 282.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "afterScrollMemory": {
+          "totalRssBytes": 765771776,
+          "totalRssMiB": 730.3,
+          "samplesKiB": [
+            747824,
+            747824,
+            747808
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 93145,
+              "ppid": 89835,
+              "rssMiB": 192.2,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 93146,
+              "ppid": 93145,
+              "rssMiB": 100.8,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 93147,
+              "ppid": 93145,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 93148,
+              "ppid": 93145,
+              "rssMiB": 392.7,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "marks": [
+          {
+            "name": "list-ready",
+            "data": {
+              "rows": 4
+            }
+          },
+          {
+            "name": "patch-timing",
+            "data": {
+              "fetchStartAt": 1116,
+              "fetchMs": 5,
+              "clientParseMs": 5,
+              "workerParseMs": 2.8,
+              "workerHighlightMs": 0,
+              "at": 1125
+            }
+          },
+          {
+            "name": "diff-mounted",
+            "data": {
+              "at": 1171
+            }
+          },
+          {
+            "name": "diff-ready",
+            "data": {
+              "file": "src/services/cloud-browser/session-manager.ts",
+              "parseMs": 2.8,
+              "highlightMs": 0,
+              "rows": 6671,
+              "bytes": 1014119,
+              "progressive": true,
+              "at": 1171
+            }
+          },
+          {
+            "name": "diff-highlighted",
+            "data": {
+              "highlightMs": 145.2,
+              "at": 1327
+            }
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "index": 5,
+        "ok": true,
+        "firstPaintMs": 49.72,
+        "inPageFirstPaintMs": 32.7,
+        "probe": {
+          "clickAt": 1172,
+          "rowsAt": 1189,
+          "visibleAt": 1205,
+          "longTasks": []
+        },
+        "firstPaintSettledMs": 50.91,
+        "domState": {
+          "path": "bench-repo/session-manager.tsTypeScript+6670 −6670",
+          "hunk": "@@ -1,6670 +1,6670 @@",
+          "renderedRows": 39
+        },
+        "scroll": {
+          "durationMs": 5007,
+          "frames": 600,
+          "fps": 119.63,
+          "averageFrameMs": 8.36,
+          "p95FrameMs": 9.1,
+          "p99FrameMs": 9.4,
+          "maxFrameMs": 16.8,
+          "framesOver25Ms": 0,
+          "framesOver50Ms": 0,
+          "longTaskCount": 0,
+          "longTaskMaxMs": null,
+          "maxRenderedRows": 52,
+          "scrollHeight": 146766,
+          "clientHeight": 583,
+          "finalScrollTop": 105252
+        },
+        "overviewMemory": {
+          "totalRssBytes": 511737856,
+          "totalRssMiB": 488,
+          "samplesKiB": [
+            499632,
+            499744,
+            500016
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 93527,
+              "ppid": 89835,
+              "rssMiB": 178.3,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 93528,
+              "ppid": 93527,
+              "rssMiB": 90.4,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 93529,
+              "ppid": 93527,
+              "rssMiB": 44.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 93530,
+              "ppid": 93527,
+              "rssMiB": 175.1,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "largeDiffMemory": {
+          "totalRssBytes": 647512064,
+          "totalRssMiB": 617.5,
+          "samplesKiB": [
+            632336,
+            632336,
+            632320
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 93527,
+              "ppid": 89835,
+              "rssMiB": 191.2,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 93528,
+              "ppid": 93527,
+              "rssMiB": 98.5,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 93529,
+              "ppid": 93527,
+              "rssMiB": 44.6,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 93530,
+              "ppid": 93527,
+              "rssMiB": 283.2,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "afterScrollMemory": {
+          "totalRssBytes": 764624896,
+          "totalRssMiB": 729.2,
+          "samplesKiB": [
+            746688,
+            746704,
+            746704
+          ],
+          "processCount": 4,
+          "processes": [
+            {
+              "pid": 93527,
+              "ppid": 89835,
+              "rssMiB": 191.9,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/MacOS/Grazing Desktop"
+            },
+            {
+              "pid": 93528,
+              "ppid": 93527,
+              "rssMiB": 97.9,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 93529,
+              "ppid": 93527,
+              "rssMiB": 44.6,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper.app/Contents/MacOS/Grazing Desktop Helper"
+            },
+            {
+              "pid": 93530,
+              "ppid": 93527,
+              "rssMiB": 394.8,
+              "comm": "/Users/wuhongbin/orca/workspaces/grazing/grazing-desktop-design/apps/desktop/release/mac-arm64/Grazing Desktop.app/Contents/Frameworks/Grazing Desktop Helper (Renderer).app/Contents/MacOS/Grazing Desktop Helper (Renderer)"
+            }
+          ]
+        },
+        "marks": [
+          {
+            "name": "list-ready",
+            "data": {
+              "rows": 4
+            }
+          },
+          {
+            "name": "patch-timing",
+            "data": {
+              "fetchStartAt": 1131,
+              "fetchMs": 9,
+              "clientParseMs": 5,
+              "workerParseMs": 3.2,
+              "workerHighlightMs": 0,
+              "at": 1144
+            }
+          },
+          {
+            "name": "diff-mounted",
+            "data": {
+              "at": 1184
+            }
+          },
+          {
+            "name": "diff-ready",
+            "data": {
+              "file": "src/services/cloud-browser/session-manager.ts",
+              "parseMs": 3.2,
+              "highlightMs": 0,
+              "rows": 6671,
+              "bytes": 1014119,
+              "progressive": true,
+              "at": 1184
+            }
+          },
+          {
+            "name": "diff-highlighted",
+            "data": {
+              "highlightMs": 144.1,
+              "at": 1343
+            }
+          }
+        ],
+        "pageErrors": []
+      }
+    ],
+    "summary": {
+      "runs": 5,
+      "firstPaintMs": 53.25,
+      "scrollFps": 119.97,
+      "averageFrameMs": 8.33,
+      "p95FrameMs": 8.9,
+      "p99FrameMs": 9.3,
+      "maxFrameMs": 9.4,
+      "framesOver25Ms": 0,
+      "framesOver50Ms": 0,
+      "longTaskCount": 0,
+      "maxRenderedRows": 52,
+      "rowCount": "@@ -1,6670 +1,6670 @@",
+      "overviewRssMiB": 490.6,
+      "largeDiffRssMiB": 618.7,
+      "afterScrollRssMiB": 729.2,
+      "largeDiffRssDeltaMiB": 128.1
+    }
+  }
+}

@@ -1,0 +1,13 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css";
+@import "./overview.css";
+@import "./workspace.css";
+@import "./diff.css";
+@import "./wizard.css";
+@import "./palette.css";
+@import "./remove.css";
+@import "./settings.css";
+@import "./disconnected.css";
+@import "./extra.css";
+@import "./theme-overrides.css";

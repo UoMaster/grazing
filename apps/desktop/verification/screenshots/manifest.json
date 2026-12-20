@@ -1,0 +1,53 @@
+{
+  "viewport": {
+    "width": 1512,
+    "height": 982,
+    "deviceScaleFactor": 2
+  },
+  "screenshots": [
+    "01-overview-dark.png",
+    "02-workspace-detail.png",
+    "08-palette.png",
+    "03-workspace-activity.png",
+    "04-changes-tab.png",
+    "05-diff-focus.png",
+    "06-changes-tab-returned.png",
+    "07-changes-unified-find.png",
+    "09-create-wizard.png",
+    "10-remove-dialog.png",
+    "11-attach-orca.png",
+    "12-settings-light.png",
+    "13-overview-light.png",
+    "14-disconnected.png",
+    "15-large-diff.png"
+  ],
+  "checks": {
+    "layout": {
+      "titleLeft": 280,
+      "tabsLeft": 280,
+      "tabsRight": 1480,
+      "bodyLeft": 248,
+      "headContentLeft": 280,
+      "titleTabsDeltaPx": 0,
+      "tabsWrapMargin": {
+        "margin-left": "32px",
+        "margin-right": "32px",
+        "margin-top": "11px"
+      },
+      "sidebarActive": {
+        "margin-left": "8px",
+        "margin-right": "8px",
+        "border-radius": "6px",
+        "padding-left": "10px"
+      },
+      "sidebarAccent": {
+        "width": "2px",
+        "background": "rgb(168, 217, 139)",
+        "top": "10px",
+        "bottom": "10px",
+        "borderRadius": "1px"
+      }
+    },
+    "focusRestored": "专注阅读"
+  }
+}
