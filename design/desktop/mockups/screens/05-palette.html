@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Grazing Desktop — 命令面板</title>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/overlay.css">
+<link rel="stylesheet" href="../css/05-palette.css">
+</head>
+<body>
+<div class="stage">
+  <iframe src="02-workspace-detail.html" title="背景窗口"></iframe>
+  <div class="scrim soft"></div>
+  <div class="palette">
+    <div class="pal-search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <div class="pal-query"><span class="pal-caret"></span><span class="pal-ph">搜索工作区、项目或命令…</span></div>
+      <span class="keycap">esc</span>
+    </div>
+    <div class="pal-body">
+      <div class="pal-group-head"><span>工作区</span><span class="meta">3 个</span></div>
+      <div class="pal-row ws selected">
+        <span class="dot amber"></span>
+        <span class="pal-intent">升级云端浏览器功能</span>
+        <span class="pal-ref">mindengine/feat-cloud-browser-upgrade</span>
+        <div class="pal-right"><span class="pal-badge amber">2 个文件改动</span><span class="keycap">⌘1</span></div>
+      </div>
+      <div class="pal-row ws">
+        <span class="dot amber"></span>
+        <span class="pal-intent">探索前台创建技能</span>
+        <span class="pal-ref">mindengine/feat-frontend-skill-creation</span>
+        <div class="pal-right"><span class="pal-badge amber">2 个文件改动</span><span class="keycap">⌘2</span></div>
+      </div>
+      <div class="pal-row ws">
+        <span class="dot green"></span>
+        <span class="pal-intent">修复功能标签非引导作用的问题</span>
+        <span class="pal-ref">mindengine/fix-feature-tag-non-guided</span>
+        <div class="pal-right"><span class="pal-badge clean">干净</span><span class="keycap">⌘3</span></div>
+      </div>
+
+      <div class="pal-sep"></div>
+      <div class="pal-group-head"><span>当前工作区 · 升级云端浏览器功能</span><span class="meta">5 个操作</span></div>
+      <div class="pal-row">
+        <span class="pal-cmd">打开改动</span>
+        <span class="pal-desc">2 个文件 · +5 −5 · 未暂存</span>
+        <span class="pal-key"><span class="keycap">⌘D</span></span>
+      </div>
+      <div class="pal-row">
+        <span class="pal-cmd">获取远端更新</span>
+        <span class="pal-desc">刷新本地基准引用与状态</span>
+        <span class="pal-key"><span class="keycap">⇧⌘R</span></span>
+      </div>
+      <div class="pal-row">
+        <span class="pal-cmd">附加到 Orca…</span>
+        <span class="pal-desc">创建或复用 Orca 项目并打开工作区</span>
+        <span class="pal-key"></span>
+      </div>
+      <div class="pal-row">
+        <span class="pal-cmd">添加项目…</span>
+        <span class="pal-desc">向此工作区添加一个或多个项目</span>
+        <span class="pal-key"></span>
+      </div>
+      <div class="pal-row">
+        <span class="pal-cmd">移除工作区…</span>
+        <span class="pal-desc">查看逐项删除计划与分支处理后再确认</span>
+        <span class="pal-key"></span>
+      </div>
+
+      <div class="pal-sep"></div>
+      <div class="pal-group-head"><span>全局</span><span class="meta">4 个命令</span></div>
+      <div class="pal-row">
+        <span class="pal-cmd">新建工作区…</span>
+        <span class="pal-desc">选择项目、意图、名称与基准分支</span>
+        <span class="pal-key"><span class="keycap">⌘N</span></span>
+      </div>
+      <div class="pal-row">
+        <span class="pal-cmd">刷新快照</span>
+        <span class="pal-desc">重新读取工作区、状态与用量</span>
+        <span class="pal-key"><span class="keycap">⌘R</span></span>
+      </div>
+      <div class="pal-row">
+        <span class="pal-cmd">设置与外观</span>
+        <span class="pal-desc">主题、界面语言与动态效果</span>
+        <span class="pal-key"><span class="keycap">⌘,</span></span>
+      </div>
+      <div class="pal-row">
+        <span class="pal-cmd">键盘快捷键</span>
+        <span class="pal-desc">查看全部快捷键与焦点规则</span>
+        <span class="pal-key"><span class="keycap">?</span></span>
+      </div>
+    </div>
+    <div class="pal-foot">
+      <div class="pal-hints">
+        <span class="pal-hint"><span class="keycap">↑</span><span class="keycap">↓</span>选择</span>
+        <span class="pal-hint"><span class="keycap">↵</span>打开</span>
+        <span class="pal-hint"><span class="keycap">esc</span>关闭</span>
+      </div>
+      <span class="pal-meta">3 个工作区 · 8 个项目 · 本地 Core</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

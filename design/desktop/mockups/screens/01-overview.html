@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Grazing Desktop — 总览</title>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/01-overview.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="lights"><span class="light red"></span><span class="light yellow"></span><span class="light green"></span></div>
+    <div class="brand-row">
+      <div class="brand">
+        <div class="logo-mark"><svg width="13" height="13" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 13.4c.2-3.5 1.8-6 4.4-7.9"/><path d="M8.9 13.6c.2-2.6 1.4-4.6 3.5-6.1"/><path d="M12.7 13.6v-2.8"/></svg></div>
+        <span class="brand-name">grazing</span>
+      </div>
+      <button class="icon-btn subtle" aria-label="新建工作区"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <div class="side-search">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span>筛选工作区…</span>
+      <span class="keycap">/</span>
+    </div>
+    <div class="side-scroll">
+      <div class="group-head"><span>mindengine</span><span class="count">3</span></div>
+      <div class="ws-row active">
+        <span class="ws-dot amber"></span>
+        <div class="ws-main">
+          <div class="ws-intent">升级云端浏览器功能</div>
+          <div class="ws-sub"><span class="ws-branch">feat-cloud-browser-upgrade</span><span class="ws-badge amber">2 个文件改动</span></div>
+        </div>
+      </div>
+      <div class="ws-row">
+        <span class="ws-dot amber"></span>
+        <div class="ws-main">
+          <div class="ws-intent">探索前台创建技能</div>
+          <div class="ws-sub"><span class="ws-branch">feat-frontend-skill-creation</span><span class="ws-badge amber">2 个文件改动</span></div>
+        </div>
+      </div>
+      <div class="ws-row">
+        <span class="ws-dot green"></span>
+        <div class="ws-main">
+          <div class="ws-intent">修复功能标签非引导作用的问题</div>
+          <div class="ws-sub"><span class="ws-branch">fix-feature-tag-non-guided</span><span class="ws-badge">干净</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="side-foot">
+      <button class="foot-link"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>设置</span><span class="keycap">⌘,</span></button>
+      <button class="foot-link"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h8"/></svg><span>键盘快捷键</span><span class="keycap">?</span></button>
+      <div class="foot-divider"></div>
+      <div class="core-state"><span class="dot green"></span><span>Core v0.11.1 已连接</span></div>
+      <div class="usage-line"><span>工作区占用 8.9 GB</span><span>Core 29.9 MB</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="toolbar">
+      <div class="tb-left">
+        <button class="icon-btn" aria-label="折叠侧边栏"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg></button>
+        <span class="tb-title">总览</span>
+      </div>
+      <div class="tb-center">
+        <button class="cmd-center">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>搜索工作区、文件或命令…</span>
+          <span class="keycap">⌘K</span>
+        </button>
+      </div>
+      <div class="tb-right">
+        <button class="btn btn-ghost"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>刷新</span></button>
+        <button class="btn btn-primary"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>新建工作区</span></button>
+      </div>
+    </header>
+
+    <section class="ov-body">
+      <div class="ov-head">
+        <div>
+          <h1 class="ov-title">总览</h1>
+          <div class="ov-sub"><span>mindengine</span><span class="sep">·</span><span>3 个工作区</span><span class="sep">·</span><span>8 个项目</span><span class="sep">·</span><span>状态更新于 11:19</span></div>
+        </div>
+        <div class="ov-tools">
+          <button class="sort-btn"><span>默认排序</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="seg">
+            <span class="seg-item active">全部 <span class="n">3</span></span>
+            <span class="seg-item">有改动 <span class="n">2</span></span>
+            <span class="seg-item">干净 <span class="n">1</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ov-metrics">
+        <div class="metric"><span class="lbl">工作区</span><span class="val">3</span></div>
+        <div class="metric"><span class="lbl">项目</span><span class="val">8</span></div>
+        <div class="metric"><span class="lbl">改动文件</span><span class="val amber">4</span></div>
+        <div class="metric"><span class="lbl">落后基准</span><span class="val dim">218</span></div>
+        <div class="metric"><span class="lbl">未推送</span><span class="val dim">0</span></div>
+        <div class="metric"><span class="lbl">冲突</span><span class="val dim">0</span></div>
+        <div class="metric"><span class="lbl">磁盘占用</span><span class="val dim">8.9 GB</span></div>
+      </div>
+
+      <div class="ov-grid">
+        <div class="ws-table">
+          <div class="t-grid t-head">
+            <span>项目</span><span class="r">改动</span><span class="r">同步</span><span class="r">未推送</span><span class="r">冲突</span><span style="padding-left:4px">最近提交</span>
+          </div>
+
+          <div class="group-row current">
+            <span class="group-chevron"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+            <span class="group-intent">升级云端浏览器功能</span>
+            <span class="group-ref">mindengine/feat-cloud-browser-upgrade</span>
+            <div class="group-right">
+              <span class="stat amber"><span class="dot amber"></span>2 个文件改动</span>
+              <span class="g-dot"></span>
+              <span>落后 215</span>
+              <span class="g-dot"></span>
+              <span>3 个项目</span>
+            </div>
+          </div>
+          <div class="t-grid t-row">
+            <div><div class="pj-name">process</div><div class="pj-base"><span class="bk">基准</span><span class="mono">bupt_hr_1105</span></div></div>
+            <div class="r"><div class="cell-main c-muted">干净</div></div>
+            <div class="r"><div class="sync-line"><span class="up">↑ 0</span>&nbsp;&nbsp;<span class="down warn">↓ 124</span></div></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="commit-cell"><div class="cm-subject">feat(cloud-browser): 站点配置增加 sdk_origin 字段与校验</div><div class="cm-meta"><span class="hash">75de7d4ada</span> · 2 天前</div></div>
+          </div>
+          <div class="t-grid t-row">
+            <div><div class="pj-name">web-table-ssr</div><div class="pj-base"><span class="bk">基准</span><span class="mono">bupt_hr_1105</span></div></div>
+            <div class="r"><div class="cell-main c-amber">1 个文件改动</div><div class="cell-sub">未暂存 1</div></div>
+            <div class="r"><div class="sync-line"><span class="up">↑ 0</span>&nbsp;&nbsp;<span class="down warn">↓ 82</span></div></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="commit-cell"><div class="cm-subject">fix(cloud-browser): 保留页签切换时的 SDK 接管并完善交互提示</div><div class="cm-meta"><span class="hash">58e2e895c8</span> · 1 天前</div></div>
+          </div>
+          <div class="t-grid t-row">
+            <div><div class="pj-name">zhilin-agent</div><div class="pj-base"><span class="bk">基准</span><span class="mono">zhilin_master</span></div></div>
+            <div class="r"><div class="cell-main c-amber">1 个文件改动</div><div class="cell-sub">未暂存 1</div></div>
+            <div class="r"><div class="sync-line"><span class="up">↑ 0</span>&nbsp;&nbsp;<span class="down warn">↓ 9</span></div></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="commit-cell"><div class="cm-subject">feat(cloud-browser): 支持 AI 上传聊天附件到页面文件控件</div><div class="cm-meta"><span class="hash">c7904d05</span> · 1 天前</div></div>
+          </div>
+
+          <div class="group-row">
+            <span class="group-chevron"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+            <span class="group-intent">探索前台创建技能</span>
+            <span class="group-ref">mindengine/feat-frontend-skill-creation</span>
+            <div class="group-right">
+              <span class="stat amber"><span class="dot amber"></span>2 个文件改动</span>
+              <span class="g-dot"></span>
+              <span>落后 3</span>
+              <span class="g-dot"></span>
+              <span>3 个项目</span>
+            </div>
+          </div>
+          <div class="t-grid t-row">
+            <div><div class="pj-name">process</div><div class="pj-base"><span class="bk">基准</span><span class="mono">master_261113_hit_1210</span></div></div>
+            <div class="r"><div class="cell-main c-muted">干净</div></div>
+            <div class="r"><div class="sync-line"><span class="up">↑ 0</span>&nbsp;&nbsp;<span class="down warn">↓ 1</span></div></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="commit-cell"><div class="cm-subject">feat(claw): 增加部门范围展开接口</div><div class="cm-meta"><span class="hash">fa5c225df4</span> · 8 天前</div></div>
+          </div>
+          <div class="t-grid t-row">
+            <div><div class="pj-name">web-table-ssr</div><div class="pj-base"><span class="bk">基准</span><span class="mono">master_261113_hit_1210</span></div></div>
+            <div class="r"><div class="cell-main c-amber">2 个文件改动</div><div class="cell-sub">未暂存 2</div></div>
+            <div class="r"><div class="sync-line"><span class="up">↑ 0</span>&nbsp;&nbsp;<span class="down warn">↓ 1</span></div></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="commit-cell"><div class="cm-subject">feat(mindengine): 脚本管理展示来源归属并隐藏用户脚本替换</div><div class="cm-meta"><span class="hash">3bccc56a78</span> · 5 天前</div></div>
+          </div>
+          <div class="t-grid t-row">
+            <div><div class="pj-name">zhilin-agent</div><div class="pj-base"><span class="bk">基准</span><span class="mono">zhilin_beta_261210</span></div></div>
+            <div class="r"><div class="cell-main c-muted">干净</div></div>
+            <div class="r"><div class="sync-line"><span class="up">↑ 0</span>&nbsp;&nbsp;<span class="down warn">↓ 1</span></div></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="commit-cell"><div class="cm-subject">fix(skills): 收紧用户 MCP 配额并允许管理员删除用户脚本</div><div class="cm-meta"><span class="hash">b152e840</span> · 5 天前</div></div>
+          </div>
+
+          <div class="group-row">
+            <span class="group-chevron"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+            <span class="group-intent">修复功能标签非引导作用的问题</span>
+            <span class="group-ref">mindengine/fix-feature-tag-non-guided</span>
+            <div class="group-right">
+              <span class="stat"><span class="dot green"></span>干净</span>
+              <span class="g-dot"></span>
+              <span>同步</span>
+              <span class="g-dot"></span>
+              <span>2 个项目</span>
+            </div>
+          </div>
+          <div class="t-grid t-row">
+            <div><div class="pj-name">web-table-ssr</div><div class="pj-base"><span class="bk">基准</span><span class="mono">origin/master_261113_hit</span></div></div>
+            <div class="r"><div class="cell-main c-muted">干净</div></div>
+            <div class="r"><div class="sync-line"><span class="up">↑ 0</span>&nbsp;&nbsp;<span class="down">↓ 0</span></div></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="commit-cell"><div class="cm-subject">feat(mindengine): 支持配置切换功能标签时新建会话</div><div class="cm-meta"><span class="hash">a9deecd1cb</span> · 17 小时前</div></div>
+          </div>
+          <div class="t-grid t-row">
+            <div><div class="pj-name">zhilin-agent</div><div class="pj-base"><span class="bk">基准</span><span class="mono">origin/zhilin_beta</span></div></div>
+            <div class="r"><div class="cell-main c-muted">干净</div></div>
+            <div class="r"><div class="sync-line"><span class="up">↑ 0</span>&nbsp;&nbsp;<span class="down">↓ 0</span></div></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="r"><span class="num-cell">0</span></div>
+            <div class="commit-cell"><div class="cm-subject">mergeZhilinMaster</div><div class="cm-meta"><span class="hash">0910520d</span> · 1 天前</div></div>
+          </div>
+          <div class="table-foot">
+            <span>改动 未提交文件<span class="sep">·</span>同步 相对本地基准引用，不自动 fetch<span class="sep">·</span>未推送 尚未推送的提交<span class="sep">·</span>冲突 合并冲突文件</span>
+            <span class="foot-right">只读 · 来自 Core v0.11.1</span>
+          </div>
+        </div>
+
+        <aside class="inspector">
+          <div class="insp-eyebrow">当前工作区</div>
+          <div class="insp-title">升级云端浏览器功能</div>
+          <div class="insp-ref">mindengine/feat-cloud-browser-upgrade</div>
+          <div class="insp-status">
+            <span class="st c-amber"><span class="dot amber"></span>2 个文件改动</span>
+            <span class="sep">·</span><span>落后 215</span>
+            <span class="sep">·</span><span>未推送 0</span>
+            <span class="sep">·</span><span>冲突 0</span>
+          </div>
+
+          <div class="insp-section">
+            <div class="sec-head"><span class="sec-label">工作区</span></div>
+            <div class="meta-row"><span class="k">创建</span><span class="v">12月15日 20:47</span></div>
+            <div class="meta-row"><span class="k">更新</span><span class="v">12月15日 20:47 · 4 天前</span></div>
+            <div class="meta-row"><span class="k">磁盘占用</span><span class="v">3.43 GB</span></div>
+            <div class="meta-row"><span class="k">AGENTS.md</span><span class="v">已复制到工作区根目录</span></div>
+            <div class="meta-row path-row"><span class="k">路径</span></div>
+            <div class="path-val"><span class="grow"><span class="dim">~/.grazing/workspace/mindengine/</span><br>feat-cloud-browser-upgrade</span><span class="copy-ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></span></div>
+          </div>
+
+          <div class="insp-section">
+            <div class="sec-head"><span class="sec-label">待处理改动</span><span class="sec-meta">2 个文件 · <span class="add">+5</span> <span class="del">−5</span></span></div>
+            <div class="file-item">
+              <div class="file-top"><span class="m-badge">M</span><span class="file-path">src/config/base/appConfig.ts</span><span class="file-stat"><span class="add">+2</span> <span class="del">−5</span></span></div>
+              <div class="file-sub"><span>web-table-ssr</span><span class="sep">·</span><span>未暂存</span></div>
+            </div>
+            <div class="file-item">
+              <div class="file-top"><span class="m-badge">M</span><span class="file-path">.env.example</span><span class="file-stat"><span class="add">+3</span> <span class="del">−0</span></span></div>
+              <div class="file-sub"><span>zhilin-agent</span><span class="sep">·</span><span>未暂存</span></div>
+            </div>
+            <div class="insp-link"><span>在改动阅读器中打开</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          </div>
+
+          <div class="insp-section">
+            <div class="sec-head"><span class="sec-label">最近提交</span><span class="sec-meta">3 个项目</span></div>
+            <div class="commit-item"><div class="ci-proj">process</div><div class="ci-subj">feat(cloud-browser): 站点配置增加 sdk_origin 字段与校验</div><div class="ci-meta"><span class="hash">75de7d4ada</span> · 2 天前</div></div>
+            <div class="commit-item"><div class="ci-proj">web-table-ssr</div><div class="ci-subj">fix(cloud-browser): 保留页签切换时的 SDK 接管并完善交互提示</div><div class="ci-meta"><span class="hash">58e2e895c8</span> · 1 天前</div></div>
+            <div class="commit-item"><div class="ci-proj">zhilin-agent</div><div class="ci-subj">feat(cloud-browser): 支持 AI 上传聊天附件到页面文件控件</div><div class="ci-meta"><span class="hash">c7904d05</span> · 1 天前</div></div>
+          </div>
+
+          <div class="insp-foot">
+            <button class="btn btn-secondary"><span>查看工作区详情</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

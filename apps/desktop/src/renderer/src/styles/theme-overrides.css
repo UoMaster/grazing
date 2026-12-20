@@ -1,0 +1,116 @@
+.theme-light .ws-intent { color: var(--text-2); }
+.theme-light .ws-row.active .ws-intent { color: var(--text); }
+.theme-light .ws-table,
+.theme-light .inspector,
+.theme-light .panel,
+.theme-light .rail-card,
+.theme-light .preview,
+.theme-light .activity-item {
+  background: var(--bg-surface);
+}
+.theme-light .t-head,
+.theme-light .pt-head,
+.theme-light .cp-head,
+.theme-light .rm-th {
+  background: var(--bg-surface-2);
+  border-color: var(--border-soft);
+}
+.theme-light .group-row { background: var(--bg-surface-2); }
+.theme-light .group-row.current { background: #eaf3e6; }
+.theme-light .table-foot { background: var(--bg-surface-2); border-color: var(--border); }
+.theme-light .cm-subject,
+.theme-light .ci-subj,
+.theme-light .p-commit .s,
+.theme-light .cp-newbranch { color: var(--text-2); }
+.theme-light .pv-hunk { background: var(--bg-surface-2); border-color: var(--border-soft); }
+.theme-light .pv-line { color: var(--text); }
+.theme-light .pv-line.added { background: var(--diff-add-bg); }
+.theme-light .pv-line.removed { background: var(--diff-del-bg); }
+.theme-light .pv-line .tk-c, .theme-light .pv-line .tk-p { color: var(--text-3); }
+.theme-light .chg-foot { background: var(--bg-surface-2); border-color: var(--border-soft); }
+.theme-light .btn-danger-quiet { background: var(--red-soft); border-color: var(--red-line); color: var(--red); }
+.theme-light .insp-link, .theme-light .chg-link { color: var(--accent); }
+.theme-light .wd-tabs-wrap { border-color: var(--border-soft); }
+.theme-light .tab .n { background: #edf1eb; }
+.theme-light .tabs-list .tab[data-state="active"] .n { background: #e3ebe0; }
+.theme-light .rm-alert { background: var(--red-soft); border-color: var(--red-line); }
+.theme-light .rm-alert .t { color: #8f2026; }
+.theme-light .rm-blocker { color: #9e2a31; }
+.theme-light .rm-ico { background: var(--red-soft); border-color: var(--red-line); color: var(--red); }
+.theme-light .rm-options,
+.theme-light .rm-table,
+.theme-light .cp-table,
+.theme-light .sum-panel,
+.theme-light .check-panel,
+.theme-light .agent-opt,
+.theme-light .step-rail,
+.theme-light .project-list,
+.theme-light .bases-list,
+.theme-light .sc-table,
+.theme-light .wiz-card,
+.theme-light .attach-tool,
+.theme-light .attach-preview {
+  background: var(--bg-surface);
+}
+.theme-light .rm-foot { background: var(--bg-surface-2); }
+.theme-light .create-sheet { background: var(--bg-surface); }
+.theme-light .cp-base, .theme-light .def-row .v, .theme-light .rm-base { color: var(--text-2); }
+.theme-light .rm-proj .p { color: var(--text-3); }
+.theme-light .step-dot { background: var(--bg-surface-2); border-color: var(--border-strong); }
+.theme-light .step.done .step-dot { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); }
+.theme-light .step.current .step-dot { background: var(--accent); color: var(--accent-fg); }
+.theme-light .def-row .v.name { color: var(--text); }
+.theme-light .tk-k { color: var(--purple); }
+.theme-light .tk-s { color: #7a5a00; }
+.theme-light .tk-c { color: var(--text-3); }
+.theme-light .tk-p { color: var(--text-2); }
+
+html:not(.theme-light) .set-nav { background: var(--bg-sidebar); }
+html:not(.theme-light) .set-group,
+html:not(.theme-light) .theme-card,
+html:not(.theme-light) .live-card,
+html:not(.theme-light) .shortcut-card,
+html:not(.theme-light) .boundary-card,
+html:not(.theme-light) .select {
+  background: var(--bg-surface);
+  border-color: var(--border);
+  color: var(--text);
+  box-shadow: none;
+}
+html:not(.theme-light) .theme-card[data-state="checked"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+html:not(.theme-light) .set-row + .set-row { border-color: var(--border-soft); }
+html:not(.theme-light) .select { border-color: var(--border-strong); }
+html:not(.theme-light) .lv-bar { background: #171e1a; border-color: var(--border-soft); }
+html:not(.theme-light) .select-trigger { background: var(--bg-surface); }
+html:not(.theme-light) .set-nav-title, html:not(.theme-light) .nav-item { color: var(--text-2); }
+html:not(.theme-light) .nav-item.active { background: var(--accent-soft); color: var(--text); }
+html:not(.theme-light) .set-nav-foot { border-color: var(--border); }
+
+.live-preview.dark .live-card { background: var(--bg-surface); border-color: var(--border); box-shadow: none; }
+.live-preview.dark .lv-bar { background: var(--bg-surface-2); border-color: var(--border-soft); }
+.live-preview.dark .lv-side { background: var(--bg-sidebar); border-color: var(--border); }
+.live-preview.dark .lv-main { background: var(--bg-content); }
+.live-preview.dark .lv-title, .live-preview.dark .lv-brand { color: var(--text); }
+.live-preview.dark .lv-search { background: var(--bg-input); border-color: var(--border); color: var(--text-3); }
+.live-preview.dark .lv-ws.on { background: var(--bg-selected); }
+.live-preview.dark .lv-ws .t { color: var(--text-2); }
+.live-preview.dark .lv-ws.on .t { color: var(--text); }
+.live-preview.dark .lv-ws .s, .live-preview.dark .lv-ref, .live-preview.dark .lv-status { color: var(--text-3); }
+.live-preview.dark .lv-panel { background: var(--bg-surface); border-color: var(--border); }
+.live-preview.dark .lv-file { border-color: var(--border-soft); color: var(--text-2); }
+.live-preview.dark .lv-code { background: var(--bg-code); }
+.live-preview.dark .lv-cl { color: var(--text-2); }
+.live-preview.dark .lv-cl.add { background: var(--diff-add-bg); color: var(--diff-add-text); }
+.live-preview.dark .lv-cl.del { background: var(--diff-del-bg); color: var(--diff-del-text); }
+.live-preview.dark .lv-cl .k { color: var(--purple); }
+.live-preview.dark .lv-cl .s { color: var(--amber); }
+.live-preview.dark .lv-cl .c { color: var(--text-3); }
+.live-preview.dark .lv-foot { background: var(--bg-surface); border-color: var(--border-soft); }
+.live-preview.dark .lv-foot .meta { color: var(--text-3); }
+.live-preview.dark .lv-recent { border-color: var(--border-soft); }
+.live-preview.dark .lv-recent .rh, .live-preview.dark .lv-commit { color: var(--text-2); }
+.live-preview.dark .lv-commit .h { color: var(--text-3); }
+.live-preview.dark .lv-cl.add .sg { color: var(--green); }
+.live-preview.dark .lv-cl.del .sg { color: var(--red); }
+.live-preview.dark .btn-mini { background: var(--accent); color: var(--accent-fg); }
+.theme-light .side-offline { background: var(--bg-surface); }

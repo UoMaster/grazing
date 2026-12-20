@@ -1,0 +1,27 @@
+appId: com.grazing.desktop
+productName: Grazing Desktop
+artifactName: Grazing-Desktop-${version}-${arch}.${ext}
+directories:
+  buildResources: build
+  output: release
+files:
+  - out/**/*
+  - package.json
+asar: true
+mac:
+  category: public.app-category.developer-tools
+  identity: null
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  icon: build/icon.icns
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  target:
+    - target: dir
+      arch:
+        - arm64
+  extendInfo:
+    NSHumanReadableCopyright: Grazing Desktop
+    LSMinimumSystemVersion: "13.0"
+    CFBundleName: Grazing Desktop
+    CFBundleDisplayName: Grazing Desktop

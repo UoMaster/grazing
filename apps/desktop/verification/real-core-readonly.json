@@ -1,0 +1,42 @@
+{
+  "checkedAt": "2026-12-20T06:55:31.361Z",
+  "mode": "packaged",
+  "coreVersion": "0.11.1",
+  "coreUrl": "http://127.0.0.1",
+  "registrationPath": "~/.grazing/service.json",
+  "readOnly": true,
+  "reads": [
+    "GET /api/info",
+    "GET /api/snapshot",
+    "GET /api/usage",
+    "GET /api/settings",
+    "GET /api/agent-tools",
+    "GET /api/jobs",
+    "GET /api/workspaces/:id/status",
+    "GET /api/workspaces/:id/diff",
+    "GET /api/workspaces/:id/diff/patch"
+  ],
+  "observed": {
+    "overviewTitle": "总览",
+    "workspaceRows": 3,
+    "workspaceGroups": 3,
+    "projectRows": 0,
+    "tableRows": 8,
+    "coreState": "Core v0.11.1 已连接",
+    "workspaceTitle": "升级云端浏览器功能",
+    "projectTableRows": 3,
+    "tabCount": 3,
+    "changesEmbedded": 1,
+    "diffPath": "web-table-ssr / appConfig.ts TypeScript +2 −5",
+    "treeFiles": 2,
+    "sidebarVisible": true
+  },
+  "checks": {
+    "overviewRendered": true,
+    "connectedToRealCore": true,
+    "workspaceDetailRendered": true,
+    "changesTabEmbedded": true,
+    "diffPathRendered": true,
+    "noPageErrors": true
+  }
+}

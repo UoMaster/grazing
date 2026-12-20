@@ -1,0 +1,38 @@
+{
+  "checkedAt": "2026-12-20T06:27:50Z",
+  "appPath": "release/mac-arm64/Grazing Desktop.app",
+  "dmgPath": "release/Grazing-Desktop-1.0.0-arm64.dmg",
+  "arch": "arm64",
+  "bundleId": "com.grazing.desktop",
+  "version": "1.0.0",
+  "minimumSystemVersion": "13.0",
+  "icon": "build/icon.icns",
+  "appBytes": 281714688,
+  "appMiB": 268.66,
+  "dmgBytes": 134461542,
+  "dmgMiB": 128.23,
+  "asarBytes": 11307656,
+  "asarMiB": 10.78,
+  "codesign": {
+    "verified": true,
+    "signature": "adhoc",
+    "hardenedRuntime": true,
+    "runtimeVersion": "26.5.0",
+    "teamIdentifier": null,
+    "designatedRequirement": "satisfied"
+  },
+  "dmgVerify": "VALID",
+  "spctl": {
+    "result": "rejected",
+    "expected": true,
+    "reason": "ad-hoc signed only; Developer ID certificate and notarization are not configured"
+  },
+  "releaseCheck": {
+    "ready": false,
+    "missing": [
+      "CSC_NAME",
+      "notarizationCredentials",
+      "GRAZING_DESKTOP_UPDATE_URL"
+    ]
+  }
+}

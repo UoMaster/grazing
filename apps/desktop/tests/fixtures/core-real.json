@@ -1,0 +1,741 @@
+{
+  "recordedAt": "2026-12-20T04:50:13.225Z",
+  "coreVersion": "0.11.1",
+  "info": {
+    "pid": 63869,
+    "uptime_ms": 7726417,
+    "version": "0.11.1"
+  },
+  "snapshot": {
+    "workspaces": [
+      {
+        "id": "693e009474e7",
+        "reference": "mindengine/feat-cloud-browser-upgrade",
+        "name": "feat-cloud-browser-upgrade",
+        "group": "mindengine",
+        "source": "/Users/wuhongbin/qilin/project/mindengine",
+        "path": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-cloud-browser-upgrade",
+        "branch": "feat-cloud-browser-upgrade",
+        "intent": "升级云端浏览器功能",
+        "agents": true,
+        "created_at": 1797338839,
+        "updated_at": 1797338839,
+        "projects": [
+          {
+            "name": "process",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/process",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-cloud-browser-upgrade/process",
+            "base": "bupt_hr_1105",
+            "branch": "feat-cloud-browser-upgrade",
+            "changes": 0,
+            "present": true
+          },
+          {
+            "name": "web-table-ssr",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/web-table-ssr",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-cloud-browser-upgrade/web-table-ssr",
+            "base": "bupt_hr_1105",
+            "branch": "feat-cloud-browser-upgrade",
+            "changes": 1,
+            "present": true
+          },
+          {
+            "name": "zhilin-agent",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/zhilin-agent",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-cloud-browser-upgrade/zhilin-agent",
+            "base": "zhilin_master",
+            "branch": "feat-cloud-browser-upgrade",
+            "changes": 1,
+            "present": true
+          }
+        ]
+      },
+      {
+        "id": "143d44c22c2d",
+        "reference": "mindengine/feat-frontend-skill-creation",
+        "name": "feat-frontend-skill-creation",
+        "group": "mindengine",
+        "source": "/Users/wuhongbin/qilin/project/mindengine",
+        "path": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-frontend-skill-creation",
+        "branch": "feat-frontend-skill-creation",
+        "intent": "探索前台创建技能",
+        "agents": true,
+        "created_at": 1796887175,
+        "updated_at": 1797046570,
+        "projects": [
+          {
+            "name": "process",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/process",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-frontend-skill-creation/process",
+            "base": "master_261113_hit_1210",
+            "branch": "feat-frontend-skill-creation",
+            "changes": 0,
+            "present": true
+          },
+          {
+            "name": "web-table-ssr",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/web-table-ssr",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-frontend-skill-creation/web-table-ssr",
+            "base": "master_261113_hit_1210",
+            "branch": "feat-frontend-skill-creation",
+            "changes": 2,
+            "present": true
+          },
+          {
+            "name": "zhilin-agent",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/zhilin-agent",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-frontend-skill-creation/zhilin-agent",
+            "base": "zhilin_beta_261210",
+            "branch": "feat-frontend-skill-creation",
+            "changes": 0,
+            "present": true
+          }
+        ]
+      },
+      {
+        "id": "2b1f844868ad",
+        "reference": "mindengine/fix-feature-tag-non-guided",
+        "name": "fix-feature-tag-non-guided",
+        "group": "mindengine",
+        "source": "/Users/wuhongbin/qilin/project/mindengine",
+        "path": "/Users/wuhongbin/.grazing/workspace/mindengine/fix-feature-tag-non-guided",
+        "branch": "fix-feature-tag-non-guided",
+        "intent": "修复功能标签非引导作用的问题",
+        "agents": true,
+        "created_at": 1797584526,
+        "updated_at": 1797584526,
+        "projects": [
+          {
+            "name": "web-table-ssr",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/web-table-ssr",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/fix-feature-tag-non-guided/web-table-ssr",
+            "base": "origin/master_261113_hit",
+            "branch": "master_261113_hit",
+            "changes": 0,
+            "present": true
+          },
+          {
+            "name": "zhilin-agent",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/zhilin-agent",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/fix-feature-tag-non-guided/zhilin-agent",
+            "base": "origin/zhilin_beta",
+            "branch": "fix-feature-tag-non-guided",
+            "changes": 0,
+            "present": true
+          }
+        ]
+      }
+    ],
+    "warnings": []
+  },
+  "usage": {
+    "disk": {
+      "registry": 3647,
+      "total": 9532968960,
+      "volume_available": 378971885568,
+      "volume_total": 994662584320,
+      "workspaces": [
+        {
+          "bytes": 3965759488,
+          "id": "143d44c22c2d",
+          "path": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-frontend-skill-creation",
+          "present": true,
+          "projects": 3,
+          "reference": "mindengine/feat-frontend-skill-creation"
+        },
+        {
+          "bytes": 3687735296,
+          "id": "693e009474e7",
+          "path": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-cloud-browser-upgrade",
+          "present": true,
+          "projects": 3,
+          "reference": "mindengine/feat-cloud-browser-upgrade"
+        },
+        {
+          "bytes": 1879474176,
+          "id": "2b1f844868ad",
+          "path": "/Users/wuhongbin/.grazing/workspace/mindengine/fix-feature-tag-non-guided",
+          "present": true,
+          "projects": 2,
+          "reference": "mindengine/fix-feature-tag-non-guided"
+        }
+      ]
+    },
+    "memory": {
+      "available": 21228699648,
+      "total": 51539607552
+    },
+    "projects": 8,
+    "runtime": {
+      "cpu_ms": 911,
+      "processes": [
+        {
+          "command": "/Users/wuhongbin/Code/grazing/target/debug/grazing",
+          "cpu_ms": 143,
+          "pid": 63869,
+          "rss": 10223616,
+          "virtual_size": 500575404032
+        },
+        {
+          "command": "/Users/wuhongbin/Code/grazing/target/debug/grazing",
+          "cpu_ms": 768,
+          "pid": 63868,
+          "rss": 10158080,
+          "virtual_size": 500552237056
+        },
+        {
+          "command": "/Users/wuhongbin/Code/grazing/target/debug/grazing",
+          "cpu_ms": 0,
+          "pid": 85528,
+          "rss": 6799360,
+          "virtual_size": 500557103104
+        }
+      ],
+      "rss": 27181056,
+      "virtual_size": 1501684744192
+    },
+    "workspaces": 3
+  },
+  "settings": {
+    "settings": {
+      "version": 1,
+      "language": "zh-CN"
+    },
+    "effective_language": "zh-CN",
+    "warnings": []
+  },
+  "agentTools": {
+    "tools": [
+      {
+        "id": "orca",
+        "name": "Orca",
+        "description": "create an Orca project for this workspace",
+        "available": true,
+        "reason": null
+      }
+    ]
+  },
+  "jobs": {
+    "jobs": []
+  },
+  "workspaces": {
+    "693e009474e7": {
+      "status": {
+        "branch": "feat-cloud-browser-upgrade",
+        "id": "693e009474e7",
+        "intent": "升级云端浏览器功能",
+        "path": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-cloud-browser-upgrade",
+        "projects": [
+          {
+            "ahead": 0,
+            "base": "bupt_hr_1105",
+            "base_error": null,
+            "behind": 124,
+            "branch": "feat-cloud-browser-upgrade",
+            "conflicts": 0,
+            "dirty": 0,
+            "error": null,
+            "last_commit": {
+              "hash": "75de7d4ada",
+              "subject": "feat(cloud-browser): 站点配置增加 sdk_origin 字段与校验",
+              "timestamp": 1797511862
+            },
+            "name": "process",
+            "present": true,
+            "source": "/Users/wuhongbin/qilin/project/mindengine/process",
+            "staged": 0,
+            "unpushed": 0,
+            "unstaged": 0,
+            "untracked": 0,
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-cloud-browser-upgrade/process"
+          },
+          {
+            "ahead": 0,
+            "base": "bupt_hr_1105",
+            "base_error": null,
+            "behind": 82,
+            "branch": "feat-cloud-browser-upgrade",
+            "conflicts": 0,
+            "dirty": 1,
+            "error": null,
+            "last_commit": {
+              "hash": "58e2e895c8",
+              "subject": "fix(cloud-browser): 保留页签切换时的 SDK 接管并完善交互提示",
+              "timestamp": 1797577528
+            },
+            "name": "web-table-ssr",
+            "present": true,
+            "source": "/Users/wuhongbin/qilin/project/mindengine/web-table-ssr",
+            "staged": 0,
+            "unpushed": 0,
+            "unstaged": 1,
+            "untracked": 0,
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-cloud-browser-upgrade/web-table-ssr"
+          },
+          {
+            "ahead": 0,
+            "base": "zhilin_master",
+            "base_error": null,
+            "behind": 9,
+            "branch": "feat-cloud-browser-upgrade",
+            "conflicts": 0,
+            "dirty": 1,
+            "error": null,
+            "last_commit": {
+              "hash": "c7904d05",
+              "subject": "feat(cloud-browser): 支持 AI 上传聊天附件到页面文件控件",
+              "timestamp": 1797573182
+            },
+            "name": "zhilin-agent",
+            "present": true,
+            "source": "/Users/wuhongbin/qilin/project/mindengine/zhilin-agent",
+            "staged": 0,
+            "unpushed": 0,
+            "unstaged": 1,
+            "untracked": 0,
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-cloud-browser-upgrade/zhilin-agent"
+          }
+        ],
+        "source": "/Users/wuhongbin/qilin/project/mindengine",
+        "summary": {
+          "ahead": 0,
+          "behind": 215,
+          "conflicts": 0,
+          "dirty": 2,
+          "missing": 0,
+          "projects": 3,
+          "unpushed": 0
+        },
+        "workspace": "mindengine/feat-cloud-browser-upgrade"
+      },
+      "diff": {
+        "working": {
+          "files": [
+            {
+              "project": "web-table-ssr",
+              "path": "src/config/base/appConfig.ts",
+              "additions": 2,
+              "deletions": 5,
+              "binary": false
+            },
+            {
+              "project": "zhilin-agent",
+              "path": ".env.example",
+              "additions": 3,
+              "deletions": 0,
+              "binary": false
+            }
+          ],
+          "errors": [],
+          "untracked": 0
+        },
+        "staged": {
+          "files": [],
+          "errors": [],
+          "untracked": 0
+        },
+        "base": {
+          "files": [
+            {
+              "project": "web-table-ssr",
+              "path": "src/config/base/appConfig.ts",
+              "additions": 2,
+              "deletions": 5,
+              "binary": false
+            },
+            {
+              "project": "zhilin-agent",
+              "path": ".env.example",
+              "additions": 3,
+              "deletions": 0,
+              "binary": false
+            }
+          ],
+          "errors": [],
+          "untracked": 0
+        }
+      },
+      "patches": {
+        "working|web-table-ssr|src/config/base/appConfig.ts": "diff --git a/src/config/base/appConfig.ts b/src/config/base/appConfig.ts\nindex ea1b5a34dd..744adb2d2d 100644\n--- a/src/config/base/appConfig.ts\n+++ b/src/config/base/appConfig.ts\n@@ -2,12 +2,9 @@\n export const devConfig = {\n \n   // 接口协议类型\n-  apiProtocol: 'https',\n-  // 本地调试，接口域名\n-  devApi: 'process2.zhilin.tech',\n-\n   apiProtocol: 'http',\n-  devApi: 'local-process.campusapp.com.cn',\n+  // 本地调试，接口域名\n+  devApi: '127.0.0.1:8080',\n }\n \n // 默认配置 可被 envs 覆盖",
+        "working|zhilin-agent|.env.example": "diff --git a/.env.example b/.env.example\nindex b6e6adb9..3c516657 100644\n--- a/.env.example\n+++ b/.env.example\n@@ -268,6 +268,9 @@ AGENT_BROWSER_SANDBOX_API_BASE=\n AGENT_BROWSER_SANDBOX_API_KEY=\n # 本地调试可直连 Chrome，例如 http://localhost:9222；生产留空，使用站点配置\n AGENT_BROWSER_SANDBOX_CDP_URL=\n+# 可选：三方人工接管 SDK 嵌入页来源 origin，需与页面 location.origin 完全一致，如 https://mindengine.example.com\n+# 站点配置已有 api_base/api_key 时以站点 cloud_browser.sdk_origin 为准\n+AGENT_BROWSER_SANDBOX_SDK_ORIGIN=\n AGENT_BROWSER_SANDBOX_TTL_SECONDS=1800\n AGENT_BROWSER_SANDBOX_READY_TIMEOUT_SECONDS=60\n AGENT_BROWSER_SANDBOX_ACTION_TIMEOUT_SECONDS=30",
+        "base|web-table-ssr|src/config/base/appConfig.ts": "diff --git a/src/config/base/appConfig.ts b/src/config/base/appConfig.ts\nindex ea1b5a34dd..744adb2d2d 100644\n--- a/src/config/base/appConfig.ts\n+++ b/src/config/base/appConfig.ts\n@@ -2,12 +2,9 @@\n export const devConfig = {\n \n   // 接口协议类型\n-  apiProtocol: 'https',\n-  // 本地调试，接口域名\n-  devApi: 'process2.zhilin.tech',\n-\n   apiProtocol: 'http',\n-  devApi: 'local-process.campusapp.com.cn',\n+  // 本地调试，接口域名\n+  devApi: '127.0.0.1:8080',\n }\n \n // 默认配置 可被 envs 覆盖",
+        "base|zhilin-agent|.env.example": "diff --git a/.env.example b/.env.example\nindex b6e6adb9..3c516657 100644\n--- a/.env.example\n+++ b/.env.example\n@@ -268,6 +268,9 @@ AGENT_BROWSER_SANDBOX_API_BASE=\n AGENT_BROWSER_SANDBOX_API_KEY=\n # 本地调试可直连 Chrome，例如 http://localhost:9222；生产留空，使用站点配置\n AGENT_BROWSER_SANDBOX_CDP_URL=\n+# 可选：三方人工接管 SDK 嵌入页来源 origin，需与页面 location.origin 完全一致，如 https://mindengine.example.com\n+# 站点配置已有 api_base/api_key 时以站点 cloud_browser.sdk_origin 为准\n+AGENT_BROWSER_SANDBOX_SDK_ORIGIN=\n AGENT_BROWSER_SANDBOX_TTL_SECONDS=1800\n AGENT_BROWSER_SANDBOX_READY_TIMEOUT_SECONDS=60\n AGENT_BROWSER_SANDBOX_ACTION_TIMEOUT_SECONDS=30"
+      },
+      "removalPlan": {
+        "workspace": "mindengine/feat-cloud-browser-upgrade",
+        "id": "693e009474e7",
+        "branch": "feat-cloud-browser-upgrade",
+        "path": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-cloud-browser-upgrade",
+        "present": true,
+        "projects": [
+          {
+            "name": "process",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/process",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-cloud-browser-upgrade/process",
+            "branch": "feat-cloud-browser-upgrade",
+            "base": "bupt_hr_1105",
+            "branch_exists": true,
+            "delete_branch": "feat-cloud-browser-upgrade",
+            "changes": 0,
+            "unpushed": 0,
+            "unmerged": 0,
+            "present": true,
+            "branch_in_use": null,
+            "source_missing": false
+          },
+          {
+            "name": "web-table-ssr",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/web-table-ssr",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-cloud-browser-upgrade/web-table-ssr",
+            "branch": "feat-cloud-browser-upgrade",
+            "base": "bupt_hr_1105",
+            "branch_exists": true,
+            "delete_branch": "feat-cloud-browser-upgrade",
+            "changes": 1,
+            "unpushed": 0,
+            "unmerged": 0,
+            "present": true,
+            "branch_in_use": null,
+            "source_missing": false
+          },
+          {
+            "name": "zhilin-agent",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/zhilin-agent",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-cloud-browser-upgrade/zhilin-agent",
+            "branch": "feat-cloud-browser-upgrade",
+            "base": "zhilin_master",
+            "branch_exists": true,
+            "delete_branch": "feat-cloud-browser-upgrade",
+            "changes": 1,
+            "unpushed": 0,
+            "unmerged": 0,
+            "present": true,
+            "branch_in_use": null,
+            "source_missing": false
+          }
+        ]
+      }
+    },
+    "143d44c22c2d": {
+      "status": {
+        "branch": "feat-frontend-skill-creation",
+        "id": "143d44c22c2d",
+        "intent": "探索前台创建技能",
+        "path": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-frontend-skill-creation",
+        "projects": [
+          {
+            "ahead": 0,
+            "base": "master_261113_hit_1210",
+            "base_error": null,
+            "behind": 1,
+            "branch": "feat-frontend-skill-creation",
+            "conflicts": 0,
+            "dirty": 0,
+            "error": null,
+            "last_commit": {
+              "hash": "fa5c225df4",
+              "subject": "feat(claw): 增加部门范围展开接口",
+              "timestamp": 1796962891
+            },
+            "name": "process",
+            "present": true,
+            "source": "/Users/wuhongbin/qilin/project/mindengine/process",
+            "staged": 0,
+            "unpushed": 0,
+            "unstaged": 0,
+            "untracked": 0,
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-frontend-skill-creation/process"
+          },
+          {
+            "ahead": 0,
+            "base": "master_261113_hit_1210",
+            "base_error": null,
+            "behind": 1,
+            "branch": "feat-frontend-skill-creation",
+            "conflicts": 0,
+            "dirty": 2,
+            "error": null,
+            "last_commit": {
+              "hash": "3bccc56a78",
+              "subject": "feat(mindengine): 脚本管理展示来源归属并隐藏用户脚本替换",
+              "timestamp": 1797216709
+            },
+            "name": "web-table-ssr",
+            "present": true,
+            "source": "/Users/wuhongbin/qilin/project/mindengine/web-table-ssr",
+            "staged": 0,
+            "unpushed": 0,
+            "unstaged": 2,
+            "untracked": 0,
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-frontend-skill-creation/web-table-ssr"
+          },
+          {
+            "ahead": 0,
+            "base": "zhilin_beta_261210",
+            "base_error": null,
+            "behind": 1,
+            "branch": "feat-frontend-skill-creation",
+            "conflicts": 0,
+            "dirty": 0,
+            "error": null,
+            "last_commit": {
+              "hash": "b152e840",
+              "subject": "fix(skills): 收紧用户 MCP 配额并允许管理员删除用户脚本",
+              "timestamp": 1797216701
+            },
+            "name": "zhilin-agent",
+            "present": true,
+            "source": "/Users/wuhongbin/qilin/project/mindengine/zhilin-agent",
+            "staged": 0,
+            "unpushed": 0,
+            "unstaged": 0,
+            "untracked": 0,
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-frontend-skill-creation/zhilin-agent"
+          }
+        ],
+        "source": "/Users/wuhongbin/qilin/project/mindengine",
+        "summary": {
+          "ahead": 0,
+          "behind": 3,
+          "conflicts": 0,
+          "dirty": 2,
+          "missing": 0,
+          "projects": 3,
+          "unpushed": 0
+        },
+        "workspace": "mindengine/feat-frontend-skill-creation"
+      },
+      "diff": {
+        "working": {
+          "files": [
+            {
+              "project": "web-table-ssr",
+              "path": "nuxt.config.ts",
+              "additions": 8,
+              "deletions": 1,
+              "binary": false
+            },
+            {
+              "project": "web-table-ssr",
+              "path": "src/config/base/appConfig.ts",
+              "additions": 2,
+              "deletions": 2,
+              "binary": false
+            }
+          ],
+          "errors": [],
+          "untracked": 0
+        },
+        "staged": {
+          "files": [],
+          "errors": [],
+          "untracked": 0
+        },
+        "base": {
+          "files": [
+            {
+              "project": "web-table-ssr",
+              "path": "nuxt.config.ts",
+              "additions": 8,
+              "deletions": 1,
+              "binary": false
+            },
+            {
+              "project": "web-table-ssr",
+              "path": "src/config/base/appConfig.ts",
+              "additions": 2,
+              "deletions": 2,
+              "binary": false
+            }
+          ],
+          "errors": [],
+          "untracked": 0
+        }
+      },
+      "patches": {
+        "working|web-table-ssr|nuxt.config.ts": "diff --git a/nuxt.config.ts b/nuxt.config.ts\nindex e88b76e111..e461ede771 100644\n--- a/nuxt.config.ts\n+++ b/nuxt.config.ts\n@@ -1,5 +1,5 @@\n import type { Plugin, PluginContext } from 'rollup'\n-import { existsSync, statSync } from 'node:fs'\n+import { existsSync, realpathSync, statSync } from 'node:fs'\n import { createRequire } from 'node:module'\n import { resolve } from 'node:path'\n import process from 'node:process'\n@@ -33,6 +33,10 @@ const devCsrfToken = localDevEnv.ZL_CSRF_TOKEN || ''\n const devProxyTarget = (baseConfig.envWebid === 'bupt-zhongtai' && localDevEnv.BUPT_LOCAL_API_TARGET)\n   || `${baseConfig.apiProtocol || devConfig.apiProtocol}://${baseConfig.devApi || devConfig.devApi}`\n const echartsEntryPath = createRequire(import.meta.url).resolve('echarts')\n+// createConfig 可能是指向集合外共享目录的软链接，Vite 需要显式放行其真实路径，\n+// 否则浏览器端加载 baseConfig/apiList 时会因越界被 403。\n+const createConfigDir = resolve('src/createConfig')\n+const viteFsAllow = existsSync(createConfigDir) ? [realpathSync(createConfigDir)] : []\n const buildStage = process.env.NUXT_BUILD_STAGE\n const buildTiming = {\n   startedAt: Number(process.env.NUXT_BUILD_STARTED_AT) || Date.now(),\n@@ -373,6 +377,9 @@ export default defineNuxtConfig({\n     // warmupEntry: false,\n     server: {\n       allowedHosts: ['local-process.campusapp.com.cn'],\n+      fs: {\n+        allow: viteFsAllow,\n+      },\n     },\n     define: {\n       // 为 @ai-sdk/openai 等库提供 process.env polyfill",
+        "working|web-table-ssr|src/config/base/appConfig.ts": "diff --git a/src/config/base/appConfig.ts b/src/config/base/appConfig.ts\nindex 684a025fe4..0f69376d44 100644\n--- a/src/config/base/appConfig.ts\n+++ b/src/config/base/appConfig.ts\n@@ -2,9 +2,9 @@\n export const devConfig = {\n \n   // 接口协议类型\n-  apiProtocol: 'https',\n+  apiProtocol: 'http',\n   // 本地调试，接口域名\n-  devApi: 'oa-process.campusapp.com.cn',\n+  devApi: '127.0.0.1:8080',\n \n   // apiProtocol: 'http',\n   // devApi: 'local-process.campusapp.com.cn',",
+        "base|web-table-ssr|nuxt.config.ts": "diff --git a/nuxt.config.ts b/nuxt.config.ts\nindex e88b76e111..e461ede771 100644\n--- a/nuxt.config.ts\n+++ b/nuxt.config.ts\n@@ -1,5 +1,5 @@\n import type { Plugin, PluginContext } from 'rollup'\n-import { existsSync, statSync } from 'node:fs'\n+import { existsSync, realpathSync, statSync } from 'node:fs'\n import { createRequire } from 'node:module'\n import { resolve } from 'node:path'\n import process from 'node:process'\n@@ -33,6 +33,10 @@ const devCsrfToken = localDevEnv.ZL_CSRF_TOKEN || ''\n const devProxyTarget = (baseConfig.envWebid === 'bupt-zhongtai' && localDevEnv.BUPT_LOCAL_API_TARGET)\n   || `${baseConfig.apiProtocol || devConfig.apiProtocol}://${baseConfig.devApi || devConfig.devApi}`\n const echartsEntryPath = createRequire(import.meta.url).resolve('echarts')\n+// createConfig 可能是指向集合外共享目录的软链接，Vite 需要显式放行其真实路径，\n+// 否则浏览器端加载 baseConfig/apiList 时会因越界被 403。\n+const createConfigDir = resolve('src/createConfig')\n+const viteFsAllow = existsSync(createConfigDir) ? [realpathSync(createConfigDir)] : []\n const buildStage = process.env.NUXT_BUILD_STAGE\n const buildTiming = {\n   startedAt: Number(process.env.NUXT_BUILD_STARTED_AT) || Date.now(),\n@@ -373,6 +377,9 @@ export default defineNuxtConfig({\n     // warmupEntry: false,\n     server: {\n       allowedHosts: ['local-process.campusapp.com.cn'],\n+      fs: {\n+        allow: viteFsAllow,\n+      },\n     },\n     define: {\n       // 为 @ai-sdk/openai 等库提供 process.env polyfill",
+        "base|web-table-ssr|src/config/base/appConfig.ts": "diff --git a/src/config/base/appConfig.ts b/src/config/base/appConfig.ts\nindex 684a025fe4..0f69376d44 100644\n--- a/src/config/base/appConfig.ts\n+++ b/src/config/base/appConfig.ts\n@@ -2,9 +2,9 @@\n export const devConfig = {\n \n   // 接口协议类型\n-  apiProtocol: 'https',\n+  apiProtocol: 'http',\n   // 本地调试，接口域名\n-  devApi: 'oa-process.campusapp.com.cn',\n+  devApi: '127.0.0.1:8080',\n \n   // apiProtocol: 'http',\n   // devApi: 'local-process.campusapp.com.cn',"
+      },
+      "removalPlan": {
+        "workspace": "mindengine/feat-frontend-skill-creation",
+        "id": "143d44c22c2d",
+        "branch": "feat-frontend-skill-creation",
+        "path": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-frontend-skill-creation",
+        "present": true,
+        "projects": [
+          {
+            "name": "process",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/process",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-frontend-skill-creation/process",
+            "branch": "feat-frontend-skill-creation",
+            "base": "master_261113_hit_1210",
+            "branch_exists": true,
+            "delete_branch": "feat-frontend-skill-creation",
+            "changes": 0,
+            "unpushed": 0,
+            "unmerged": 0,
+            "present": true,
+            "branch_in_use": null,
+            "source_missing": false
+          },
+          {
+            "name": "web-table-ssr",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/web-table-ssr",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-frontend-skill-creation/web-table-ssr",
+            "branch": "feat-frontend-skill-creation",
+            "base": "master_261113_hit_1210",
+            "branch_exists": true,
+            "delete_branch": "feat-frontend-skill-creation",
+            "changes": 2,
+            "unpushed": 0,
+            "unmerged": 0,
+            "present": true,
+            "branch_in_use": null,
+            "source_missing": false
+          },
+          {
+            "name": "zhilin-agent",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/zhilin-agent",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/feat-frontend-skill-creation/zhilin-agent",
+            "branch": "feat-frontend-skill-creation",
+            "base": "zhilin_beta_261210",
+            "branch_exists": true,
+            "delete_branch": "feat-frontend-skill-creation",
+            "changes": 0,
+            "unpushed": 0,
+            "unmerged": 0,
+            "present": true,
+            "branch_in_use": null,
+            "source_missing": false
+          }
+        ]
+      }
+    },
+    "2b1f844868ad": {
+      "status": {
+        "branch": "fix-feature-tag-non-guided",
+        "id": "2b1f844868ad",
+        "intent": "修复功能标签非引导作用的问题",
+        "path": "/Users/wuhongbin/.grazing/workspace/mindengine/fix-feature-tag-non-guided",
+        "projects": [
+          {
+            "ahead": 0,
+            "base": "origin/master_261113_hit",
+            "base_error": null,
+            "behind": 0,
+            "branch": "master_261113_hit",
+            "conflicts": 0,
+            "dirty": 0,
+            "error": null,
+            "last_commit": {
+              "hash": "a9deecd1cb",
+              "subject": "feat(mindengine): 支持配置切换功能标签时新建会话",
+              "timestamp": 1797672409
+            },
+            "name": "web-table-ssr",
+            "present": true,
+            "source": "/Users/wuhongbin/qilin/project/mindengine/web-table-ssr",
+            "staged": 0,
+            "unpushed": 0,
+            "unstaged": 0,
+            "untracked": 0,
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/fix-feature-tag-non-guided/web-table-ssr"
+          },
+          {
+            "ahead": 0,
+            "base": "origin/zhilin_beta",
+            "base_error": null,
+            "behind": 0,
+            "branch": "fix-feature-tag-non-guided",
+            "conflicts": 0,
+            "dirty": 0,
+            "error": null,
+            "last_commit": {
+              "hash": "0910520d",
+              "subject": "mergeZhilinMaster",
+              "timestamp": 1797567631
+            },
+            "name": "zhilin-agent",
+            "present": true,
+            "source": "/Users/wuhongbin/qilin/project/mindengine/zhilin-agent",
+            "staged": 0,
+            "unpushed": 0,
+            "unstaged": 0,
+            "untracked": 0,
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/fix-feature-tag-non-guided/zhilin-agent"
+          }
+        ],
+        "source": "/Users/wuhongbin/qilin/project/mindengine",
+        "summary": {
+          "ahead": 0,
+          "behind": 0,
+          "conflicts": 0,
+          "dirty": 0,
+          "missing": 0,
+          "projects": 2,
+          "unpushed": 0
+        },
+        "workspace": "mindengine/fix-feature-tag-non-guided"
+      },
+      "diff": {
+        "working": {
+          "files": [],
+          "errors": [],
+          "untracked": 0
+        },
+        "staged": {
+          "files": [],
+          "errors": [],
+          "untracked": 0
+        },
+        "base": {
+          "files": [],
+          "errors": [],
+          "untracked": 0
+        }
+      },
+      "patches": {},
+      "removalPlan": {
+        "workspace": "mindengine/fix-feature-tag-non-guided",
+        "id": "2b1f844868ad",
+        "branch": "fix-feature-tag-non-guided",
+        "path": "/Users/wuhongbin/.grazing/workspace/mindengine/fix-feature-tag-non-guided",
+        "present": true,
+        "projects": [
+          {
+            "name": "web-table-ssr",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/web-table-ssr",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/fix-feature-tag-non-guided/web-table-ssr",
+            "branch": "master_261113_hit",
+            "base": "origin/master_261113_hit",
+            "branch_exists": true,
+            "delete_branch": "fix-feature-tag-non-guided",
+            "changes": 0,
+            "unpushed": 0,
+            "unmerged": 0,
+            "present": true,
+            "branch_in_use": null,
+            "source_missing": false
+          },
+          {
+            "name": "zhilin-agent",
+            "source": "/Users/wuhongbin/qilin/project/mindengine/zhilin-agent",
+            "worktree": "/Users/wuhongbin/.grazing/workspace/mindengine/fix-feature-tag-non-guided/zhilin-agent",
+            "branch": "fix-feature-tag-non-guided",
+            "base": "origin/zhilin_beta",
+            "branch_exists": true,
+            "delete_branch": "fix-feature-tag-non-guided",
+            "changes": 0,
+            "unpushed": 0,
+            "unmerged": 0,
+            "present": true,
+            "branch_in_use": null,
+            "source_missing": false
+          }
+        ]
+      }
+    }
+  }
+}
