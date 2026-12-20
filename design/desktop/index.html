@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>grazing Desktop — 高保真设计稿总览</title>
+<style>
+:root { --bg: #0b0e0d; --panel: #121714; --border: #232c26; --text: #e7ece5; --text-2: #aeb9b0; --text-3: #7f8c83; --accent: #a8d98b; --mono: ui-monospace, "SF Mono", Menlo, monospace; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; font-size: 14px; line-height: 22px; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1600px; margin: 0 auto; padding: 56px 40px 80px; }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; margin-bottom: 12px; }
+.eyebrow { font-size: 12px; color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 8px; }
+h1 { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif; font-size: 34px; line-height: 42px; font-weight: 600; letter-spacing: -0.02em; }
+.lead { margin-top: 10px; max-width: 760px; color: var(--text-2); font-size: 14px; line-height: 23px; }
+.meta { text-align: right; font-family: var(--mono); font-size: 11.5px; line-height: 19px; color: var(--text-3); white-space: nowrap; }
+.grid { margin-top: 36px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+figure { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.shot { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--border); }
+figcaption { padding: 14px 16px 16px; }
+.cap-top { display: flex; align-items: baseline; gap: 10px; }
+.num { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+.cap-title { font-size: 15px; font-weight: 600; letter-spacing: -0.005em; }
+.cap-desc { margin-top: 5px; font-size: 12.5px; line-height: 19px; color: var(--text-3); }
+.links { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px; }
+.links a { color: var(--text-2); text-decoration: none; border: 1px solid var(--border); background: var(--panel); padding: 6px 12px; border-radius: 6px; font-size: 12.5px; }
+.links a:hover { border-color: #3a4a40; color: var(--text); }
+.note { margin-top: 18px; font-size: 12px; color: var(--text-3); line-height: 19px; }
+.note code { font-family: var(--mono); font-size: 11px; color: var(--text-2); }
+@media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } .top { flex-direction: column; align-items: flex-start; } .meta { text-align: left; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">grazing Desktop · Design Proposal</div>
+      <h1>多仓库工作区检视台 — 高保真设计稿</h1>
+      <p class="lead">只做工作区和信息的客户端：跨工作区总览、专业级只读 Diff 阅读、可信的创建与移除计划。暗色为主，提供浅色主题；macOS 先行，键盘优先。每张截图均由真实渲染的 1512×982 窗口 @2x 导出。</p>
+    </div>
+    <div class="meta">2026-12-20 · Core v0.11.1 读取样本<br>8 屏 · 3024×1964 PNG<br>静态 HTML/CSS 设计载体，非产品代码</div>
+  </header>
+
+  <div class="links">
+    <a href="PRODUCT_AND_DESIGN.md">完整方案 PRODUCT_AND_DESIGN.md</a>
+    <a href="screens/01-overview.png">01 总览 PNG</a>
+    <a href="screens/03-diff.png">03 改动阅读器 PNG</a>
+    <a href="mockups/README.md">渲染说明</a>
+  </div>
+
+  <div class="grid">
+    <figure>
+      <a href="screens/01-overview.png"><img class="shot" src="screens/01-overview.png" alt="总览"></a>
+      <figcaption><div class="cap-top"><span class="num">01</span><span class="cap-title">总览 · 跨工作区态势</span></div><div class="cap-desc">3 个工作区 × 8 个项目同屏：改动、领先 / 落后基准、未推送、冲突、最近提交；右侧检查器给出当前工作区的路径、待处理改动与最近提交。</div></figcaption>
+    </figure>
+    <figure>
+      <a href="screens/02-workspace-detail.png"><img class="shot" src="screens/02-workspace-detail.png" alt="工作区详情"></a>
+      <figcaption><div class="cap-top"><span class="num">02</span><span class="cap-title">工作区详情 · 概览</span></div><div class="cap-desc">意图、分支与基准、项目状态、真实改动预览、可复制路径、同步状态、Orca 附加入口与带删除计划入口的移除操作。</div></figcaption>
+    </figure>
+    <figure>
+      <a href="screens/03-diff.png"><img class="shot" src="screens/03-diff.png" alt="改动阅读器"></a>
+      <figcaption><div class="cap-top"><span class="num">03</span><span class="cap-title">改动阅读器 · 并排 Diff</span></div><div class="cap-desc">真实 nuxt.config.ts 补丁：文件树、TypeScript 语法高亮、词级差异、行号映射、改动处导航、未更改行省略标记与工作树 / 已暂存 / 基准模式切换。</div></figcaption>
+    </figure>
+    <figure>
+      <a href="screens/04-create.png"><img class="shot" src="screens/04-create.png" alt="新建工作区预览"></a>
+      <figcaption><div class="cap-top"><span class="num">04</span><span class="cap-title">新建工作区 · 预览与确认</span></div><div class="cap-desc">四步向导的最终确认：名称、意图、源目录、AGENTS.md、每个项目的基准与工作树、四项预检查、Orca 附加选项与后台任务说明。</div></figcaption>
+    </figure>
+    <figure>
+      <a href="screens/05-palette.png"><img class="shot" src="screens/05-palette.png" alt="命令面板"></a>
+      <figcaption><div class="cap-top"><span class="num">05</span><span class="cap-title">命令面板 · ⌘K</span></div><div class="cap-desc">上下文分组：工作区快速切换（⌘1–⌘3）、当前工作区操作与全局命令；搜索、键盘导航与最近使用是后续交互重点。</div></figcaption>
+    </figure>
+    <figure>
+      <a href="screens/06-remove.png"><img class="shot" src="screens/06-remove.png" alt="移除工作区计划"></a>
+      <figcaption><div class="cap-top"><span class="num">06</span><span class="cap-title">移除工作区 · 被阻止的计划</span></div><div class="cap-desc">真实 removal-plan：2 个工作树有未提交改动时明确阻止，逐项列出基准、改动、未推送、未合并与分支处理；保留分支 / 强制移除开关与确认时重校验。</div></figcaption>
+    </figure>
+    <figure>
+      <a href="screens/07-settings.png"><img class="shot" src="screens/07-settings.png" alt="设置 · 浅色主题"></a>
+      <figcaption><div class="cap-top"><span class="num">07</span><span class="cap-title">设置 · 外观（浅色主题）</span></div><div class="cap-desc">验证浅色 token 与主题系统：主题选择、界面语言（保存到 Core）、减弱动态效果、Orca 状态、窗口恢复、实时预览与数据边界说明。</div></figcaption>
+    </figure>
+    <figure>
+      <a href="screens/08-disconnected.png"><img class="shot" src="screens/08-disconnected.png" alt="Core 未连接"></a>
+      <figcaption><div class="cap-top"><span class="num">08</span><span class="cap-title">状态 · Core 未连接</span></div><div class="cap-desc">诚实的断连态：诊断信息、启动 Core 并重试、自动重试说明；明确不显示缓存或过期数据，不修改工作区、Git 或 registry。</div></figcaption>
+    </figure>
+  </div>
+
+  <p class="note">设计稿数据来自本机只读 Core v0.11.1 的真实快照、状态、补丁与移除计划；新建流程中的工作区名称与意图为示例。渲染方式见 <code>mockups/README.md</code>，完整产品定义、red-team / kill criteria、设计系统与工程建议见 <code>PRODUCT_AND_DESIGN.md</code>。</p>
+</div>
+</body>
+</html>

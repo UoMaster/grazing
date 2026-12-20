@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Grazing Desktop — 新建工作区预览</title>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/overlay.css">
+<link rel="stylesheet" href="../css/04-create.css">
+</head>
+<body>
+<div class="stage">
+  <iframe src="01-overview.html" title="背景窗口"></iframe>
+  <div class="scrim"></div>
+  <div class="sheet create-sheet">
+    <aside class="step-rail">
+      <div class="rail-brand">
+        <div class="logo-mark"><svg width="12" height="12" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 13.4c.2-3.5 1.8-6 4.4-7.9"/><path d="M8.9 13.6c.2-2.6 1.4-4.6 3.5-6.1"/><path d="M12.7 13.6v-2.8"/></svg></div>
+        <span class="t">新建工作区</span>
+      </div>
+      <div class="step done">
+        <span class="step-dot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <div class="step-body"><div class="step-title">项目</div><div class="step-sub">3 个项目已选</div></div>
+      </div>
+      <div class="step done">
+        <span class="step-dot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <div class="step-body"><div class="step-title">意图与名称</div><div class="step-sub mono">feat-browser-sdk-origin</div></div>
+      </div>
+      <div class="step done">
+        <span class="step-dot"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <div class="step-body"><div class="step-title">基准分支</div><div class="step-sub">3 个项目分别选择</div></div>
+      </div>
+      <div class="step current">
+        <span class="step-dot">4</span>
+        <div class="step-body"><div class="step-title">预览与确认</div><div class="step-sub">检查后创建</div></div>
+      </div>
+      <div class="rail-tip">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+        <span>不会修改源项目；不会自动提交、推送或启动代理。</span>
+      </div>
+    </aside>
+
+    <section class="create-main">
+      <div class="create-head">
+        <div class="create-title">预览与确认</div>
+        <div class="create-sub">确认后将在 mindengine 下创建此工作区，并为 3 个项目分别创建分支与工作树。</div>
+        <button class="icon-btn subtle create-close" aria-label="关闭"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+
+      <div class="create-body">
+        <div class="sum-panel">
+          <div class="def-row"><span class="k">工作区名称</span><span class="v name">feat-browser-sdk-origin</span></div>
+          <div class="def-row"><span class="k">分组</span><span class="v">mindengine</span></div>
+          <div class="def-row"><span class="k">意图</span><span class="v">云端浏览器接入三方接管 SDK</span></div>
+          <div class="def-row"><span class="k">源目录</span><span class="v mono">/Users/wuhongbin/qilin/project/mindengine</span></div>
+          <div class="def-row"><span class="k">AGENTS.md</span><span class="v">mindengine/AGENTS.md → 工作区根目录</span></div>
+          <div class="def-row"><span class="k">新分支</span><span class="v mono">feat-browser-sdk-origin</span></div>
+          <div class="def-row wide"><span class="k">工作区路径</span><span class="v mono">~/.grazing/workspace/mindengine/feat-browser-sdk-origin</span></div>
+        </div>
+
+        <div>
+          <div class="block-head">
+            <span class="block-title">项目与基准分支</span>
+            <span class="block-note">新增 3 个分支 · 3 个工作树</span>
+          </div>
+          <div class="cp-table">
+            <div class="cp-grid cp-head"><span>项目</span><span>基准分支</span><span>新分支</span><span>工作树路径</span></div>
+            <div class="cp-grid cp-row">
+              <span class="cp-proj">process</span>
+              <span class="cp-base"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>bupt_hr_1105</span>
+              <span class="cp-newbranch">feat-browser-sdk-origin</span>
+              <span class="cp-path"><span class="dim">~/.grazing/workspace/mindengine/…/</span>process</span>
+            </div>
+            <div class="cp-grid cp-row">
+              <span class="cp-proj">web-table-ssr</span>
+              <span class="cp-base"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>bupt_hr_1105</span>
+              <span class="cp-newbranch">feat-browser-sdk-origin</span>
+              <span class="cp-path"><span class="dim">~/.grazing/workspace/mindengine/…/</span>web-table-ssr</span>
+            </div>
+            <div class="cp-grid cp-row">
+              <span class="cp-proj">zhilin-agent</span>
+              <span class="cp-base"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>zhilin_master</span>
+              <span class="cp-newbranch">feat-browser-sdk-origin</span>
+              <span class="cp-path"><span class="dim">~/.grazing/workspace/mindengine/…/</span>zhilin-agent</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="block-head">
+            <span class="block-title">预检查</span>
+            <span class="block-note">4 项通过 · 0 个冲突</span>
+          </div>
+          <div class="check-panel">
+            <div class="check-item">
+              <span class="check-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+              <div><div class="ct">工作区目录可用</div><div class="cs"><span class="mono">feat-browser-sdk-origin</span> 尚不存在</div></div>
+            </div>
+            <div class="check-item">
+              <span class="check-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+              <div><div class="ct">新分支名未被占用</div><div class="cs">3 个项目中均不存在 <span class="mono">feat-browser-sdk-origin</span></div></div>
+            </div>
+            <div class="check-item">
+              <span class="check-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+              <div><div class="ct">基准分支有效</div><div class="cs"><span class="mono">bupt_hr_1105</span> ×2 · <span class="mono">zhilin_master</span> ×1</div></div>
+            </div>
+            <div class="check-item">
+              <span class="check-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+              <div><div class="ct">AGENTS.md 可复制</div><div class="cs"><span class="mono">mindengine/AGENTS.md</span> → 工作区根目录</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="agent-opt">
+          <div class="opt-line">
+            <span class="opt-label">创建后</span>
+            <span class="opt-choice on"><span class="radio-dot on"></span>不附加</span>
+            <span class="opt-choice"><span class="radio-dot"></span>附加到 Orca…</span>
+          </div>
+          <div class="opt-desc">选择附加会在 Orca 中创建或复用项目并打开工作区，不会自动启动代理、终端或编辑器。</div>
+        </div>
+
+        <div class="task-note">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <span>创建由 Core 作为后台任务执行，离开此窗口不会中断。</span>
+        </div>
+      </div>
+
+      <div class="create-foot">
+        <div class="foot-hints">
+          <span class="keyhint"><span class="keycap">esc</span>取消</span>
+          <span class="keyhint"><span class="keycap">⌘↩</span>创建</span>
+        </div>
+        <div class="foot-btns">
+          <button class="btn btn-secondary">上一步</button>
+          <button class="btn btn-primary">创建 3 个项目的工作区</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>

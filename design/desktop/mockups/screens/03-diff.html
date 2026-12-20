@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Grazing Desktop — 改动阅读器</title>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/03-diff.css">
+</head>
+<body>
+<div class="app">
+  <main class="main">
+    <header class="toolbar">
+      <div class="tb-left">
+        <button class="icon-btn" aria-label="显示侧边栏"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg></button>
+        <div class="crumbs">
+          <span>总览</span>
+          <span class="sep"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+          <span>探索前台创建技能</span>
+          <span class="sep"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+          <span class="here">改动</span>
+        </div>
+      </div>
+      <div class="tb-center">
+        <button class="cmd-center">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>搜索工作区、文件或命令…</span>
+          <span class="keycap">⌘K</span>
+        </button>
+      </div>
+      <div class="tb-right">
+        <button class="btn btn-ghost"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>刷新</span></button>
+        <button class="icon-btn" aria-label="更多"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+      </div>
+    </header>
+
+    <div class="modebar">
+      <span class="mb-title">探索前台创建技能</span>
+      <span class="mb-ref">mindengine/feat-frontend-skill-creation</span>
+      <span class="mb-div"></span>
+      <div class="seg">
+        <span class="seg-item active">未暂存 <span class="n">2</span></span>
+        <span class="seg-item">已暂存 <span class="n">0</span></span>
+        <span class="seg-item">基准 <span class="n">2</span></span>
+      </div>
+      <span class="mb-div"></span>
+      <button class="scope-btn"><span>全部项目</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="mb-right">
+        <span>diff 刚刚更新</span>
+        <span class="stat">2 个文件 <span class="add">+10</span> <span class="del">−3</span></span>
+        <span class="mb-div"></span>
+        <button class="icon-btn" aria-label="在改动中搜索"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+        <button class="icon-btn" aria-label="自动换行"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="3" x2="21" y1="6" y2="6"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><path d="m16 16-2 2 2 2"/><line x1="3" x2="10" y1="18" y2="18"/></svg></button>
+        <button class="icon-btn on" aria-label="并排视图"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg></button>
+      </div>
+    </div>
+
+    <div class="diff-body">
+      <aside class="file-tree">
+        <div class="ft-head">
+          <div class="ft-title"><span>文件</span><span class="count">2</span></div>
+          <button class="icon-btn subtle" aria-label="折叠所有目录"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></button>
+        </div>
+        <div class="ft-search">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>筛选文件…</span>
+        </div>
+        <div class="ft-scroll">
+          <div class="tree-group">
+            <span class="chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+            <span class="name">web-table-ssr</span>
+            <span class="tg-stat"><span class="add">+10</span> <span class="del">−3</span></span>
+          </div>
+          <div class="tree-file selected">
+            <span class="m-badge">M</span>
+            <span class="name">nuxt.config.ts</span>
+            <span class="tf-stat"><span class="add">+8</span> <span class="del">−1</span></span>
+          </div>
+          <div class="tree-dir d1"><span class="chev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><span>src</span></div>
+          <div class="tree-dir d2"><span class="chev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><span>config</span></div>
+          <div class="tree-dir d3"><span class="chev"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span><span>base</span></div>
+          <div class="tree-file d4">
+            <span class="m-badge">M</span>
+            <span class="name">appConfig.ts</span>
+            <span class="tf-stat"><span class="add">+2</span> <span class="del">−2</span></span>
+          </div>
+          <div class="tree-sep"></div>
+          <div class="tree-clean">
+            <span class="chev"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+            <span class="name">process</span><span class="none">无改动</span>
+          </div>
+          <div class="tree-clean">
+            <span class="chev"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+            <span class="name">zhilin-agent</span><span class="none">无改动</span>
+          </div>
+        </div>
+        <div class="ft-foot">
+          <span class="keycap">⌥↑</span><span class="keycap">⌥↓</span><span class="txt">上一处 / 下一处改动</span>
+        </div>
+      </aside>
+
+      <section class="diff-main">
+        <div class="df-head">
+          <div class="df-path">
+            <span class="proj">web-table-ssr</span><span class="slash">/</span><span class="file">nuxt.config.ts</span>
+            <span class="tag">TypeScript</span>
+            <span class="stat"><span class="add">+8</span> <span class="del">−1</span></span>
+          </div>
+          <div class="df-actions">
+            <span class="hunk-nav-label">改动 1 / 3</span>
+            <button class="icon-btn subtle" aria-label="上一处改动"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg></button>
+            <button class="icon-btn subtle" aria-label="下一处改动"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            <span class="mb-div"></span>
+            <button class="icon-btn subtle" aria-label="复制路径"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+            <button class="icon-btn subtle" aria-label="更多"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+          </div>
+        </div>
+
+        <div class="df-cols">
+          <div class="col-head"><span>修改前</span><span class="blob">e88b76e111</span></div>
+          <div class="col-head"><span>修改后</span><span class="blob">e461ede771</span><span class="side-note">工作树 · 未暂存</span></div>
+        </div>
+
+        <div class="code-wrap">
+          <div class="hunk-row"><span class="at">@@</span> -1,5 +1,5 <span class="at">@@</span></div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">1</span><span class="sign"></span><span class="code-text"><span class="k">import</span> <span class="k">type</span> { <span class="t">Plugin</span>, <span class="t">PluginContext</span> } <span class="k">from</span> <span class="s">'rollup'</span></span></div>
+            <div class="side ctx"><span class="ln">1</span><span class="sign"></span><span class="code-text"><span class="k">import</span> <span class="k">type</span> { <span class="t">Plugin</span>, <span class="t">PluginContext</span> } <span class="k">from</span> <span class="s">'rollup'</span></span></div>
+          </div>
+          <div class="code-row">
+            <div class="side del"><span class="ln">2</span><span class="sign">−</span><span class="code-text"><span class="k">import</span> { existsSync, statSync } <span class="k">from</span> <span class="s">'node:fs'</span></span></div>
+            <div class="side add"><span class="ln">2</span><span class="sign">+</span><span class="code-text"><span class="k">import</span> { existsSync, <span class="w-add">realpathSync, </span>statSync } <span class="k">from</span> <span class="s">'node:fs'</span></span></div>
+          </div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">3</span><span class="sign"></span><span class="code-text"><span class="k">import</span> { createRequire } <span class="k">from</span> <span class="s">'node:module'</span></span></div>
+            <div class="side ctx"><span class="ln">3</span><span class="sign"></span><span class="code-text"><span class="k">import</span> { createRequire } <span class="k">from</span> <span class="s">'node:module'</span></span></div>
+          </div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">4</span><span class="sign"></span><span class="code-text"><span class="k">import</span> { resolve } <span class="k">from</span> <span class="s">'node:path'</span></span></div>
+            <div class="side ctx"><span class="ln">4</span><span class="sign"></span><span class="code-text"><span class="k">import</span> { resolve } <span class="k">from</span> <span class="s">'node:path'</span></span></div>
+          </div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">5</span><span class="sign"></span><span class="code-text"><span class="k">import</span> process <span class="k">from</span> <span class="s">'node:process'</span></span></div>
+            <div class="side ctx"><span class="ln">5</span><span class="sign"></span><span class="code-text"><span class="k">import</span> process <span class="k">from</span> <span class="s">'node:process'</span></span></div>
+          </div>
+
+          <div class="collapse-row">
+            <span class="chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
+            <span>27 行未更改</span>
+            <span class="range">修改前 6–32 · 修改后 6–32</span>
+          </div>
+
+          <div class="hunk-row"><span class="at">@@</span> -33,6 +33,10 <span class="at">@@</span> const devCsrfToken = localDevEnv.ZL_CSRF_TOKEN || ''</div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">33</span><span class="sign"></span><span class="code-text"><span class="k">const</span> devProxyTarget = (baseConfig.envWebid === <span class="s">'bupt-zhongtai'</span> &amp;&amp; localDevEnv.BUPT_LOCAL_API_TARGET)</span></div>
+            <div class="side ctx"><span class="ln">33</span><span class="sign"></span><span class="code-text"><span class="k">const</span> devProxyTarget = (baseConfig.envWebid === <span class="s">'bupt-zhongtai'</span> &amp;&amp; localDevEnv.BUPT_LOCAL_API_TARGET)</span></div>
+          </div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">34</span><span class="sign"></span><span class="code-text">  || <span class="s">`${baseConfig.apiProtocol || devConfig.apiProtocol}://${baseConfig.devApi || devConfig.devApi}`</span></span></div>
+            <div class="side ctx"><span class="ln">34</span><span class="sign"></span><span class="code-text">  || <span class="s">`${baseConfig.apiProtocol || devConfig.apiProtocol}://${baseConfig.devApi || devConfig.devApi}`</span></span></div>
+          </div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">35</span><span class="sign"></span><span class="code-text"><span class="k">const</span> echartsEntryPath = <span class="f">createRequire</span>(<span class="k">import</span>.meta.url).<span class="f">resolve</span>(<span class="s">'echarts'</span>)</span></div>
+            <div class="side ctx"><span class="ln">35</span><span class="sign"></span><span class="code-text"><span class="k">const</span> echartsEntryPath = <span class="f">createRequire</span>(<span class="k">import</span>.meta.url).<span class="f">resolve</span>(<span class="s">'echarts'</span>)</span></div>
+          </div>
+          <div class="code-row">
+            <div class="side blank"></div>
+            <div class="side add"><span class="ln">36</span><span class="sign">+</span><span class="code-text"><span class="c">// createConfig 可能是指向集合外共享目录的软链接，Vite 需要显式放行其真实路径，</span></span></div>
+          </div>
+          <div class="code-row">
+            <div class="side blank"></div>
+            <div class="side add"><span class="ln">37</span><span class="sign">+</span><span class="code-text"><span class="c">// 否则浏览器端加载 baseConfig/apiList 时会因越界被 403。</span></span></div>
+          </div>
+          <div class="code-row">
+            <div class="side blank"></div>
+            <div class="side add"><span class="ln">38</span><span class="sign">+</span><span class="code-text"><span class="k">const</span> createConfigDir = <span class="f">resolve</span>(<span class="s">'src/createConfig'</span>)</span></div>
+          </div>
+          <div class="code-row">
+            <div class="side blank"></div>
+            <div class="side add"><span class="ln">39</span><span class="sign">+</span><span class="code-text"><span class="k">const</span> viteFsAllow = <span class="f">existsSync</span>(createConfigDir) ? [<span class="w-add">realpathSync</span>(createConfigDir)] : []</span></div>
+          </div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">36</span><span class="sign"></span><span class="code-text"><span class="k">const</span> buildStage = process.env.NUXT_BUILD_STAGE</span></div>
+            <div class="side ctx"><span class="ln">40</span><span class="sign"></span><span class="code-text"><span class="k">const</span> buildStage = process.env.NUXT_BUILD_STAGE</span></div>
+          </div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">37</span><span class="sign"></span><span class="code-text"><span class="k">const</span> buildTiming = {</span></div>
+            <div class="side ctx"><span class="ln">41</span><span class="sign"></span><span class="code-text"><span class="k">const</span> buildTiming = {</span></div>
+          </div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">38</span><span class="sign"></span><span class="code-text">  startedAt: <span class="t">Number</span>(process.env.NUXT_BUILD_STARTED_AT) || <span class="t">Date</span>.now(),</span></div>
+            <div class="side ctx"><span class="ln">42</span><span class="sign"></span><span class="code-text">  startedAt: <span class="t">Number</span>(process.env.NUXT_BUILD_STARTED_AT) || <span class="t">Date</span>.now(),</span></div>
+          </div>
+
+          <div class="collapse-row">
+            <span class="chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
+            <span>334 行未更改</span>
+            <span class="range">修改前 39–372 · 修改后 43–376</span>
+          </div>
+
+          <div class="hunk-row"><span class="at">@@</span> -373,6 +377,9 <span class="at">@@</span> export default defineNuxtConfig({</div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">373</span><span class="sign"></span><span class="code-text">    <span class="c">// warmupEntry: false,</span></span></div>
+            <div class="side ctx"><span class="ln">377</span><span class="sign"></span><span class="code-text">    <span class="c">// warmupEntry: false,</span></span></div>
+          </div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">374</span><span class="sign"></span><span class="code-text">    server: {</span></div>
+            <div class="side ctx"><span class="ln">378</span><span class="sign"></span><span class="code-text">    server: {</span></div>
+          </div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">375</span><span class="sign"></span><span class="code-text">      allowedHosts: [<span class="s">'local-process.campusapp.com.cn'</span>],</span></div>
+            <div class="side ctx"><span class="ln">379</span><span class="sign"></span><span class="code-text">      allowedHosts: [<span class="s">'local-process.campusapp.com.cn'</span>],</span></div>
+          </div>
+          <div class="code-row">
+            <div class="side blank"></div>
+            <div class="side add"><span class="ln">380</span><span class="sign">+</span><span class="code-text">      fs: {</span></div>
+          </div>
+          <div class="code-row">
+            <div class="side blank"></div>
+            <div class="side add"><span class="ln">381</span><span class="sign">+</span><span class="code-text">        allow: <span class="w-add">viteFsAllow</span>,</span></div>
+          </div>
+          <div class="code-row">
+            <div class="side blank"></div>
+            <div class="side add"><span class="ln">382</span><span class="sign">+</span><span class="code-text">      },</span></div>
+          </div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">376</span><span class="sign"></span><span class="code-text">    },</span></div>
+            <div class="side ctx"><span class="ln">383</span><span class="sign"></span><span class="code-text">    },</span></div>
+          </div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">377</span><span class="sign"></span><span class="code-text">    define: {</span></div>
+            <div class="side ctx"><span class="ln">384</span><span class="sign"></span><span class="code-text">    define: {</span></div>
+          </div>
+          <div class="code-row">
+            <div class="side ctx"><span class="ln">378</span><span class="sign"></span><span class="code-text">      <span class="c">// 为 @ai-sdk/openai 等库提供 process.env polyfill</span></span></div>
+            <div class="side ctx"><span class="ln">385</span><span class="sign"></span><span class="code-text">      <span class="c">// 为 @ai-sdk/openai 等库提供 process.env polyfill</span></span></div>
+          </div>
+        </div>
+
+        <div class="df-status">
+          <span class="grp"><span>未暂存</span><span class="sep">·</span><span>2 个文件</span><span class="sep">·</span><span class="add">+10</span> <span class="del">−3</span></span>
+          <span class="mid">省略 361 行未更改</span>
+          <span class="grp"><span>TypeScript</span><span class="sep">·</span><span>UTF-8</span><span class="sep">·</span><span>LF</span><span class="sep">·</span><span>空格: 2</span></span>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

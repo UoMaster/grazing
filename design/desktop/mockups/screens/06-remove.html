@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Grazing Desktop — 移除工作区计划</title>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/overlay.css">
+<link rel="stylesheet" href="../css/06-remove.css">
+</head>
+<body>
+<div class="stage">
+  <iframe src="02-workspace-detail.html" title="背景窗口"></iframe>
+  <div class="scrim"></div>
+  <div class="sheet remove-sheet">
+    <div>
+      <div class="rm-head">
+        <div class="rm-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></div>
+        <div>
+          <div class="rm-title">移除工作区</div>
+          <div class="rm-sub">mindengine/feat-cloud-browser-upgrade</div>
+        </div>
+        <button class="icon-btn subtle rm-close" aria-label="关闭"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+
+      <div class="rm-body">
+        <div class="rm-alert">
+          <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+          <div>
+            <div class="t">2 个工作树包含未提交改动</div>
+            <div class="d">web-table-ssr 与 zhilin-agent 各有 1 个未暂存改动。默认不会移除有改动的工作树；请先备份或提交，或在下方勾选强制移除。</div>
+          </div>
+        </div>
+
+        <div class="rm-scope">
+          <div>
+            <div class="lead">将永久删除 1 个工作区目录、3 个工作树与 3 个项目分支，无法撤销。</div>
+            <div class="sub">工作区目录中的非 Git 文件（AGENTS.md、被忽略的文件）也会一并删除。</div>
+          </div>
+          <div class="side">不影响源项目目录与其他工作区</div>
+        </div>
+
+        <div class="rm-table">
+          <div class="rm-grid rm-th">
+            <span>项目与工作树</span><span>基准分支</span><span>改动</span><span>未推送</span><span>未合并</span><span>分支处理</span>
+          </div>
+          <div class="rm-grid rm-row">
+            <div class="rm-proj"><div class="n">process</div><div class="p"><span class="dim">…/feat-cloud-browser-upgrade/</span>process</div></div>
+            <span class="rm-base">bupt_hr_1105</span>
+            <span class="rm-chg">无改动</span>
+            <span class="rm-num">0</span>
+            <span class="rm-num">0</span>
+            <span class="rm-branch"><span class="act">删除</span><span class="mono">feat-cloud-browser-upgrade</span></span>
+          </div>
+          <div class="rm-grid rm-row">
+            <div class="rm-proj"><div class="n">web-table-ssr</div><div class="p"><span class="dim">…/feat-cloud-browser-upgrade/</span>web-table-ssr</div></div>
+            <span class="rm-base">bupt_hr_1105</span>
+            <span class="rm-chg warn">1 个未暂存</span>
+            <span class="rm-num">0</span>
+            <span class="rm-num">0</span>
+            <span class="rm-branch"><span class="act">删除</span><span class="mono">feat-cloud-browser-upgrade</span></span>
+          </div>
+          <div class="rm-grid rm-row">
+            <div class="rm-proj"><div class="n">zhilin-agent</div><div class="p"><span class="dim">…/feat-cloud-browser-upgrade/</span>zhilin-agent</div></div>
+            <span class="rm-base">zhilin_master</span>
+            <span class="rm-chg warn">1 个未暂存</span>
+            <span class="rm-num">0</span>
+            <span class="rm-num">0</span>
+            <span class="rm-branch"><span class="act">删除</span><span class="mono">feat-cloud-browser-upgrade</span></span>
+          </div>
+        </div>
+
+        <div class="rm-options">
+          <div class="rm-opt">
+            <span class="switch"></span>
+            <div class="txt">
+              <div class="t">保留分支</div>
+              <div class="d">不从 process、web-table-ssr、zhilin-agent 源项目中删除 <span class="mono">feat-cloud-browser-upgrade</span>。</div>
+            </div>
+          </div>
+          <div class="rm-opt">
+            <span class="switch"></span>
+            <div class="txt">
+              <div class="t">强制移除有改动的工作树</div>
+              <div class="d">永久丢弃 web-table-ssr 的 <span class="mono">appConfig.ts</span> 与 zhilin-agent 的 <span class="mono">.env.example</span> 未暂存改动。</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rm-revalidate">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          <span>确认时 Core 会重新校验删除计划；若状态已变化，将先显示最新计划再执行。</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="rm-foot">
+      <div class="rm-blocker">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
+        <span>已阻止 · 2 个工作树有未提交改动</span>
+        <span class="sep">·</span>
+        <span class="link">查看这 2 处改动</span>
+      </div>
+      <div class="rm-btns">
+        <button class="btn btn-secondary">取消</button>
+        <button class="btn btn-disabled">移除工作区</button>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

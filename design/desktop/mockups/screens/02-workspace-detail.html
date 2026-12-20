@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Grazing Desktop — 工作区详情</title>
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/02-workspace.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="lights"><span class="light red"></span><span class="light yellow"></span><span class="light green"></span></div>
+    <div class="brand-row">
+      <div class="brand">
+        <div class="logo-mark"><svg width="13" height="13" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 13.4c.2-3.5 1.8-6 4.4-7.9"/><path d="M8.9 13.6c.2-2.6 1.4-4.6 3.5-6.1"/><path d="M12.7 13.6v-2.8"/></svg></div>
+        <span class="brand-name">grazing</span>
+      </div>
+      <button class="icon-btn subtle" aria-label="新建工作区"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <div class="side-search">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span>筛选工作区…</span>
+      <span class="keycap">/</span>
+    </div>
+    <div class="side-scroll">
+      <div class="group-head"><span>mindengine</span><span class="count">3</span></div>
+      <div class="ws-row active">
+        <span class="ws-dot amber"></span>
+        <div class="ws-main">
+          <div class="ws-intent">升级云端浏览器功能</div>
+          <div class="ws-sub"><span class="ws-branch">feat-cloud-browser-upgrade</span><span class="ws-badge amber">2 个文件改动</span></div>
+        </div>
+      </div>
+      <div class="ws-row">
+        <span class="ws-dot amber"></span>
+        <div class="ws-main">
+          <div class="ws-intent">探索前台创建技能</div>
+          <div class="ws-sub"><span class="ws-branch">feat-frontend-skill-creation</span><span class="ws-badge amber">2 个文件改动</span></div>
+        </div>
+      </div>
+      <div class="ws-row">
+        <span class="ws-dot green"></span>
+        <div class="ws-main">
+          <div class="ws-intent">修复功能标签非引导作用的问题</div>
+          <div class="ws-sub"><span class="ws-branch">fix-feature-tag-non-guided</span><span class="ws-badge">干净</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="side-foot">
+      <button class="foot-link"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>设置</span><span class="keycap">⌘,</span></button>
+      <button class="foot-link"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h8"/></svg><span>键盘快捷键</span><span class="keycap">?</span></button>
+      <div class="foot-divider"></div>
+      <div class="core-state"><span class="dot green"></span><span>Core v0.11.1 已连接</span></div>
+      <div class="usage-line"><span>工作区占用 8.9 GB</span><span>Core 29.9 MB</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="toolbar">
+      <div class="tb-left">
+        <button class="icon-btn" aria-label="折叠侧边栏"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/></svg></button>
+        <div class="crumbs">
+          <span>总览</span>
+          <span class="sep"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+          <span>mindengine</span>
+          <span class="sep"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+          <span class="here">升级云端浏览器功能</span>
+        </div>
+      </div>
+      <div class="tb-center">
+        <button class="cmd-center">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>搜索工作区、文件或命令…</span>
+          <span class="keycap">⌘K</span>
+        </button>
+      </div>
+      <div class="tb-right">
+        <button class="btn btn-ghost"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>刷新</span></button>
+        <button class="btn btn-secondary"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>添加项目</span></button>
+        <button class="icon-btn" aria-label="更多"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+      </div>
+    </header>
+
+    <section class="wd-head">
+      <div class="wd-statusline">
+        <span class="st c-amber"><span class="dot amber"></span>2 个文件改动</span>
+        <span class="sep">·</span><span>落后基准 215</span>
+        <span class="sep">·</span><span>未推送 0</span>
+        <span class="sep">·</span><span>冲突 0</span>
+        <span class="right">状态更新于 11:19</span>
+      </div>
+      <div class="wd-titlerow">
+        <h1 class="wd-title">升级云端浏览器功能</h1>
+        <div class="wd-title-actions">
+          <span class="wd-stat">2 个文件 · <span class="add">+5</span> <span class="del">−5</span></span>
+          <button class="btn btn-primary"><span>打开改动</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+      </div>
+      <div class="wd-meta">
+        <span class="ref">mindengine/feat-cloud-browser-upgrade</span>
+        <span class="sep">·</span><span>3 个项目</span>
+        <span class="sep">·</span><span>AGENTS.md 已复制</span>
+        <span class="sep">·</span><span>创建于 12月15日 20:47</span>
+      </div>
+      <div class="wd-tabs">
+        <span class="tab active">概览</span>
+        <span class="tab">改动 <span class="n">2</span></span>
+        <span class="tab">活动</span>
+      </div>
+    </section>
+
+    <section class="wd-body">
+      <div class="wd-left">
+        <div>
+          <div class="sec-head-row">
+            <span class="sec-title">项目</span>
+            <span class="sec-note">3 个项目 · 2 个工作树有改动</span>
+          </div>
+          <div class="panel">
+            <div class="pt-grid pt-head">
+              <span>项目</span><span>分支与基准</span><span>改动</span><span>同步</span><span>最近提交</span>
+            </div>
+            <div class="pt-grid pt-row">
+              <div>
+                <div class="pj-name">process</div>
+                <div class="p-present"><span class="dot green"></span><span>工作树存在</span></div>
+              </div>
+              <div>
+                <div class="p-branch">feat-cloud-browser-upgrade</div>
+                <div class="p-base"><span class="arrow">←</span>基准 <span class="mono">bupt_hr_1105</span></div>
+              </div>
+              <div>
+                <div class="p-chg">干净</div>
+                <div class="p-sub">无改动</div>
+              </div>
+              <div>
+                <div class="p-sync">↑ 0 &nbsp; <span class="down warn">↓ 124</span></div>
+                <div class="p-sub">未推送 0 · 冲突 0</div>
+              </div>
+              <div class="p-commit">
+                <div class="s">feat(cloud-browser): 站点配置增加 sdk_origin 字段与校验</div>
+                <div class="m"><span class="hash">75de7d4ada</span> · 2 天前</div>
+              </div>
+            </div>
+            <div class="pt-grid pt-row">
+              <div>
+                <div class="pj-name">web-table-ssr</div>
+                <div class="p-present"><span class="dot green"></span><span>工作树存在</span></div>
+              </div>
+              <div>
+                <div class="p-branch">feat-cloud-browser-upgrade</div>
+                <div class="p-base"><span class="arrow">←</span>基准 <span class="mono">bupt_hr_1105</span></div>
+              </div>
+              <div>
+                <div class="p-chg amber">1 个文件改动</div>
+                <div class="p-sub">未暂存 1 · 已暂存 0</div>
+              </div>
+              <div>
+                <div class="p-sync">↑ 0 &nbsp; <span class="down warn">↓ 82</span></div>
+                <div class="p-sub">未推送 0 · 冲突 0</div>
+              </div>
+              <div class="p-commit">
+                <div class="s">fix(cloud-browser): 保留页签切换时的 SDK 接管并完善交互提示</div>
+                <div class="m"><span class="hash">58e2e895c8</span> · 1 天前</div>
+              </div>
+            </div>
+            <div class="pt-grid pt-row">
+              <div>
+                <div class="pj-name">zhilin-agent</div>
+                <div class="p-present"><span class="dot green"></span><span>工作树存在</span></div>
+              </div>
+              <div>
+                <div class="p-branch">feat-cloud-browser-upgrade</div>
+                <div class="p-base"><span class="arrow">←</span>基准 <span class="mono">zhilin_master</span></div>
+              </div>
+              <div>
+                <div class="p-chg amber">1 个文件改动</div>
+                <div class="p-sub">未暂存 1 · 已暂存 0</div>
+              </div>
+              <div>
+                <div class="p-sync">↑ 0 &nbsp; <span class="down warn">↓ 9</span></div>
+                <div class="p-sub">未推送 0 · 冲突 0</div>
+              </div>
+              <div class="p-commit">
+                <div class="s">feat(cloud-browser): 支持 AI 上传聊天附件到页面文件控件</div>
+                <div class="m"><span class="hash">c7904d05</span> · 1 天前</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-head-row">
+            <span class="sec-title">待处理改动</span>
+            <span class="sec-note">未暂存 2 个文件 · <span class="add">+5</span> <span class="del">−5</span> · 未跟踪 0</span>
+          </div>
+          <div class="panel">
+            <div class="chg-row">
+              <span class="m-badge">M</span>
+              <span class="chg-proj">web-table-ssr</span>
+              <span class="chg-path">src/config/base/appConfig.ts</span>
+              <span class="chg-kind">未暂存</span>
+              <span class="chg-stat"><span class="add">+2</span> <span class="del">−5</span></span>
+            </div>
+            <div class="chg-row">
+              <span class="m-badge">M</span>
+              <span class="chg-proj">zhilin-agent</span>
+              <span class="chg-path">.env.example</span>
+              <span class="chg-kind">未暂存</span>
+              <span class="chg-stat"><span class="add">+3</span> <span class="del">−0</span></span>
+            </div>
+            <div class="preview">
+              <div class="pv-head">
+                <span><span class="mono">web-table-ssr/src/config/base/appConfig.ts</span> · 改动预览</span>
+                <span>未暂存 · 第 1 处 / 共 1 处</span>
+              </div>
+              <div class="pv-code">
+                <div class="pv-hunk">@@ -2,12 +2,9 @@</div>
+                <div class="pv-line"><span class="pv-sign"></span><span class="pv-text">  <span class="tk-c">// 接口协议类型</span></span></div>
+                <div class="pv-line removed"><span class="pv-sign">−</span><span class="pv-text">  apiProtocol: <span class="tk-s w-del">'https'</span>,</span></div>
+                <div class="pv-line removed"><span class="pv-sign">−</span><span class="pv-text">  <span class="tk-c">// 本地调试，接口域名</span></span></div>
+                <div class="pv-line removed"><span class="pv-sign">−</span><span class="pv-text">  devApi: <span class="tk-s w-del">'process2.zhilin.tech'</span>,</span></div>
+                <div class="pv-line removed"><span class="pv-sign">−</span><span class="pv-text"> </span></div>
+                <div class="pv-line"><span class="pv-sign"></span><span class="pv-text">  apiProtocol: <span class="tk-s">'http'</span>,</span></div>
+                <div class="pv-line removed"><span class="pv-sign">−</span><span class="pv-text">  devApi: <span class="tk-s w-del">'local-process.campusapp.com.cn'</span>,</span></div>
+                <div class="pv-line added"><span class="pv-sign">+</span><span class="pv-text">  <span class="tk-c">// 本地调试，接口域名</span></span></div>
+                <div class="pv-line added"><span class="pv-sign">+</span><span class="pv-text">  devApi: <span class="tk-s w-add">'127.0.0.1:8080'</span>,</span></div>
+                <div class="pv-line"><span class="pv-sign"></span><span class="pv-text">}</span></div>
+              </div>
+            </div>
+            <div class="chg-foot">
+              <span>已显示 appConfig.ts 的部分改动 · 其余 1 个文件可在阅读器中查看</span>
+              <span class="chg-link"><span>在改动阅读器中打开</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-head-row">
+            <span class="sec-title">路径</span>
+            <span class="sec-note">可复制</span>
+          </div>
+          <div class="panel">
+            <div class="path-row">
+              <span class="k">工作区</span>
+              <span class="v">/Users/wuhongbin/.grazing/workspace/mindengine/feat-cloud-browser-upgrade</span>
+              <span class="copy-ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></span>
+            </div>
+            <div class="path-row">
+              <span class="k">源目录</span>
+              <span class="v">/Users/wuhongbin/qilin/project/mindengine</span>
+              <span class="copy-ico"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="wd-rail">
+        <div class="rail-card">
+          <div class="rail-head"><span class="rail-title">工作区信息</span></div>
+          <div class="kv-row"><span class="k">创建</span><span class="v">12月15日 20:47</span></div>
+          <div class="kv-row"><span class="k">更新</span><span class="v">12月15日 20:47 · 4 天前</span></div>
+          <div class="kv-row"><span class="k">分组</span><span class="v">mindengine</span></div>
+          <div class="kv-row"><span class="k">分支</span><span class="v mono">feat-cloud-browser-upgrade</span></div>
+          <div class="kv-row"><span class="k">AGENTS.md</span><span class="v">已复制到根目录</span></div>
+          <div class="kv-row"><span class="k">磁盘占用</span><span class="v">3.43 GB</span></div>
+        </div>
+
+        <div class="rail-card">
+          <div class="rail-head"><span class="rail-title">同步状态</span></div>
+          <div class="kv-row"><span class="k">领先基准</span><span class="v">↑ 0</span></div>
+          <div class="kv-row"><span class="k">落后基准</span><span class="v c-amber">↓ 215</span></div>
+          <div class="kv-row"><span class="k">未推送</span><span class="v">0</span></div>
+          <div class="kv-row"><span class="k">冲突</span><span class="v">0</span></div>
+          <div class="rail-note">领先 / 落后相对本地基准引用，不会自动 fetch。</div>
+          <button class="btn btn-secondary btn-block"><span style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>获取远端更新</span><span class="keycap">⇧⌘R</span></button>
+        </div>
+
+        <div class="rail-card">
+          <div class="rail-head"><span class="rail-title">代理工具</span></div>
+          <div class="tool-state"><span class="dot green"></span><span>Orca</span><span class="ok">可用</span></div>
+          <div class="rail-note">附加会在 Orca 中创建或复用项目并打开工作区；不会自动启动代理、终端或编辑器。</div>
+          <button class="btn btn-secondary btn-block center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>附加到 Orca…</span></button>
+        </div>
+
+        <div class="rail-card danger-card">
+          <div class="txt">
+            <div class="t">移除工作区</div>
+            <div class="d">查看逐项删除计划后再确认。</div>
+          </div>
+          <button class="btn-danger-quiet">移除工作区…</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+</div>
+</body>
+</html>
