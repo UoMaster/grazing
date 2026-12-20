@@ -1,5 +1,8 @@
 export default {
   focusTitle: '专注阅读',
+  horizontalScrollLeft: '横向滚动左侧改动',
+  horizontalScrollRight: '横向滚动右侧改动',
+  horizontalScrollUnified: '横向滚动统一视图改动',
   focusEnter: '专注阅读',
   focusExit: '退出专注',
   focusEnterTooltip: '全屏专注阅读当前改动 (⇧⌘D)',

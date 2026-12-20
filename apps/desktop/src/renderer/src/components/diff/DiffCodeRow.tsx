@@ -88,16 +88,18 @@ function SplitSide({
       <span className="ln">{line.lineNo ?? ''}</span>
       <span className="sign" aria-hidden="true">{signFor(line)}</span>
       <span className={`code-text ${wrap ? 'wrap' : ''}`}>
-        {blank ? null : (
-          <HighlightedText
-            text={line.text}
-            tokens={tokens}
-            wordClass={wordClass}
-            wordRanges={wordRanges}
-            matches={matchRanges}
-            currentMatch={currentMatch}
-          />
-        )}
+        <span className="code-inner">
+          {blank ? null : (
+            <HighlightedText
+              text={line.text}
+              tokens={tokens}
+              wordClass={wordClass}
+              wordRanges={wordRanges}
+              matches={matchRanges}
+              currentMatch={currentMatch}
+            />
+          )}
+        </span>
       </span>
     </div>
   )
@@ -180,14 +182,16 @@ export const DiffCodeRow = memo(function DiffCodeRow({
               <span className="ln new-ln">{newNo ?? ''}</span>
               <span className="sign">{signFor(entry.line)}</span>
               <span className={`code-text ${wrap ? 'wrap' : ''}`}>
-                <HighlightedText
-                  text={entry.line.text}
-                  tokens={entry.tokens}
-                  wordClass={isDel ? 'w-del' : isAdd ? 'w-add' : undefined}
-                  wordRanges={isDel ? words.left : isAdd ? words.right : []}
-                  matches={matchRanges}
-                  currentMatch={current}
-                />
+                <span className="code-inner">
+                  <HighlightedText
+                    text={entry.line.text}
+                    tokens={entry.tokens}
+                    wordClass={isDel ? 'w-del' : isAdd ? 'w-add' : undefined}
+                    wordRanges={isDel ? words.left : isAdd ? words.right : []}
+                    matches={matchRanges}
+                    currentMatch={current}
+                  />
+                </span>
               </span>
             </div>
           )

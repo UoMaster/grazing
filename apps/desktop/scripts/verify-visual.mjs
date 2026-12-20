@@ -84,6 +84,69 @@ async function shot(page, name, options = {}) {
   console.log(`captured ${name}`)
 }
 
+async function measureSplitLayout(page, label, requireHScroll = false) {
+  const geometry = await page.evaluate(() => {
+    const scroll = document.querySelector('.diff-scroll')
+    if (!(scroll instanceof HTMLElement)) return null
+    const row = scroll.querySelector('.code-row:not(.unified)')
+    if (!(row instanceof HTMLElement)) return null
+    const scrollBox = scroll.getBoundingClientRect()
+    const sides = [...row.querySelectorAll(':scope > .side')].map((element) => {
+      const box = element.getBoundingClientRect()
+      return { left: Math.round(box.left * 100) / 100, right: Math.round(box.right * 100) / 100, width: Math.round(box.width * 100) / 100 }
+    })
+    const tracks = [...document.querySelectorAll('.diff-hscroll-track')].map((element) => {
+      const track = element
+      return { clientWidth: track.clientWidth, scrollWidth: track.scrollWidth }
+    })
+    return {
+      scrollLeft: Math.round(scrollBox.left * 100) / 100,
+      scrollRight: Math.round(scrollBox.right * 100) / 100,
+      scrollWidth: Math.round(scrollBox.width * 100) / 100,
+      clientWidth: scroll.clientWidth,
+      scrollWidthTotal: scroll.scrollWidth,
+      docClientWidth: document.documentElement.clientWidth,
+      docScrollWidth: document.documentElement.scrollWidth,
+      bodyScrollWidth: document.body.scrollWidth,
+      windowWidth: window.innerWidth,
+      sides,
+      tracks
+    }
+  })
+  if (!geometry) throw new Error(`${label}: split diff layout not measurable`)
+  const valid =
+    geometry.scrollWidthTotal <= geometry.clientWidth + 1 &&
+    geometry.docScrollWidth <= geometry.docClientWidth + 1 &&
+    geometry.bodyScrollWidth <= geometry.windowWidth + 1 &&
+    geometry.sides.length === 2 &&
+    geometry.sides[0].width > 150 &&
+    Math.abs(geometry.sides[0].width - geometry.sides[1].width) <= 1 &&
+    geometry.sides[0].left >= geometry.scrollLeft - 0.5 &&
+    geometry.sides[1].left >= geometry.sides[0].right - 0.5 &&
+    geometry.sides[1].right <= geometry.scrollRight + 0.5
+  if (!valid) throw new Error(`${label}: split panes overflow or unequal: ${JSON.stringify(geometry)}`)
+  if (requireHScroll) {
+    const tracksOk =
+      geometry.tracks.length === 2 &&
+      geometry.tracks.every((track) => track.scrollWidth > track.clientWidth)
+    if (!tracksOk) throw new Error(`${label}: expected synced split horizontal scroll tracks: ${JSON.stringify(geometry.tracks)}`)
+  }
+  return geometry
+}
+
+async function assertNoPageOverflow(page, label) {
+  const overflow = await page.evaluate(() => ({
+    docClientWidth: document.documentElement.clientWidth,
+    docScrollWidth: document.documentElement.scrollWidth,
+    bodyScrollWidth: document.body.scrollWidth,
+    windowWidth: window.innerWidth
+  }))
+  if (overflow.docScrollWidth > overflow.docClientWidth + 1 || overflow.bodyScrollWidth > overflow.windowWidth + 1) {
+    throw new Error(`${label}: page horizontal overflow: ${JSON.stringify(overflow)}`)
+  }
+  return overflow
+}
+
 async function captureMain() {
   const ctx = await launch()
   const { page } = ctx
@@ -147,11 +210,13 @@ async function captureMain() {
     await page.locator('.wd-changes-tab .diff-body').waitFor()
     await page.waitForSelector('.code-row', { timeout: 10000 })
     await page.waitForTimeout(700)
+    checks.splitLayoutChangesTab = await measureSplitLayout(page, 'changes-tab short lines')
     await shot(page, '04-changes-tab.png')
 
     await page.getByRole('button', { name: '专注阅读', exact: true }).click()
     await page.locator('.diff-view:not(.embedded) .diff-body').waitFor()
     await page.waitForTimeout(500)
+    checks.splitLayoutFocus = await measureSplitLayout(page, 'focus reading')
     await shot(page, '05-diff-focus.png')
 
     await page.keyboard.press('Escape')
@@ -253,6 +318,7 @@ async function captureMain() {
       }
     })
     if (checks.lightDiffSplit.darkOpaqueLn > 0) throw new Error('light split diff contains dark opaque line-number backgrounds')
+    checks.splitLayoutLightSplit = await measureSplitLayout(page, 'light split long lines', true)
     await shot(page, '13-diff-light-split.png')
 
     await page.locator('.ws-row').first().click()
@@ -300,6 +366,7 @@ async function captureMain() {
     ) {
       throw new Error('light unified diff gutter regression: ' + JSON.stringify(checks.lightDiffUnified))
     }
+    checks.unifiedNoPageOverflow = await assertNoPageOverflow(page, 'light unified')
     await shot(page, '14-diff-light-unified.png')
 
     await page.locator('.crumbs .crumb').first().click()
@@ -325,6 +392,7 @@ async function captureBench() {
     await page.getByRole('button', { name: /打开改动/ }).first().click()
     await page.locator('.wd-changes-tab .code-row').first().waitFor({ timeout: 15000 })
     await page.waitForTimeout(700)
+    checks.splitLayoutLargeDiff = await measureSplitLayout(page, 'large diff long lines', true)
     await shot(page, '17-large-diff.png')
   } finally {
     const errors = ctx.errors.filter((entry) => entry.startsWith('pageerror'))

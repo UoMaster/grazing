@@ -58,7 +58,7 @@ corepack pnpm@10.34.10 release:mac    # 非交互正式签名 + 公证 + DMG/ZIP
 
 - **总览**：指标条、分组工作区表、过滤/排序/折叠、键盘 roving 焦点、检查器（当前工作区、最近提交、待处理改动与预览、评分/路径复制）。
 - **工作区详情**：标题/状态行/元信息、`概览 / 改动 / 活动` 三个 Tab、项目与基准分支表、待处理改动与预览、路径区、同步状态、代理工具（Orca）、移除/附加入口。
-- **改动阅读器**：文件树（过滤/折叠/范围）、未暂存/已暂存/基准模式、并排/统一视图、自动换行、hunk 导航与跳转、文件内查找高亮、词级 diff（按可见配对行计算）、省略行提示、复制路径/patch、文本弹窗、二进制/超大/解析错误/空态、虚拟滚动；浅色/深色主题下 gutter、旧/新行号、hunk、增删与词级高亮全部使用对应主题 token。
+- **改动阅读器**：文件树（过滤/折叠/范围）、未暂存/已暂存/基准模式、并排/统一视图、自动换行、hunk 导航与跳转、文件内查找高亮、词级 diff（按可见配对行计算）、省略行提示、复制路径/patch、文本弹窗、二进制/超大/解析错误/空态、虚拟滚动；并排两栏在可用宽度内 `minmax(0,1fr)` 等分，长行只在各自 pane 内横向滚动（底部双轨同步、边缘渐隐、行号固定），不会撑开容器或挤出另一栏；浅色/深色主题下 gutter、旧/新行号、hunk、增删与词级高亮全部使用对应主题 token。
 - **改动与专注阅读**：改动默认在详情页 `改动` Tab 内打开并保留侧栏/面包屑/头部/Tab 上下文；全屏“专注阅读”是二级操作（按钮 / `⇧⌘D` / 命令面板），`esc` 或“退出专注”返回详情改动 Tab 并还原焦点与已选文件。
 - **新建与添加项目向导**：扫描目录、刷新失效提示、项目多选、意图/名称校验与分支建议、基准分支加载/重试、预览冲突阻断、任务执行日志/取消/失败返回修改、后台关闭向导、成功后刷新快照并可附加 Orca。
 - **移除工作区计划**：真实 `removal-plan` 展示、未提交/未推送/未合并/分支占用/源缺失等阻断项、保留分支/强制工作树/强制分支选项、确认前重新校验与 SSE 更新提示、“查看这 2 处改动”、任务执行/取消/失败重读。
@@ -82,6 +82,7 @@ corepack pnpm@10.34.10 release:mac    # 非交互正式签名 + 公证 + DMG/ZIP
 - 摘要：[`VERIFICATION.md`](VERIFICATION.md)
 - 真实渲染截图（17 张，3024×1964）：[`verification/screenshots/`](verification/screenshots/)
 - 浅色 diff 专项：split + unified、working/staged/base 状态与 axe 对比度扫描全部通过；见 `13-diff-light-split.png`、`14-diff-light-unified.png`
+- 并排 split 布局断言：`04-changes-tab.png`、`05-diff-focus.png`、`13-diff-light-split.png`、`17-large-diff.png` 在 `manifest.json` 中均记录两栏等宽且完全位于 `.diff-scroll` 内、页面无横向溢出；长行截图记录每栏独立横向滚动轨道
 - 布局/焦点检查：`verification/screenshots/manifest.json`
 - 性能基准：[`benchmarks/results.json`](benchmarks/results.json)
 - Diff bake-off：[`benchmarks/diff-bakeoff.json`](benchmarks/diff-bakeoff.json) 与 [`benchmarks/DIFF_BAKEOFF.md`](benchmarks/DIFF_BAKEOFF.md)

@@ -1,5 +1,8 @@
 export default {
   focusTitle: 'Focus reading',
+  horizontalScrollLeft: 'Scroll left changes horizontally',
+  horizontalScrollRight: 'Scroll right changes horizontally',
+  horizontalScrollUnified: 'Scroll unified changes horizontally',
   focusEnter: 'Focus reading',
   focusExit: 'Exit focus',
   focusEnterTooltip: 'Full-screen focus reading for changes (⇧⌘D)',

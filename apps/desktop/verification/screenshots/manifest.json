@@ -50,6 +50,54 @@
         "borderRadius": "1px"
       }
     },
+    "splitLayoutChangesTab": {
+      "scrollLeft": 559,
+      "scrollRight": 1479,
+      "scrollWidth": 920,
+      "clientWidth": 920,
+      "scrollWidthTotal": 920,
+      "docClientWidth": 1512,
+      "docScrollWidth": 1512,
+      "bodyScrollWidth": 1512,
+      "windowWidth": 1512,
+      "sides": [
+        {
+          "left": 559,
+          "right": 1019,
+          "width": 460
+        },
+        {
+          "left": 1019,
+          "right": 1479,
+          "width": 460
+        }
+      ],
+      "tracks": []
+    },
+    "splitLayoutFocus": {
+      "scrollLeft": 278,
+      "scrollRight": 1512,
+      "scrollWidth": 1234,
+      "clientWidth": 1234,
+      "scrollWidthTotal": 1234,
+      "docClientWidth": 1512,
+      "docScrollWidth": 1512,
+      "bodyScrollWidth": 1512,
+      "windowWidth": 1512,
+      "sides": [
+        {
+          "left": 278,
+          "right": 895,
+          "width": 617
+        },
+        {
+          "left": 895,
+          "right": 1512,
+          "width": 617
+        }
+      ],
+      "tracks": []
+    },
     "focusRestored": "专注阅读",
     "lightDiffSplit": {
       "contextLn": "rgb(238, 242, 236)",
@@ -66,6 +114,39 @@
         "rgba(38, 132, 82, 0.14)"
       ]
     },
+    "splitLayoutLightSplit": {
+      "scrollLeft": 559,
+      "scrollRight": 1479,
+      "scrollWidth": 920,
+      "clientWidth": 920,
+      "scrollWidthTotal": 920,
+      "docClientWidth": 1512,
+      "docScrollWidth": 1512,
+      "bodyScrollWidth": 1512,
+      "windowWidth": 1512,
+      "sides": [
+        {
+          "left": 559,
+          "right": 1019,
+          "width": 460
+        },
+        {
+          "left": 1019,
+          "right": 1479,
+          "width": 460
+        }
+      ],
+      "tracks": [
+        {
+          "clientWidth": 460,
+          "scrollWidth": 826
+        },
+        {
+          "clientWidth": 460,
+          "scrollWidth": 826
+        }
+      ]
+    },
     "lightDiffUnified": {
       "contextOldBg": "rgb(238, 242, 236)",
       "contextNewBg": "rgb(238, 242, 236)",
@@ -77,6 +158,45 @@
       "sampleLnBackgrounds": [
         "rgb(238, 242, 236)",
         "rgba(38, 132, 82, 0.14)"
+      ]
+    },
+    "unifiedNoPageOverflow": {
+      "docClientWidth": 1512,
+      "docScrollWidth": 1512,
+      "bodyScrollWidth": 1512,
+      "windowWidth": 1512
+    },
+    "splitLayoutLargeDiff": {
+      "scrollLeft": 559,
+      "scrollRight": 1479,
+      "scrollWidth": 920,
+      "clientWidth": 920,
+      "scrollWidthTotal": 920,
+      "docClientWidth": 1512,
+      "docScrollWidth": 1512,
+      "bodyScrollWidth": 1512,
+      "windowWidth": 1512,
+      "sides": [
+        {
+          "left": 559,
+          "right": 1019,
+          "width": 460
+        },
+        {
+          "left": 1019,
+          "right": 1479,
+          "width": 460
+        }
+      ],
+      "tracks": [
+        {
+          "clientWidth": 460,
+          "scrollWidth": 660
+        },
+        {
+          "clientWidth": 460,
+          "scrollWidth": 660
+        }
       ]
     }
   }

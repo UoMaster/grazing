@@ -212,3 +212,142 @@ test('supports palette context commands, scope filter and empty workspace state'
   await page.getByRole('radio', { name: /基准/ }).click()
   await expect(page.locator('.diff-state')).toContainText('分支相对基准没有改动')
 })
+
+test('keeps split panes equal inside the viewport and syncs per-pane horizontal scrolling', async () => {
+  launched = await launchApp()
+  const { page } = launched
+  await openFixtureDiff(launched)
+  await page.waitForTimeout(150)
+  const geometry = async () =>
+    page.evaluate(() => {
+      const scroll = document.querySelector('.diff-scroll') as HTMLElement
+      const row = scroll.querySelector('.code-row:not(.unified)') as HTMLElement
+      const sides = [...row.querySelectorAll(':scope > .side')].map((element) => {
+        const box = element.getBoundingClientRect()
+        return { left: box.left, right: box.right, width: box.width }
+      })
+      const scrollBox = scroll.getBoundingClientRect()
+      const tracks = [...document.querySelectorAll('.diff-hscroll-track')].map((element) => {
+        const track = element as HTMLElement
+        return { clientWidth: track.clientWidth, scrollWidth: track.scrollWidth, scrollLeft: track.scrollLeft }
+      })
+      const longLineOverflow = [...scroll.querySelectorAll('.code-row:not(.unified) .code-inner')].some((inner) => {
+        const parent = inner.parentElement as HTMLElement
+        return inner.scrollWidth > parent.clientWidth
+      })
+      return {
+        scrollLeft: scrollBox.left,
+        scrollRight: scrollBox.right,
+        scrollWidth: scrollBox.width,
+        clientWidth: scroll.clientWidth,
+        scrollWidthTotal: scroll.scrollWidth,
+        docClientWidth: document.documentElement.clientWidth,
+        docScrollWidth: document.documentElement.scrollWidth,
+        bodyScrollWidth: document.body.scrollWidth,
+        windowWidth: window.innerWidth,
+        sides,
+        tracks,
+        longLineOverflow
+      }
+    })
+  const assertGeometry = (geo: Awaited<ReturnType<typeof geometry>>): void => {
+    expect(geo.scrollWidthTotal).toBeLessThanOrEqual(geo.clientWidth + 1)
+    expect(geo.docScrollWidth).toBeLessThanOrEqual(geo.docClientWidth + 1)
+    expect(geo.bodyScrollWidth).toBeLessThanOrEqual(geo.windowWidth + 1)
+    expect(geo.sides).toHaveLength(2)
+    expect(geo.sides[0].width).toBeGreaterThan(200)
+    expect(Math.abs(geo.sides[0].width - geo.sides[1].width)).toBeLessThanOrEqual(1)
+    expect(geo.sides[0].left).toBeGreaterThanOrEqual(geo.scrollLeft - 0.5)
+    expect(geo.sides[1].left).toBeGreaterThanOrEqual(geo.sides[0].right - 0.5)
+    expect(geo.sides[1].right).toBeLessThanOrEqual(geo.scrollRight + 0.5)
+  }
+
+  const embedded = await geometry()
+  assertGeometry(embedded)
+  expect(embedded.longLineOverflow).toBe(true)
+  expect(embedded.tracks).toHaveLength(2)
+  expect(embedded.tracks[0].scrollWidth).toBeGreaterThan(embedded.tracks[0].clientWidth)
+  expect(embedded.tracks[1].scrollWidth).toBeGreaterThan(embedded.tracks[1].clientWidth)
+
+  await page.evaluate(() => {
+    const track = document.querySelector('.diff-hscroll-track') as HTMLElement
+    track.scrollLeft = 120
+    track.dispatchEvent(new Event('scroll', { bubbles: true }))
+  })
+  await page.waitForTimeout(120)
+  const scrolled = await page.evaluate(() => {
+    const scroll = document.querySelector('.diff-scroll') as HTMLElement
+    const tracks = [...document.querySelectorAll('.diff-hscroll-track')] as HTMLElement[]
+    const inner = document.querySelector('.diff-scroll .code-row:not(.unified) .code-inner') as HTMLElement
+    return {
+      variable: scroll.style.getPropertyValue('--diff-hscroll'),
+      data: scroll.dataset.hscroll,
+      tracks: tracks.map((track) => track.scrollLeft),
+      transform: getComputedStyle(inner).transform
+    }
+  })
+  expect(scrolled.variable).toBe('120px')
+  expect(scrolled.data).toBe('true')
+  expect(Math.abs(scrolled.tracks[0] - 120)).toBeLessThanOrEqual(1)
+  expect(Math.abs(scrolled.tracks[1] - 120)).toBeLessThanOrEqual(1)
+  expect(scrolled.transform).toContain('-120')
+  assertGeometry(await geometry())
+
+  await page.mouse.move(embedded.sides[0].left + 120, embedded.sides[0].left + 260)
+  await page.mouse.wheel(40, 0)
+  await page.waitForTimeout(120)
+  const wheeled = await page.evaluate(() => {
+    const scroll = document.querySelector('.diff-scroll') as HTMLElement
+    return {
+      variable: scroll.style.getPropertyValue('--diff-hscroll'),
+      tracks: [...document.querySelectorAll('.diff-hscroll-track')].map((element) => (element as HTMLElement).scrollLeft)
+    }
+  })
+  expect(parseFloat(wheeled.variable)).toBeGreaterThan(120)
+  expect(Math.abs(wheeled.tracks[0] - parseFloat(wheeled.variable))).toBeLessThanOrEqual(1)
+  expect(Math.abs(wheeled.tracks[1] - parseFloat(wheeled.variable))).toBeLessThanOrEqual(1)
+
+  await page.getByRole('button', { name: '专注阅读', exact: true }).click()
+  await expect(page.locator('.diff-view.embedded')).toHaveCount(0)
+  await expect(page.locator('.diff-scroll')).toBeVisible()
+  await page.waitForTimeout(150)
+  assertGeometry(await geometry())
+  await page.keyboard.press('Meta+Backslash')
+  await expect(page.locator('.sidebar')).toBeVisible()
+  await page.waitForTimeout(150)
+  assertGeometry(await geometry())
+
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.diff-view.embedded')).toBeVisible()
+  await page.keyboard.press('Meta+Backslash')
+  await expect(page.locator('.sidebar')).toHaveCount(0)
+  await page.waitForTimeout(150)
+  assertGeometry(await geometry())
+
+  await page.evaluate(() => {
+    const tree = document.querySelector('.diff-body .file-tree')
+    if (tree instanceof HTMLElement) tree.style.display = 'none'
+  })
+  await page.waitForTimeout(200)
+  assertGeometry(await geometry())
+  await page.evaluate(() => {
+    const tree = document.querySelector('.diff-body .file-tree')
+    if (tree instanceof HTMLElement) tree.style.display = ''
+  })
+  await page.waitForTimeout(150)
+
+  await page.getByRole('button', { name: '并排视图' }).click()
+  await expect(page.locator('.code-row.unified').first()).toBeVisible()
+  const unified = await page.evaluate(() => {
+    const scroll = document.querySelector('.diff-scroll') as HTMLElement
+    return {
+      scrollWidth: scroll.scrollWidth,
+      clientWidth: scroll.clientWidth,
+      docWidth: document.documentElement.scrollWidth,
+      docClientWidth: document.documentElement.clientWidth
+    }
+  })
+  expect(unified.scrollWidth).toBeLessThanOrEqual(unified.clientWidth + 1)
+  expect(unified.docWidth).toBeLessThanOrEqual(unified.docClientWidth + 1)
+  await settle(page, 100)
+})
