@@ -3,7 +3,6 @@ import { tuiT } from './copy';
 import { buildChangeTree, type ChangeTreeRow } from './changesTree';
 import { diffFiles } from './data';
 import { finishJob, initialState, selectedWorkspace, toastState, visibleWorkspaces } from './state';
-import { finishRuntime } from './runtime';
 import { reduceOverlay } from './reduceOverlays';
 import type { Action, TuiState } from './types';
 
@@ -307,8 +306,6 @@ export function reducer(state: TuiState, action: Action): TuiState {
     }
     case 'quitRequest':
       return quitRequest(state);
-    case 'runtimeFinish':
-      return finishRuntime(state, action.source);
     case 'restart':
       return initialState();
     case 'runSubmit':

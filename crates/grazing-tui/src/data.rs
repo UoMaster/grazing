@@ -16,7 +16,7 @@ impl Snapshot {
     }
 }
 
-pub use grazing_schema::{DiffMode, FileEntry, RuntimePhase};
+pub use grazing_schema::{DiffMode, FileEntry};
 
 #[derive(Clone)]
 pub struct DiffSnapshot {
@@ -95,7 +95,6 @@ pub enum BadgeKind {
     Red,
     Yellow,
     Blue,
-    Green,
 }
 
 pub fn workspace_badge(

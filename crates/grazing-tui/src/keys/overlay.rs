@@ -17,8 +17,6 @@ pub(super) fn overlay_key(app: &mut App, key: KeyEvent) {
         Some(Overlay::Context(_)) => context_key(app, key),
         Some(Overlay::Theme(_)) => theme_key(app, key),
         Some(Overlay::Settings(_)) => settings_key(app, key),
-        Some(Overlay::Runtime(_)) => runtime_key(app, key),
-        Some(Overlay::RuntimeParams(_)) => runtime_params_key(app, key),
         None => {}
     }
 }
@@ -300,44 +298,6 @@ pub(super) fn context_key(app: &mut App, key: KeyEvent) {
     app.dirty = true;
 }
 
-pub(super) fn runtime_key(app: &mut App, key: KeyEvent) {
-    match key.code {
-        KeyCode::Esc | KeyCode::Char('q') | KeyCode::Enter => {
-            app.overlays.pop();
-        }
-        KeyCode::Char('j') | KeyCode::Down => app.runtime_overlay_scroll(1),
-        KeyCode::Char('k') | KeyCode::Up => app.runtime_overlay_scroll(-1),
-        KeyCode::PageDown => app.runtime_overlay_scroll(10),
-        KeyCode::PageUp => app.runtime_overlay_scroll(-10),
-        KeyCode::Char('g') | KeyCode::Home => app.runtime_overlay_jump(false),
-        KeyCode::Char('G') | KeyCode::End => app.runtime_overlay_jump(true),
-        _ => {}
-    }
-    app.dirty = true;
-}
-
-pub(super) fn runtime_params_key(app: &mut App, key: KeyEvent) {
-    if let Some(Overlay::RuntimeParams(state)) = app.overlays.last()
-        && state.submitting
-    {
-        if key.code == KeyCode::Esc {
-            app.overlays.pop();
-            app.dirty = true;
-        }
-        return;
-    }
-    match key.code {
-        KeyCode::Esc => {
-            app.overlays.pop();
-        }
-        KeyCode::Enter => app.submit_runtime_params(),
-        KeyCode::Tab | KeyCode::Down => app.runtime_params_move(1),
-        KeyCode::BackTab | KeyCode::Up => app.runtime_params_move(-1),
-        _ => app.runtime_params_edit(key),
-    }
-    app.dirty = true;
-}
-
 pub(super) fn active_text(app: &mut App) -> Option<&mut input::TextInput> {
     match app.overlays.last_mut() {
         Some(Overlay::Palette(PaletteOverlay { input, .. })) => Some(input),
@@ -354,17 +314,12 @@ pub(super) fn active_text(app: &mut App) -> Option<&mut input::TextInput> {
             AgentStep::Name => Some(&mut state.input),
             AgentStep::Tools => None,
         },
-        Some(Overlay::RuntimeParams(state)) => {
-            let index = state.selected.min(state.fields.len().saturating_sub(1));
-            state.fields.get_mut(index).map(|field| &mut field.input)
-        }
         Some(
             Overlay::Help(_)
             | Overlay::Confirm(_)
             | Overlay::Context(_)
             | Overlay::Theme(_)
-            | Overlay::Settings(_)
-            | Overlay::Runtime(_),
+            | Overlay::Settings(_),
         ) => None,
         None => None,
     }

@@ -174,16 +174,3 @@ pub fn build_body_height(area_height: u16, content_rows: u16) -> usize {
         .saturating_sub(BUILD_HEADER_ROWS)
         .max(1) as usize
 }
-
-pub const RUNTIME_MAX_HEIGHT: u16 = 30;
-
-pub fn runtime_overlay_height(area: Rect, lines: usize) -> u16 {
-    let requested = modal_height(lines.max(1) as u16);
-    clamped_modal_height(area, requested, RUNTIME_MAX_HEIGHT)
-}
-
-pub fn runtime_params_height(area: Rect, fields: usize) -> u16 {
-    let body = (fields.max(1) as u16).saturating_mul(3).saturating_add(1);
-    let requested = modal_height(body);
-    clamped_modal_height(area, requested, modal_max_height(area).max(3))
-}

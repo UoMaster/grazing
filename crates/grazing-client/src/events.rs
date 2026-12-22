@@ -1,7 +1,7 @@
 use super::{Client, Event};
 use anyhow::Result;
-use grazing_protocol::{JobOutputEvent, RuntimeLogEvent, WorkspaceEvent, event as names};
-use grazing_schema::{JobSnapshot, RuntimeProjectStatus, UpdateStatus};
+use grazing_protocol::{JobOutputEvent, WorkspaceEvent, event as names};
+use grazing_schema::{JobSnapshot, UpdateStatus};
 use std::io::{BufRead, BufReader};
 use std::sync::mpsc::Sender;
 use std::time::Duration;
@@ -85,20 +85,6 @@ fn handle_event(tx: &Sender<Event>, event: &str, data: &str) -> Result<()> {
             })
             .map_err(|error| anyhow::anyhow!(error))?;
         }
-        names::RUNTIME_UPDATED => {
-            let Ok(status) = serde_json::from_str::<RuntimeProjectStatus>(data) else {
-                return Ok(());
-            };
-            tx.send(Event::RuntimeUpdated(Box::new(status)))
-                .map_err(|error| anyhow::anyhow!(error))?;
-        }
-        names::RUNTIME_LOG => {
-            let Ok(event) = serde_json::from_str::<RuntimeLogEvent>(data) else {
-                return Ok(());
-            };
-            tx.send(Event::RuntimeLog(event))
-                .map_err(|error| anyhow::anyhow!(error))?;
-        }
         names::WORKSPACE_UPDATED => {
             let Ok(workspace) = serde_json::from_str::<WorkspaceEvent>(data) else {
                 return Ok(());
@@ -161,32 +147,6 @@ mod tests {
         match rx.recv().unwrap() {
             Event::WorkspaceUpdated(id) => assert_eq!(id, "abc"),
             _ => panic!("expected workspace update"),
-        }
-        handle_event(
-            &tx,
-            names::RUNTIME_LOG,
-            r#"{"source":"/tmp/apps","line":{"seq":1,"at":2,"stream":"stdout","text":"ready"}}"#,
-        )
-        .unwrap();
-        match rx.recv().unwrap() {
-            Event::RuntimeLog(event) => {
-                assert_eq!(event.source, "/tmp/apps");
-                assert_eq!(event.line.text, "ready");
-            }
-            _ => panic!("expected runtime log"),
-        }
-        handle_event(
-            &tx,
-            names::RUNTIME_UPDATED,
-            r#"{"source":"/tmp/apps","name":"apps","configured":true,"phase":"running"}"#,
-        )
-        .unwrap();
-        match rx.recv().unwrap() {
-            Event::RuntimeUpdated(status) => {
-                assert_eq!(status.source, "/tmp/apps");
-                assert_eq!(status.phase, grazing_schema::RuntimePhase::Running);
-            }
-            _ => panic!("expected runtime update"),
         }
         handle_event(
             &tx,

@@ -245,12 +245,6 @@ Anatomy：`[焦点标记 1 格][可选状态点/勾选 1-2 格][主标签，弹�
 - 图标前缀：`!` 错误/警告，`✓` 成功/完成，`✕` 失败，`ℹ` 信息，`↑` 更新提示或距底部偏移。
 - 图标必须与文本一起出现，不单独用颜色或符号表达关键状态。
 
-### 运行状态
-
-- Overview 在主视图页头分隔线下方增加 1 行运行状态条（仅当选中工作区所属项目存在运行数据时显示）：`● Running <reference> · N/M services healthy`、`! Degraded <reference> · ...`、`● Switching to <reference>`、`○ Stopped <reference>`、`✕ Failed · ...` 或 `○ Not configured · add .grazing/runtime.toml`；无运行时数据不占位，布局与既有 golden 保持一致。侧栏活跃工作区在其副标题前显示 `● Running ·` 标记。
-- 参数弹窗走 `Modal::render`（Narrow=60），工作区 reference 放在标题 `Switch runtime here · <reference>`；字段按契约/上次记住的值预填；footer 为 `↵ Switch` 主按钮 + `esc Cancel` 次按钮；无参数时不弹窗直接切换。
-- Runtime 状态/日志浮层（`v`）使用 Wide=88，内容驱动高度 `lines + 6` 上限 30；日志在正文滚动区，内嵌日志行尾部省略不折行；未配置契约显示 `! Not configured · add .grazing/runtime.toml to <source>` 并禁用切换入口。
-
 ### 空态 / 加载态 / 错误态
 
 - 空态：居中两行——主句 `text_muted()`，次句 `text_faint()` 或键帽分色 hint；Overview 首次启动用居中细边框卡片（内部 1 行空白、标题、副标题、空白、主操作、空白、键帽提示）；面板内空态不画边框。

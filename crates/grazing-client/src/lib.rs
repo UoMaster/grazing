@@ -1,19 +1,17 @@
 use anyhow::{Context, Result, bail};
 use grazing_protocol::{
     AgentPreviewRequest, AgentToolsPayload, BranchesPayload, BuildPreviewRequest, DiffPayload,
-    JobsPayload, PatchPayload, RuntimeActivateRequest, RuntimeStopRequest, ScanPayload,
-    SettingsUpdate, SuggestPayload,
+    JobsPayload, PatchPayload, ScanPayload, SettingsUpdate, SnapshotPayload, SuggestPayload,
 };
-pub use grazing_protocol::{RuntimeLogsPayload, RuntimePayload, SnapshotPayload};
 use grazing_schema::{
     AgentActivation, AgentAttachment, AgentPreview, AgentTool, BuildPreview, DiffMode, JobRequest,
-    JobSnapshot, Language, Registration, RemovalPlan, RuntimeLogEvent, RuntimeProjectStatus,
-    SettingsPayload, StatusOutput, UpdateStatus, Usage,
+    JobSnapshot, Language, Registration, RemovalPlan, SettingsPayload, StatusOutput, UpdateStatus,
+    Usage,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::time::Duration;
 
 mod events;
@@ -35,8 +33,6 @@ pub enum Event {
         line: String,
     },
     JobFinished(JobSnapshot),
-    RuntimeUpdated(Box<RuntimeProjectStatus>),
-    RuntimeLog(RuntimeLogEvent),
     WorkspaceUpdated(String),
     UpdateAvailable(UpdateStatus),
 }
@@ -203,46 +199,6 @@ impl Client {
     pub fn jobs(&self) -> Result<Vec<JobSnapshot>> {
         let payload: JobsPayload = self.get_json(grazing_protocol::JOBS, &[])?;
         Ok(payload.jobs)
-    }
-
-    pub fn runtime(&self) -> Result<RuntimePayload> {
-        self.get_json(grazing_protocol::RUNTIME, &[])
-    }
-
-    pub fn activate_runtime(
-        &self,
-        workspace: &str,
-        params: &BTreeMap<String, String>,
-    ) -> Result<RuntimeProjectStatus> {
-        self.post_json(
-            grazing_protocol::RUNTIME_ACTIVATE,
-            &RuntimeActivateRequest {
-                workspace: workspace.to_string(),
-                params: params.clone(),
-            },
-        )
-    }
-
-    pub fn stop_runtime(&self, workspace: &str) -> Result<RuntimeProjectStatus> {
-        self.post_json(
-            grazing_protocol::RUNTIME_STOP,
-            &RuntimeStopRequest {
-                workspace: workspace.to_string(),
-            },
-        )
-    }
-
-    pub fn runtime_logs(
-        &self,
-        workspace: &str,
-        limit: Option<usize>,
-    ) -> Result<RuntimeLogsPayload> {
-        let limit = limit.map(|value| value.to_string());
-        let mut query = vec![("workspace", workspace)];
-        if let Some(limit) = &limit {
-            query.push(("limit", limit.as_str()));
-        }
-        self.get_json(grazing_protocol::RUNTIME_LOGS, &query)
     }
 
     pub fn update(&self) -> Result<UpdateStatus> {

@@ -5,7 +5,6 @@ import { agentTools } from './data';
 import { removeProjectJob, removeWorkspaceJob, runJob, upgradeJob } from './jobs';
 import { choosePicker, pickerBranches, reduceBuild } from './reduceBuild';
 import { selectedWorkspace, startJob, toastState, topOverlay } from './state';
-import { beginRuntimeStop, beginRuntimeSwitch } from './runtime';
 import { TUI_THEMES, themeAt, themeIndex } from './themes';
 import type { Action, DemoCommand, Overlay, TuiState } from './types';
 
@@ -211,9 +210,6 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
           seq: state.seq + 1
         };
       }
-      if (action.kind === 'stopRuntime') {
-        return beginRuntimeStop({ ...state, overlays: [] }, action.workspaceId, action.reference);
-      }
       return { ...state, overlays: [], ended: true, job: null };
     }
     case 'modalValue': {
@@ -273,10 +269,6 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
         return startJob({ ...state, lastCommand: value, history, overlays: [] }, runJob(workspace, top.project, value));
       }
       if (top.kind === 'picker') return choosePicker(state);
-      if (top.kind === 'runtimeParams') {
-        const values = Object.fromEntries(top.fields.map((field) => [field.name, field.value]));
-        return beginRuntimeSwitch(state, top.source, top.workspaceId, top.reference, values);
-      }
       if (top.kind === 'palette') {
         const items = paletteItems(state);
         const visible = visiblePalette(state, items);
@@ -344,43 +336,6 @@ export function reduceOverlay(state: TuiState, action: Action): TuiState | null 
         overlays: state.overlays.slice(0, -1),
         toast: { id: state.seq + 1, text: tuiTr(state.language, '{label} · {name} · Attached', { label: tool.name, name }), kind: 'success' },
         seq: state.seq + 1
-      };
-    }
-    case 'runtimeParamValue': {
-      if (!top || top.kind !== 'runtimeParams') return null;
-      return {
-        ...state,
-        overlays: state.overlays.map((overlay, index) =>
-          index === state.overlays.length - 1 && overlay.kind === 'runtimeParams'
-            ? {
-                ...overlay,
-                error: undefined,
-                fields: overlay.fields.map((field, fieldIndex) =>
-                  fieldIndex === action.index ? { ...field, value: action.value } : field
-                )
-              }
-            : overlay
-        )
-      };
-    }
-    case 'runtimeParamSelect': {
-      if (!top || top.kind !== 'runtimeParams') return null;
-      const index = Math.min(Math.max(action.index, 0), Math.max(0, top.fields.length - 1));
-      return {
-        ...state,
-        overlays: state.overlays.map((overlay, itemIndex) =>
-          itemIndex === state.overlays.length - 1 && overlay.kind === 'runtimeParams' ? { ...overlay, selected: index } : overlay
-        )
-      };
-    }
-    case 'runtimeParamMove': {
-      if (!top || top.kind !== 'runtimeParams' || top.fields.length === 0) return null;
-      const selected = (top.selected + action.delta + top.fields.length) % top.fields.length;
-      return {
-        ...state,
-        overlays: state.overlays.map((overlay, index) =>
-          index === state.overlays.length - 1 && overlay.kind === 'runtimeParams' ? { ...overlay, selected } : overlay
-        )
       };
     }
     case 'closeOverlay':

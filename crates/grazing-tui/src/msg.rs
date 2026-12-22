@@ -6,16 +6,6 @@ impl App {
     pub fn handle(&mut self, message: Msg) {
         self.dirty = true;
         match message {
-            Msg::RuntimeLoaded(_)
-            | Msg::RuntimeFailed(_)
-            | Msg::RuntimeLogsLoaded { .. }
-            | Msg::RuntimeLogsFailed { .. }
-            | Msg::RuntimeUpdated(_)
-            | Msg::RuntimeLog(_)
-            | Msg::RuntimeActivateAccepted { .. }
-            | Msg::RuntimeActivateFailed { .. }
-            | Msg::RuntimeStopAccepted { .. }
-            | Msg::RuntimeStopFailed { .. } => self.on_runtime(message),
             Msg::ListLoaded {
                 workspaces,
                 warnings,
@@ -478,7 +468,6 @@ impl App {
                     self.request_stats(true);
                     self.request_disk(true);
                     self.request_update(false);
-                    self.request_runtime(true);
                     if self.view == View::Changes {
                         self.request_diff(true);
                     }

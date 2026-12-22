@@ -7,7 +7,6 @@ mod logo;
 pub(crate) mod modal;
 pub(crate) mod overlay;
 mod overview;
-mod runtime;
 mod sidebar;
 mod update;
 mod widgets;

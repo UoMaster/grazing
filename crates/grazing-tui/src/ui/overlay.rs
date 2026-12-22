@@ -30,7 +30,5 @@ pub fn render(app: &App, overlay: &Overlay, buf: &mut Buffer, hits: &mut Vec<Hit
         Overlay::AgentTools(state) => agents::render(app, state, buf, hits),
         Overlay::Theme(overlay) => theme::render(app, overlay, buf, hits),
         Overlay::Settings(overlay) => settings::render(app, overlay, buf, hits),
-        Overlay::Runtime(overlay) => crate::ui::runtime::render_overlay(app, overlay, buf, hits),
-        Overlay::RuntimeParams(state) => crate::ui::runtime::render_params(app, state, buf, hits),
     }
 }

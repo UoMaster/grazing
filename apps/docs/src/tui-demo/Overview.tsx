@@ -1,7 +1,6 @@
 import { useEffect, useRef, type Dispatch, type MouseEvent } from 'react';
 import { projectChangesText, projectGitText } from './data';
 import { selectedWorkspace } from './state';
-import { runtimeForWorkspace, runtimeOverviewLine } from './runtime';
 import { tuiT, tuiTr } from './copy';
 import type { Action, TuiState } from './types';
 
@@ -50,8 +49,6 @@ export function Overview({ state, dispatch, onContext }: Props) {
 
   const project = workspace.projects.find((item) => item.name === state.project);
   const projectCount = workspace.projects.length;
-  const runtime = runtimeForWorkspace(state, workspace);
-  const runtimeText = runtimeOverviewLine(runtime, language);
 
   return (
     <div className="tui-view tui-overview">
@@ -72,23 +69,6 @@ export function Overview({ state, dispatch, onContext }: Props) {
       </div>
       <div className="tui-ov-path">{t('Ahead/behind vs local base ref (not fetched) · F fetch')}</div>
       <div className="tui-rule" />
-      {runtime ? (
-        <div
-          className={`tui-runtime-strip ${
-            runtime.phase === 'running'
-              ? 'is-success'
-              : runtime.phase === 'failed'
-                ? 'is-danger'
-                : runtime.phase === 'degraded' || !runtime.configured
-                  ? 'is-warning'
-                  : runtime.phase === 'switching' || runtime.phase === 'stopping'
-                    ? 'is-accent'
-                    : 'is-muted'
-          }`}
-        >
-          {runtimeText}
-        </div>
-      ) : null}
       <div className="tui-table-wrap" ref={listRef}>
         {workspace.projects.length === 0 ? (
           <div className="tui-empty tui-table-empty">

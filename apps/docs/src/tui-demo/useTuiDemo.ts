@@ -63,15 +63,6 @@ export function useTuiDemo() {
     return () => window.clearTimeout(timer);
   }, [loadingTools]);
 
-  const busyRuntime = Object.values(state.runtimes).find((project) => project.phase === 'switching' || project.phase === 'stopping');
-  useEffect(() => {
-    if (!busyRuntime) return;
-    const source = busyRuntime.source;
-    const delay = busyRuntime.phase === 'switching' ? 900 : 650;
-    const timer = window.setTimeout(() => dispatch({ type: 'runtimeFinish', source }), delay);
-    return () => window.clearTimeout(timer);
-  }, [busyRuntime?.source, busyRuntime?.phase]);
-
   const previewLoading = top?.kind === 'agents' && top.step === 'name' && top.previewLoading;
 
   useEffect(() => {

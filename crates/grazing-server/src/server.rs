@@ -4,7 +4,6 @@ use crate::error::{ApiError, ApiResult};
 use crate::service::{self, Lock};
 
 mod handlers;
-mod runtime_api;
 use self::handlers::{build_preview, removal_plan, settings, update_settings};
 use anyhow::{Context, Result};
 use axum::Json;
@@ -16,7 +15,7 @@ use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use futures_util::StreamExt;
-use grazing_core::{Cli, CoreError, EventBus, JobManager, RuntimeManager, UpdateManager};
+use grazing_core::{Cli, CoreError, EventBus, JobManager, UpdateManager};
 use grazing_protocol::{
     self as protocol, BranchesPayload, DiffPayload, JobsPayload, PatchPayload, ScanPayload,
     SnapshotPayload, SuggestPayload,
@@ -39,7 +38,6 @@ pub(crate) struct AppState {
     events: EventBus,
     jobs: JobManager,
     pub(crate) updates: UpdateManager,
-    pub(crate) runtime: RuntimeManager,
     shutdown: Arc<Notify>,
 }
 
@@ -74,13 +72,6 @@ async fn run(config: Config) -> Result<()> {
     let jobs = JobManager::new(cli.clone(), events.clone());
     let updates = UpdateManager::new(cli.clone(), events.clone(), config.version.clone());
     let update_task = tokio::spawn(updates.clone().run());
-    let runtime = RuntimeManager::new(cli.clone(), events.clone())?;
-    let runtime_recover = runtime.clone();
-    let runtime_recover_task = tokio::spawn(async move {
-        let _ = runtime_recover.recover().await;
-    });
-    let runtime_health = runtime.clone();
-    let runtime_health_task = tokio::spawn(runtime_health.health_loop());
     let shutdown = Arc::new(Notify::new());
     let state = AppState {
         token: Arc::from(token),
@@ -90,7 +81,6 @@ async fn run(config: Config) -> Result<()> {
         events: events.clone(),
         jobs,
         updates,
-        runtime,
         shutdown: shutdown.clone(),
     };
     if config.service {
@@ -112,8 +102,6 @@ async fn run(config: Config) -> Result<()> {
         .with_graceful_shutdown(shutdown_signal)
         .await;
     update_task.abort();
-    runtime_recover_task.abort();
-    runtime_health_task.abort();
     service::remove_if_ours(&registration_path, &registration);
     result.map_err(|error| anyhow::anyhow!(error))
 }
@@ -140,10 +128,6 @@ fn router(state: AppState) -> Router {
         .route(protocol::BUILD_PREVIEW, post(build_preview))
         .route(protocol::SETTINGS, get(settings).put(update_settings))
         .route(protocol::WORKSPACE_REMOVAL_PLAN, get(removal_plan))
-        .route(protocol::RUNTIME, get(runtime_api::runtime))
-        .route(protocol::RUNTIME_ACTIVATE, post(runtime_api::activate))
-        .route(protocol::RUNTIME_STOP, post(runtime_api::stop))
-        .route(protocol::RUNTIME_LOGS, get(runtime_api::logs))
         .route(protocol::JOBS, get(list_jobs).post(create_job))
         .route(protocol::UPDATE, get(crate::update::status))
         .route(protocol::UPDATE_CHECK, post(crate::update::check))

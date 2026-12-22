@@ -1,6 +1,6 @@
 mod run;
 mod state;
-pub(crate) mod tree;
+mod tree;
 
 pub use state::JobStore;
 
@@ -140,7 +140,7 @@ impl JobManager {
         let pid = pid.ok_or_else(|| {
             CoreError::bad_request("job_not_running", format!("job {id} is not running"))
         })?;
-        crate::process::terminate(pid);
+        run::terminate(pid);
         Ok(snapshot)
     }
 }

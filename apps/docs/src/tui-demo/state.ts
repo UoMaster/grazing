@@ -1,6 +1,5 @@
 import { tuiT } from './copy';
 import { fuzzy, initialLines, initialWorkspaces } from './data';
-import { initialRuntimes } from './runtime';
 import type { BuildState, JobSpec, LogLine, Overlay, TuiState, Workspace } from './types';
 
 export function initialState(): TuiState {
@@ -8,7 +7,6 @@ export function initialState(): TuiState {
   const first = workspaces[0];
   return {
     workspaces,
-    runtimes: initialRuntimes(),
     update: { current: '0.11.0', latest: '0.11.1', available: true },
     selected: first.id,
     project: first.projects[0]?.name ?? null,

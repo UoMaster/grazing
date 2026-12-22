@@ -1,5 +1,4 @@
 import { loopEn } from './loop.en';
-import { runtimeEn } from './runtime.en';
 export const en = {
   meta: {
     title: 'grazing — one branch, every project, one dashboard',
@@ -83,9 +82,7 @@ export const en = {
       help: 'keys',
       theme: 'theme',
       settings: 'settings',
-      palette: 'palette',
-      runtime: 'run runtime',
-      runtimeLogs: 'runtime log'
+      palette: 'palette'
     },
     stageHint: 'Click the window, then use the real keys and mouse. Hover to preview buttons, drag across text to select and copy it, and press ? for the full map.',
     themeNote: 'Themes live in ~/.grazing/config.toml. Press t, preview any of the 19 palettes, and Enter writes the choice. Press s for settings: language switches between English and 简体中文 immediately and is saved in ~/.grazing/settings.json; until set it follows the system language. NO_COLOR or TERM=dumb falls back to a monochrome theme.',
@@ -480,7 +477,6 @@ export const en = {
     registry: 'one registry',
     copyright: '© 2026 grazing'
   },
-  runtime: runtimeEn,
   units: {
     project: 'project',
     projects: 'projects',

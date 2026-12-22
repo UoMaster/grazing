@@ -25,8 +25,6 @@ export function TuiPlayground() {
     { key: 'n', label: copy.try.newWorkspace, command: { kind: 'newWorkspace' } },
     { key: '', label: copy.try.agentTools, command: { kind: 'agentTools' } },
     { key: 'x', label: copy.try.run, command: { kind: 'runAll' } },
-    { key: 'R', label: copy.try.runtime, command: { kind: 'runtimeRun' } },
-    { key: 'v', label: copy.try.runtimeLogs, command: { kind: 'runtimeLogs' } },
     { key: 'u', label: copy.try.upgrade, command: { kind: 'upgrade' } },
     { key: '?', label: copy.try.help, command: { kind: 'help' } },
     { key: 't', label: copy.try.theme, command: { kind: 'theme' } },

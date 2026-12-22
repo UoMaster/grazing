@@ -57,52 +57,6 @@ export type LogLine = {
   pause?: number;
 };
 
-export type RuntimePhase = 'unconfigured' | 'stopped' | 'switching' | 'stopping' | 'running' | 'degraded' | 'failed';
-
-export type RuntimeParam = {
-  name: string;
-  label: string;
-  default: string;
-};
-
-export type RuntimeService = {
-  name: string;
-  url: string;
-  healthy: boolean | null;
-  error?: string;
-};
-
-export type RuntimeActive = {
-  workspaceId: string;
-  reference: string;
-  params: Record<string, string>;
-};
-
-export type RuntimeLogLine = {
-  seq: number;
-  at: number;
-  stream: string;
-  text: string;
-};
-
-export type RuntimeProject = {
-  source: string;
-  configured: boolean;
-  configError?: string;
-  phase: RuntimePhase;
-  active: RuntimeActive | null;
-  pending?: string | null;
-  pendingWorkspaceId?: string | null;
-  pendingParams?: Record<string, string>;
-  params: RuntimeParam[];
-  services: RuntimeService[];
-  verify?: { ok: boolean; error?: string } | null;
-  lastError?: string | null;
-  switchedAt?: number | null;
-  workspaces: Record<string, Record<string, string>>;
-  logs: RuntimeLogLine[];
-};
-
 export type DemoCommand =
   | { kind: 'newWorkspace' }
   | { kind: 'agentTools' }
@@ -128,10 +82,7 @@ export type DemoCommand =
   | { kind: 'fetch' }
   | { kind: 'quit' }
   | { kind: 'selectWorkspace'; id: string }
-  | { kind: 'selectProject'; workspaceId: string; project: string }
-  | { kind: 'runtimeRun' }
-  | { kind: 'runtimeStop' }
-  | { kind: 'runtimeLogs' };
+  | { kind: 'selectProject'; workspaceId: string; project: string };
 
 export type PaletteItem = {
   label: string;
@@ -150,7 +101,6 @@ export type ConfirmAction =
   | { kind: 'removeWorkspace'; workspaceId: string }
   | { kind: 'upgrade'; version: string }
   | { kind: 'cancelJob' }
-  | { kind: 'stopRuntime'; workspaceId: string; reference: string }
   | { kind: 'quit' };
 
 export type ConfirmState = {
@@ -247,17 +197,7 @@ export type Overlay =
       error?: string;
     }
   | { kind: 'theme'; selected: number; original: TuiTheme; error?: string }
-  | { kind: 'settings'; selected: number }
-  | { kind: 'runtime' }
-  | {
-      kind: 'runtimeParams';
-      workspaceId: string;
-      reference: string;
-      source: string;
-      fields: { name: string; label: string; value: string }[];
-      selected: number;
-      error?: string;
-    };
+  | { kind: 'settings'; selected: number };
 
 export type Toast = {
   id: number;
@@ -284,7 +224,6 @@ export type UpdateState = {
 
 export type TuiState = {
   workspaces: Workspace[];
-  runtimes: Record<string, RuntimeProject>;
   update: UpdateState;
   selected: string | null;
   project: string | null;
@@ -397,8 +336,4 @@ export type Action =
   | { type: 'toggleFullscreen' }
   | { type: 'toggleWrap' }
   | { type: 'patchFocus'; value: boolean }
-  | { type: 'runSubmit'; value: string }
-  | { type: 'runtimeParamValue'; index: number; value: string }
-  | { type: 'runtimeParamMove'; delta: number }
-  | { type: 'runtimeParamSelect'; index: number }
-  | { type: 'runtimeFinish'; source: string };
+  | { type: 'runSubmit'; value: string };

@@ -1,9 +1,4 @@
-mod extra;
-
 pub fn lookup(en: &str) -> Option<&'static str> {
-    if let Some(value) = extra::lookup(en) {
-        return Some(value);
-    }
     match en {
         "  {action} · changes {changes} · unpushed {unpushed} · unmerged {unmerged} (base {base})" => {
             Some(

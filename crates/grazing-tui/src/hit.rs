@@ -46,8 +46,6 @@ pub enum HitAction {
     ToggleFullscreen,
     ResizeList,
     InputSubmit,
-    RuntimeField(usize),
-    RuntimeSubmit,
     OverlayClose,
     ActivityArea,
 }
@@ -66,7 +64,6 @@ pub enum ScrollArea {
     Context,
     Confirm,
     Settings,
-    Runtime,
 }
 
 impl Hit {

@@ -3,7 +3,6 @@ mod build;
 mod confirm;
 mod core;
 mod run;
-mod runtime;
 mod settings;
 mod theme;
 
@@ -61,9 +60,6 @@ impl App {
                 self.dirty = true;
             }
             Command::CancelJob => self.confirm_cancel_job(),
-            Command::RuntimeRun => self.open_runtime_params(),
-            Command::RuntimeStop => self.confirm_stop_runtime(),
-            Command::RuntimeLog => self.open_runtime_overlay(),
         }
     }
 
@@ -124,7 +120,6 @@ impl App {
             item(self.t("Settings"), "s", Command::Settings),
             item(self.t("Quit"), "q", Command::Quit),
         ];
-        items.extend(self.runtime_palette_items());
         for workspace in &self.workspaces {
             let count = workspace.projects.len().to_string();
             items.push(PaletteItem {
@@ -187,8 +182,6 @@ impl App {
             context(self.t("Refresh"), "r", Command::Refresh),
             context(self.t("Fetch remotes"), "F", Command::Fetch),
         ];
-        let mut items = items;
-        items.extend(self.runtime_context_items());
         self.overlays.push(Overlay::Context(ContextOverlay {
             title: details.reference,
             items,

@@ -1,6 +1,5 @@
 import type { Dictionary } from './en';
 import { loopZh } from './loop.zh';
-import { runtimeZh } from './runtime.zh';
 
 export const zh: Dictionary = {
   meta: {
@@ -84,9 +83,7 @@ export const zh: Dictionary = {
       help: '快捷键',
       theme: '主题',
       settings: '设置',
-      palette: '命令面板',
-      runtime: '切换运行',
-      runtimeLogs: '运行日志'
+      palette: '命令面板'
     },
     stageHint: '点击窗口后即可使用真实快捷键和鼠标：悬停预览按钮，拖选文本即可复制，按 ? 查看完整键位。',
     themeNote: '主题保存在 ~/.grazing/config.toml。按 t 预览 19 套内置配色，回车即可写入。按 s 打开设置：语言可在 English 与简体中文之间立即切换，并保存到 ~/.grazing/settings.json；未设置时跟随系统语言。NO_COLOR 或 TERM=dumb 会回退到单色主题。',
@@ -477,7 +474,6 @@ export const zh: Dictionary = {
     registry: '一个注册表',
     copyright: '© 2026 grazing'
   },
-  runtime: runtimeZh,
   units: {
     project: '个项目',
     projects: '个项目',

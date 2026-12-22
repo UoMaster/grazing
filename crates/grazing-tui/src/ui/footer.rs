@@ -41,20 +41,13 @@ pub fn hints(app: &App) -> Vec<Hint> {
             hints
         }
         Focus::Main => match app.view {
-            View::Overview => {
-                let mut hints = vec![
-                    hint("j/k", app.t("Project"), None),
-                    hint("↵", app.t("Menu"), None),
-                    hint("d", app.t("Changes"), Some(Command::OpenChanges(None))),
-                    hint("x", app.t("Run"), Some(Command::Run)),
-                    hint("F", app.t("Fetch"), Some(Command::Fetch)),
-                ];
-                if app.selected_runtime().is_some() {
-                    hints.push(hint("R", app.t("Runtime"), Some(Command::RuntimeRun)));
-                    hints.push(hint("v", app.t("Log"), Some(Command::RuntimeLog)));
-                }
-                hints
-            }
+            View::Overview => vec![
+                hint("j/k", app.t("Project"), None),
+                hint("↵", app.t("Menu"), None),
+                hint("d", app.t("Changes"), Some(Command::OpenChanges(None))),
+                hint("x", app.t("Run"), Some(Command::Run)),
+                hint("F", app.t("Fetch"), Some(Command::Fetch)),
+            ],
             View::Changes if app.changes.patch_focus => {
                 let mut hints = vec![hint("j/k", app.t("Scroll"), None)];
                 if app.changes.wrap {
@@ -165,16 +158,6 @@ fn overlay_hints(app: &App, overlay: &Overlay) -> Vec<Hint> {
                 hint("esc", app.t("Back"), None),
             ],
         },
-        Overlay::Runtime(_) => vec![
-            hint("j/k", app.t("Scroll"), None),
-            hint("g/G", app.t("Ends"), None),
-            hint("esc", app.t("Close"), None),
-        ],
-        Overlay::RuntimeParams(_) => vec![
-            hint("tab", app.t("Fields"), None),
-            hint("↵", app.t("Switch"), None),
-            hint("esc", app.t("Cancel"), None),
-        ],
         Overlay::Build(state) => match state.step {
             BuildStep::Projects if state.dir_focus => vec![
                 hint("↵", app.t("Scan"), None),
