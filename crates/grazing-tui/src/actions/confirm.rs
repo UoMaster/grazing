@@ -175,6 +175,9 @@ impl App {
         match confirm.action {
             ConfirmAction::Upgrade { version } => self.start_upgrade(version),
             ConfirmAction::CancelJob => self.cancel_job(),
+            ConfirmAction::StopRuntime { workspace_id } => {
+                self.stop_runtime(&workspace_id);
+            }
             ConfirmAction::Quit => {
                 self.quit = true;
             }

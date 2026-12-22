@@ -1,7 +1,11 @@
 use grazing_schema::{AgentTool, JobSnapshot, Language, Project, WorkspaceDetails};
-pub use grazing_schema::{BuildPreviewProjectRequest, BuildPreviewRequest};
+pub use grazing_schema::{
+    BuildPreviewProjectRequest, BuildPreviewRequest, RuntimeActiveWorkspace, RuntimeLogEvent,
+    RuntimeLogLine, RuntimeParamSpec, RuntimePhase, RuntimeProjectStatus, RuntimeServiceSpec,
+    RuntimeServiceStatus, RuntimeVerifyStatus, RuntimeWorkspaceParams, RuntimeWorkspaceRef,
+};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
 pub const INFO: &str = "/api/info";
@@ -20,6 +24,10 @@ pub const AGENT_ATTACH: &str = "/api/agent-tools/attach";
 pub const AGENT_OPEN: &str = "/api/agent-tools/open";
 pub const AGENT_PREVIEW: &str = "/api/agent-tools/preview";
 pub const BUILD_PREVIEW: &str = "/api/build/preview";
+pub const RUNTIME: &str = "/api/runtime";
+pub const RUNTIME_ACTIVATE: &str = "/api/runtime/activate";
+pub const RUNTIME_STOP: &str = "/api/runtime/stop";
+pub const RUNTIME_LOGS: &str = "/api/runtime/logs";
 pub const SETTINGS: &str = "/api/settings";
 pub const EVENTS: &str = "/api/events";
 pub const WORKSPACE: &str = "/api/workspaces/{id}";
@@ -69,6 +77,8 @@ pub mod event {
     pub const JOB_STARTED: &str = "job.started";
     pub const JOB_OUTPUT: &str = "job.output";
     pub const JOB_FINISHED: &str = "job.finished";
+    pub const RUNTIME_UPDATED: &str = "runtime.updated";
+    pub const RUNTIME_LOG: &str = "runtime.log";
     pub const WORKSPACE_UPDATED: &str = "workspace.updated";
     pub const UPDATE_AVAILABLE: &str = "update.available";
 }
@@ -157,4 +167,28 @@ pub struct AgentPreviewRequest {
     pub tool: String,
     pub path: String,
     pub name: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct RuntimePayload {
+    pub runtimes: Vec<RuntimeProjectStatus>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct RuntimeActivateRequest {
+    pub workspace: String,
+    #[serde(default)]
+    pub params: BTreeMap<String, String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct RuntimeStopRequest {
+    pub workspace: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct RuntimeLogsPayload {
+    pub source: String,
+    pub workspace: String,
+    pub lines: Vec<RuntimeLogLine>,
 }

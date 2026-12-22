@@ -33,6 +33,8 @@ import './styles/tui-changes.css';
 import './styles/tui-activity.css';
 import './styles/tui-overlays.css';
 import './styles/tui-dialogs.css';
+import './styles/tui-runtime.css';
+import './styles/runtime-section.css';
 import './styles/tui-build.css';
 import './styles/tui-responsive.css';
 import './styles/responsive.css';

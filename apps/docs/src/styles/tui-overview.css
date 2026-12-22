@@ -334,3 +334,19 @@
   gap: 6px;
   padding: 18px 22px;
 }
+
+.tui-runtime-strip {
+  margin: 3px 0 4px;
+  font-size: 9.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tui-runtime-strip.is-success { color: var(--tui-green); }
+.tui-runtime-strip.is-warning { color: var(--tui-yellow); }
+.tui-runtime-strip.is-danger { color: var(--tui-red); }
+.tui-runtime-strip.is-accent { color: var(--tui-accent); }
+.tui-runtime-strip.is-muted { color: var(--tui-dim); }
+.tui-ws-sub.is-running { color: var(--tui-green); }

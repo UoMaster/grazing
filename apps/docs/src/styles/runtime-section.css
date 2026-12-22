@@ -1,0 +1,84 @@
+.runtime-section .runtime-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.runtime-section .runtime-card {
+  border: 1px solid var(--line-2);
+  background: var(--bg-panel);
+  padding: 18px;
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.runtime-section h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.runtime-section h3:not(:first-child) {
+  margin-top: 18px;
+}
+
+.runtime-section p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.runtime-fields {
+  display: grid;
+  gap: 7px;
+}
+
+.runtime-field-row {
+  display: grid;
+  grid-template-columns: minmax(120px, auto) 1fr;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.runtime-field-row code {
+  color: var(--accent);
+  font-family: var(--font-mono, monospace);
+  font-size: 11.5px;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.runtime-code {
+  margin: 0 0 14px;
+  padding: 12px;
+  overflow-x: auto;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--bg-code, rgba(0, 0, 0, 0.25));
+  color: var(--text);
+  font-family: var(--font-mono, monospace);
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+
+.runtime-list {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.runtime-list li + li {
+  margin-top: 6px;
+}
+
+@media (max-width: 960px) {
+  .runtime-section .runtime-grid {
+    grid-template-columns: 1fr;
+  }
+}

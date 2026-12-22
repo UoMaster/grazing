@@ -15,6 +15,8 @@ import { PaletteOverlay } from './overlays/Palette';
 import { PickerOverlay } from './overlays/Picker';
 import { ThemeOverlay } from './overlays/Theme';
 import { SettingsOverlay } from './overlays/Settings';
+import { RuntimeOverlay } from './overlays/Runtime';
+import { RuntimeParamsOverlay } from './overlays/RuntimeParams';
 import { tuiT, tuiTr } from './copy';
 import { handleTuiKey } from './keymap';
 import { selectedWorkspace, topOverlay } from './state';
@@ -173,6 +175,8 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
         {overlay.kind === 'settings' ? <SettingsOverlay state={state} dispatch={dispatch} /> : null}
         {overlay.kind === 'build' ? <BuildOverlay state={state} build={overlay.build} dispatch={dispatch} /> : null}
         {overlay.kind === 'agents' ? <AgentsOverlay language={language} agents={overlay} dispatch={dispatch} /> : null}
+        {overlay.kind === 'runtime' ? <RuntimeOverlay state={state} dispatch={dispatch} /> : null}
+        {overlay.kind === 'runtimeParams' ? <RuntimeParamsOverlay language={language} overlay={overlay} dispatch={dispatch} /> : null}
       </div>
     );
   };

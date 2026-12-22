@@ -2,6 +2,7 @@ import type { Dispatch, RefObject } from 'react';
 import { Hint } from './ui';
 import { selectedWorkspace, topOverlay } from './state';
 import { tuiT } from './copy';
+import { runtimeForWorkspace } from './runtime';
 import type { Action, DiffMode, TuiState } from './types';
 
 type Props = {
@@ -21,7 +22,7 @@ export function Footer({ state, dispatch, activityRef, patchRef }: Props) {
   const t = (en: string) => tuiT(language, en);
   const entries: Entry[] = [];
   const top = topOverlay(state);
-  const command = (kind: 'newWorkspace' | 'changes' | 'runAll' | 'help') => {
+  const command = (kind: 'newWorkspace' | 'changes' | 'runAll' | 'help' | 'runtimeRun' | 'runtimeLogs') => {
     dispatch({ type: 'runCommand', command: { kind } });
   };
 
@@ -49,6 +50,12 @@ export function Footer({ state, dispatch, activityRef, patchRef }: Props) {
       { keys: 'x', label: t('Run'), run: () => command('runAll') },
       { keys: 'F', label: t('Fetch'), run: () => dispatch({ type: 'fetchRemotes' }) }
     );
+    if (runtimeForWorkspace(state, selectedWorkspace(state))) {
+      entries.push(
+        { keys: 'R', label: t('Runtime'), run: () => command('runtimeRun') },
+        { keys: 'v', label: t('Log'), run: () => command('runtimeLogs') }
+      );
+    }
   } else if (state.view === 'changes') {
     const pan = (delta: number) => patchRef.current?.scrollBy({ left: delta });
     if (state.changes.patchFocus) {
