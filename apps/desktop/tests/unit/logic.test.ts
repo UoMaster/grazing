@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { computeBlockers, deletedBranchCount, presentWorktreeCount } from '../../src/renderer/src/lib/blockers'
+import { computeBlockers, defaultKeepBranches, deletedBranchCount, presentWorktreeCount, resolveKeepBranches } from '../../src/renderer/src/lib/blockers'
 import { buildRemoveArgs, buildCreateArgs, buildAddArgs, createJobRequest, isValidBranchName } from '../../src/renderer/src/lib/jobs'
 import { formatBytes, formatListBranches, formatRelative, formatLineRange } from '../../src/renderer/src/lib/format'
 import { filterCommands, type CommandItem } from '../../src/renderer/src/lib/commands'
@@ -51,6 +51,33 @@ describe('removal blockers', () => {
       projects: plan.projects.map((project, index) => ({ ...project, changes: 0, unpushed: 0, unmerged: 0, branch_in_use: index === 0 ? '/tmp/other' : null }))
     }
     expect(computeBlockers(inUse, options, t).map((item) => item.code)).toEqual(['branch_in_use'])
+  })
+
+  it('defaults to keeping branches for missing workspaces without overriding manual choices', () => {
+    const missing: RemovalPlan = { ...plan, present: false }
+    const inUse: RemovalPlan = {
+      ...missing,
+      projects: missing.projects.map((project, index) => ({
+        ...project,
+        changes: 0,
+        present: false,
+        branch_in_use: index === 0 ? '/tmp/other' : null,
+        unpushed: index === 0 ? 2 : 0,
+        unmerged: index === 0 ? 3 : 0
+      }))
+    }
+    expect(defaultKeepBranches(plan)).toBe(false)
+    expect(defaultKeepBranches(missing)).toBe(true)
+    expect(defaultKeepBranches(undefined)).toBe(false)
+    expect(resolveKeepBranches(missing, null)).toBe(true)
+    expect(resolveKeepBranches(missing, false)).toBe(false)
+    expect(resolveKeepBranches(missing, true)).toBe(true)
+    expect(resolveKeepBranches(plan, true)).toBe(true)
+    expect(resolveKeepBranches(plan, false)).toBe(false)
+    expect(resolveKeepBranches(undefined, null)).toBe(false)
+    expect(computeBlockers(inUse, { keepBranches: false, force: false, forceBranch: false }, t).map((item) => item.code)).toEqual(['branch_in_use', 'unpushed', 'unmerged'])
+    expect(computeBlockers(inUse, { keepBranches: true, force: false, forceBranch: false }, t)).toHaveLength(0)
+    expect(computeBlockers(inUse, { keepBranches: false, force: false, forceBranch: false }, t)[0].message).toContain('保留分支')
   })
 
   it('builds remove job args from options and validates branch names', () => {

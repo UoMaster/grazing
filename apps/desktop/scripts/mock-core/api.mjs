@@ -54,6 +54,21 @@ function removalPlanFor(state, record) {
     plan.projects = plan.projects.map((project) => ({ ...project, changes: 0, unpushed: 0, unmerged: 0 }))
     return plan
   }
+  if (variant === 'missing') {
+    plan.present = false
+    plan.projects = plan.projects.map((project, index) => ({
+      ...project,
+      changes: 0,
+      present: false,
+      unpushed: index === 0 ? 2 : 0,
+      unmerged: index === 0 ? 3 : 0,
+      branch_exists: true,
+      delete_branch: plan.branch,
+      branch_in_use: index === 0 ? '/Users/bench/other-worktree' : null,
+      source_missing: false
+    }))
+    return plan
+  }
   return plan
 }
 

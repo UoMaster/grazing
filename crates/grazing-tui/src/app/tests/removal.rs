@@ -99,6 +99,61 @@ fn removal_confirm_lists_all_projects_and_revalidates() {
 }
 
 #[test]
+fn removal_confirm_keeps_branches_by_default_for_a_missing_workspace() {
+    let mut app = app_with_projects(1);
+    app.workspaces[0].reference = "parent/demo".to_string();
+    app.confirm_remove_workspace();
+    let token = match app.overlays.last() {
+        Some(Overlay::Confirm(confirm)) => confirm.plan_token,
+        _ => panic!("confirm overlay missing"),
+    };
+    let mut plan = removal_plan(1, false);
+    plan.present = false;
+    plan.projects[0].present = false;
+    plan.projects[0].changes = 0;
+    plan.projects[0].branch_in_use = Some("/tmp/other-worktree".to_string());
+    plan.projects[0].unpushed = 2;
+    plan.projects[0].unmerged = Some(3);
+    app.handle(Msg::RemovalPlanLoaded {
+        token,
+        plan: plan.clone(),
+    });
+    let Some(Overlay::Confirm(confirm)) = app.overlays.last() else {
+        panic!("confirm overlay missing");
+    };
+    assert!(confirm.keep_branches);
+    assert!(plan.blockers(true, false, false).is_empty());
+    let text = render_text(&mut app, 120, 40);
+    assert!(text.contains("Worktree is missing"), "{text}");
+    assert!(
+        text.contains("Branches are kept in their source projects"),
+        "{text}"
+    );
+    assert!(!text.contains("remove that worktree first"), "{text}");
+
+    crate::keys::key(&mut app, key(KeyCode::Enter));
+    let token = match app.overlays.last() {
+        Some(Overlay::Confirm(confirm)) => {
+            assert!(confirm.confirm_pending);
+            confirm.plan_token
+        }
+        _ => panic!("confirm overlay missing"),
+    };
+    app.handle(Msg::RemovalPlanLoaded { token, plan });
+    assert!(app.overlays.is_empty());
+    let job = app.activity.job.as_ref().expect("job did not start");
+    assert!(job.title.contains("Remove parent/demo"), "{}", job.title);
+    let lines = app
+        .activity
+        .lines
+        .iter()
+        .map(|line| line.text.clone())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(lines.contains("Keep branches"), "{lines}");
+}
+
+#[test]
 fn removal_confirm_is_localized_and_scrollable() {
     let mut app = app_with_projects(8);
     app.set_language(zh());

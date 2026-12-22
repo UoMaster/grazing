@@ -85,7 +85,7 @@ impl RemovalProject {
         }
         if let Some(path) = &self.branch_in_use {
             blockers.push(format!(
-                "branch {workspace_branch} is checked out in {path}; remove that worktree first"
+                "branch {workspace_branch} is checked out in {path}; remove that worktree first or use --keep-branches"
             ));
         }
         if self.delete_branch.is_none() || force_branch {

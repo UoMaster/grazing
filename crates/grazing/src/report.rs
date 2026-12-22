@@ -186,7 +186,7 @@ fn classify(summary: &str, detail: &str, lower: &str) -> Report {
     if lower.contains("is checked out in") {
         return Report::new("Branch is in use")
             .line(summary)
-            .hint("Remove the other worktree first.");
+            .hint("Remove the other worktree first, or pass --keep-branches.");
     }
     if lower.contains("uncommitted change") {
         return Report::new("Worktree has changes").line(summary);

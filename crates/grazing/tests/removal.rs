@@ -219,6 +219,50 @@ fn ws_rm_cleans_a_missing_workspace_and_its_branches() {
     );
 }
 
+#[test]
+fn ws_rm_cleans_a_missing_workspace_whose_branch_is_checked_out_elsewhere() {
+    let fixture = Fixture::new();
+    let a = fixture.repo("A");
+    assert_success(&run_create(&fixture, "gone", &["--project", "A"]));
+    let workspace = fixture.workspace("parent/gone");
+    fs::remove_dir_all(&workspace).unwrap();
+    git(&a, &["worktree", "prune"]);
+    let other = fixture.temp().join("other-worktree");
+    let other_text = other.to_string_lossy().to_string();
+    git(&a, &["worktree", "add", "-q", &other_text, "gone"]);
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "rm", "parent/gone", "--yes"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("--keep-branches"), "{stderr}");
+    assert_eq!(
+        read_registry(&fixture)["workspaces"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert!(git_text(&a, &["branch", "--list", "gone"]).contains("gone"));
+
+    let output = grazing(&fixture.home)
+        .args(["ws", "rm", "parent/gone", "--yes", "--keep-branches"])
+        .output()
+        .unwrap();
+    assert_success(&output);
+    assert_eq!(
+        read_registry(&fixture)["workspaces"]
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
+    assert!(git_text(&a, &["branch", "--list", "gone"]).contains("gone"));
+    assert!(other.is_dir());
+}
+
 fn add_remote(fixture: &Fixture, repo: &std::path::Path) -> std::path::PathBuf {
     let remote = fixture.temp().join("origin.git");
     let output = std::process::Command::new("git")

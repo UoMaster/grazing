@@ -94,6 +94,14 @@ export function presentWorktreeCount(plan: RemovalPlan): number {
   return plan.projects.filter((project) => project.present).length
 }
 
+export function defaultKeepBranches(plan: RemovalPlan | null | undefined): boolean {
+  return Boolean(plan && !plan.present)
+}
+
+export function resolveKeepBranches(plan: RemovalPlan | null | undefined, choice: boolean | null): boolean {
+  return choice ?? defaultKeepBranches(plan)
+}
+
 export function blockerCodesKey(plan: RemovalPlan, options: RemovalOptions): string {
   return computeBlockers(plan, options, ((key: string) => key) as unknown as TFunction)
     .map((blocker) => `${blocker.code}:${blocker.project}`)

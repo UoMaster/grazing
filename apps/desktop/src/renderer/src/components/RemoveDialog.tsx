@@ -17,6 +17,7 @@ import {
   dirtyProjects,
   presentWorktreeCount,
   projectsNeedingForceBranch,
+  resolveKeepBranches,
   type RemovalOptions
 } from '../lib/blockers'
 import { displayPath } from '../lib/paths'
@@ -33,7 +34,7 @@ export function RemoveDialog({ workspaceId, onClose }: { workspaceId: string; on
   const diffQuery = useDiffFilesQuery(workspaceId, 'working', connected)
   const plan = planQuery.data
   const diff = diffQuery.data
-  const [keepBranches, setKeepBranches] = useState(false)
+  const [keepBranchesChoice, setKeepBranchesChoice] = useState<boolean | null>(null)
   const [force, setForce] = useState(false)
   const [forceBranch, setForceBranch] = useState(false)
   const [planUpdated, setPlanUpdated] = useState(false)
@@ -46,6 +47,7 @@ export function RemoveDialog({ workspaceId, onClose }: { workspaceId: string; on
   const closeRef = useRef<HTMLButtonElement>(null)
   const planJsonRef = useRef<string | null>(null)
   const focusedOnceRef = useRef(false)
+  const keepBranches = resolveKeepBranches(plan, keepBranchesChoice)
   const options: RemovalOptions = { keepBranches, force, forceBranch: keepBranches ? false : forceBranch }
 
   useEffect(() => {
@@ -241,6 +243,13 @@ export function RemoveDialog({ workspaceId, onClose }: { workspaceId: string; on
               </div>
             ) : null}
 
+            {!plan.present && keepBranches ? (
+              <div className="notice amber rm-notice" role="status">
+                <AlertTriangle size={14} className="notice-ico" aria-hidden="true" />
+                <span style={{ flex: 1 }}>{t('remove.missingWorkspaceNotice')}</span>
+              </div>
+            ) : null}
+
             {dirty.length > 0 ? (
               <div className="rm-alert" role={force ? 'alert' : 'status'}>
                 <AlertTriangle size={15} className="ico" aria-hidden="true" />
@@ -332,7 +341,7 @@ export function RemoveDialog({ workspaceId, onClose }: { workspaceId: string; on
 
             <div className="rm-options">
               <div className="rm-opt">
-                <Switch checked={keepBranches} onCheckedChange={setKeepBranches} label={t('remove.keepBranches')} id="remove-keep-branches" />
+                <Switch checked={keepBranches} onCheckedChange={setKeepBranchesChoice} label={t('remove.keepBranches')} id="remove-keep-branches" />
                 <div className="txt">
                   <label className="t" htmlFor="remove-keep-branches" style={{ display: 'block' }}>{t('remove.keepBranches')}</label>
                   <div className="d">

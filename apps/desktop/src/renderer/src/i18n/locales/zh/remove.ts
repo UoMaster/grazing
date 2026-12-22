@@ -26,6 +26,7 @@ export default {
   noChanges: '无改动',
   unstagedCount: '{{n}} 个未暂存',
   missingWorktree: '工作树缺失',
+  missingWorkspaceNotice: '工作树缺失，只移除注册记录，保留分支。',
   baseNone: '—',
   branchDelete: '删除 {{branch}}',
   branchDeleteShort: '删除',

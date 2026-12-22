@@ -111,6 +111,38 @@ test('shows source-missing blockers until branches are kept', async () => {
   await expect(dialog(page)).toHaveCount(0)
 })
 
+test('defaults to keeping branches for a missing workspace and removes only the registry entry', async () => {
+  launched = await launchApp()
+  const { page, mock } = launched
+  await mock!.control({ action: 'set', key: 'removalVariant', value: 'missing' })
+  await openRemoveDialog(page)
+  const confirm = dialog(page).getByRole('button', { name: '移除工作区', exact: true })
+  const keep = page.getByRole('switch', { name: '保留分支' })
+  const missingNotice = page.locator('.rm-body .notice').filter({ hasText: '工作树缺失，只移除注册记录，保留分支。' })
+  await expect(keep).toBeChecked()
+  await expect(missingNotice).toBeVisible()
+  await expect(page.locator('.rm-chg').first()).toHaveText('工作树缺失')
+  await expect(page.locator('.rm-row').first()).toContainText('保留')
+  await expect(confirm).toBeEnabled()
+  await keep.click()
+  await expect(keep).not.toBeChecked()
+  await expect(confirm).toBeDisabled()
+  await expect(missingNotice).toHaveCount(0)
+  await expect(page.locator('.notice.red')).toContainText('已在 /Users/bench/other-worktree 检出')
+  await expect(page.locator('.notice.red')).toContainText('保留分支')
+  await keep.click()
+  await expect(keep).toBeChecked()
+  await expect(missingNotice).toBeVisible()
+  await expect(confirm).toBeEnabled()
+  await confirm.click()
+  await expect(page.locator('.exec-panel')).toBeVisible()
+  await expect(page.locator('.ws-row')).toHaveCount(2, { timeout: 8000 })
+  const requests = await mock!.requests()
+  const jobRequest = requests.find((entry) => entry.method === 'POST' && entry.path === '/api/jobs')
+  const body = jobRequest?.body as { workspace: string; args: string[] }
+  expect(body.args).toEqual(['ws', 'rm', 'mindengine/feat-cloud-browser-upgrade', '--yes', '--keep-branches'])
+})
+
 test('revalidates the plan on confirm and shows an updated notice on SSE refresh', async () => {
   launched = await launchApp()
   const { page, mock } = launched

@@ -26,6 +26,7 @@ export default {
   noChanges: 'No changes',
   unstagedCount: '{{n}} unstaged',
   missingWorktree: 'Worktree missing',
+  missingWorkspaceNotice: 'The worktree is missing; only the registry entry is removed and branches are kept.',
   baseNone: '—',
   branchDelete: 'Delete {{branch}}',
   branchDeleteShort: 'Delete',
