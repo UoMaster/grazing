@@ -3,6 +3,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 10px;
   height: 26px;
   flex-shrink: 0;
   border-bottom: 1px solid var(--tui-line);
@@ -13,10 +14,41 @@
   letter-spacing: 0.04em;
 }
 
+.tui-runtime-global {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tui-text);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tui-runtime-global b {
+  font-weight: 700;
+}
+
+.tui-runtime-global em {
+  color: var(--tui-dim);
+  font-style: normal;
+  font-weight: 400;
+}
+
+.tui-runtime-global-entry.is-success { color: var(--tui-green); }
+.tui-runtime-global-entry.is-warning { color: var(--tui-yellow); }
+.tui-runtime-global-entry.is-danger { color: var(--tui-red); }
+.tui-runtime-global-entry.is-accent { color: var(--tui-accent); }
+.tui-runtime-global-entry.is-muted { color: var(--tui-dim); }
+
 .tui-update-notice {
-  position: absolute;
-  right: 10px;
+  position: static;
+  flex: 0 1 auto;
+  margin-left: auto;
   max-width: 46%;
+  min-width: 0;
   overflow: hidden;
   padding: 0;
   border: 0;
@@ -326,6 +358,7 @@ button.tui-hint:hover {
 
 .tui-logo {
   justify-content: flex-start;
+  gap: 10px;
   padding: 0 10px;
 }
 

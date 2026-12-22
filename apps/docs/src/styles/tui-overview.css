@@ -349,4 +349,3 @@
 .tui-runtime-strip.is-danger { color: var(--tui-red); }
 .tui-runtime-strip.is-accent { color: var(--tui-accent); }
 .tui-runtime-strip.is-muted { color: var(--tui-dim); }
-.tui-ws-sub.is-running { color: var(--tui-green); }

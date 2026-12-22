@@ -46,7 +46,7 @@ export const runtimeZh: typeof runtimeEn = {
   ],
   clientsTitle: 'TUI 与 Web',
   clientsBody:
-    'TUI 在侧栏标记运行中的工作区，在概览显示运行状态条；按 R 打开预填参数的切换弹窗，按 v 查看服务健康、参数与日志；没有契约时禁用入口并提示未配置运行方式。所有客户端只通过 Core HTTP API 与 SSE 工作，不直接读文件或执行命令。桌面端按最新范围安排留待后续。可以在上方面板体验：按 R 切换运行工作区，按 v 查看运行日志。',
+    'TUI 在顶部栏持续显示当前运行目标，并在侧栏标记运行中的工作区；在概览显示运行状态条；按 R 打开预填参数的切换弹窗，按 v 查看服务健康、参数与日志；没有契约时禁用入口并提示未配置运行方式。所有客户端只通过 Core HTTP API 与 SSE 工作，不直接读文件或执行命令。桌面端按最新范围安排留待后续。可以在上方面板体验：按 R 切换运行工作区，按 v 查看运行日志。',
   example: `[runtime]
 activate = "./scripts/activate.sh"
 stop = "./scripts/stop.sh"

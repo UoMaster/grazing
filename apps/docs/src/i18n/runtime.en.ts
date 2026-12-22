@@ -44,7 +44,7 @@ export const runtimeEn = {
   ],
   clientsTitle: 'TUI and Web',
   clientsBody:
-    'The TUI marks the running workspace in the sidebar, shows a runtime strip on Overview, opens a prefilled parameter dialog on R, shows services, health, params, and logs in the v overlay, and disables switching when no contract exists. All clients talk only to the Core HTTP API and SSE stream — nothing reads files or executes commands directly. Desktop support is intentionally deferred to a later pass. Try it in the dashboard above: press R to switch the active workspace and v to inspect the runtime log.',
+    'The TUI shows the active runtime in the top bar and marks the running workspace in the sidebar, shows a runtime strip on Overview, opens a prefilled parameter dialog on R, shows services, health, params, and logs in the v overlay, and disables switching when no contract exists. All clients talk only to the Core HTTP API and SSE stream — nothing reads files or executes commands directly. Desktop support is intentionally deferred to a later pass. Try it in the dashboard above: press R to switch the active workspace and v to inspect the runtime log.',
   example: `[runtime]
 activate = "./scripts/activate.sh"
 stop = "./scripts/stop.sh"

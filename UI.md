@@ -85,6 +85,7 @@
 ### 顶部 chrome 信息架构
 
 - **品牌与侧栏标题**：第 0 行左侧品牌 `grazing` 与侧栏标题同列（侧栏可见时第 1 列；隐藏时对齐主内容左边距 `PAGE_PAD`）。侧栏标题固定 `Workspaces`，不再附加时间；侧栏工作时间由 Sidebar 自己维护，不再与快照混用。
+- **顶部全局运行指示**：第 0 行品牌右侧隔 `INLINE_GAP` 持续显示当前运行状态，不依赖选中工作区、当前视图或侧栏可见性：`● Running <reference>`（成功色粗体）、`! Degraded <reference>`（警告）、`● Switching to <reference>` / `● Stopping <reference>`（强调色）、`✕ Failed <reference>`（危险色）；无活跃目标时显示选中工作区的 `○ Stopped` / `○ Not configured` / `! Invalid runtime config`（弱化/警告/危险色）。多个项目同时活跃时用 ` · ` 连接，放不下时保留首个状态与引用（引用头部省略保留工作区名尾部）并追加 ` +N`；更新提示在右侧，空间不足时让位给运行指示，二者不得重叠。
 - **一级导航 tabs**：`1 Overview` / `2 Changes` / `3 Activity` 采用纯文本样式，背景为顶部栏面板底色；当前 tab 用强调色 + `BOLD` + 下划线（单色下仍可辨），其他 tab 用 `text_muted()`，无实心色块；标签之间视觉间隔 2 格。当前 tab 始终优先保留，其余 tab 放不下时依次省略。
 - **二级控件 diff 模式**：`Working` / `Staged` / `Base` 是安静分段控件：选中段用 `control_active` 底色 + `text_primary()` + `BOLD`，未选中段透明页面底 + `text_muted()`；绝不使用强调色实心底。与 tabs 行之间始终隔 1 行空白 + 视图标题区。
 - **右侧摘要**：tabs 行右侧只显示工作区状态：`● <状态摘要>`；宽度足够时（完整形式放得下）追加 ` · Status just now`（中文 ` · 状态 刚刚`）。`Status {age}` 是状态快照时间，只在 tabs 摘要出现一次；放不下先去掉时间，再去掉整段摘要；摘要永远不能压缩 tabs。
@@ -174,12 +175,12 @@
 
 ### 列表行
 
-Anatomy：`[焦点标记 1 格][可选状态点/勾选 1-2 格][主标签，弹性宽度][右侧次要信息/计数，右对齐]`，整行 1 行高。侧栏工作区行可占 2 行：第一行 dot + 名称 + 徽标，第二行摘要。
+Anatomy：`[焦点标记 1 格][可选状态点/勾选 1-2 格][主标签，弹性宽度][右侧次要信息/计数，右对齐]`，整行 1 行高。侧栏工作区行可占 2 行：第一行 dot + 名称 + 运行徽标/变更徽标，第二行摘要。运行徽标始终在第一行右侧并预留宽度，窄侧栏优先截断名称与摘要，绝不截断徽标。
 
 - 选中行：`selection()` 底色 + `selection_fg()` 前景 + `BOLD` + 左侧 `▸`；未聚焦面板中的选中行只用 `active_row_bg` + `text_primary()` + `BOLD`，让当前焦点面板清晰可辨。
 - 普通行：透明/页面底色，主标签 `text_secondary()` 或 `text_primary()`（菜单/命令面板项）；行尾提示 `text_muted()`。
 - hover：只叠加 10% 背景提亮（单色为下划线），不改变字重、标记或前景色；hover 绝不能比选中行更醒目。
-- 侧栏工作区徽标：红/黄/蓝分别对应危险/警告/信息，但必须带文字（如 `2 changes`、`1 conflict`、`push 2`、`sync`、`missing`）。
+- 侧栏工作区徽标：红/黄/蓝分别对应危险/警告/信息，但必须带文字（如 `2 changes`、`1 conflict`、`push 2`、`sync`、`missing`）。工作区处于运行状态时第一行右侧改为语义状态药丸（语义色实心底 + `on_color()` 前景 + `BOLD`）：`● Running` / `● 运行中`（成功）、`! Degraded` / `! 降级`（警告）、`● Switching` / `● 切换中`、`● Stopping` / `● 停止中`（强调色）、`✕ Failed` / `✕ 失败`（危险）；与选中态叠加时药丸底色仍保持语义色。原变更徽标在有第二行且摘要保留至少 `SIDEBAR_SUBTITLE_MIN_WIDTH` 时移到第二行右侧，否则省略；不得挤压或遮挡名称与状态徽标。
 - 文件树：每层缩进 2 格；目录前 `▾`/`▸`；右侧 `+N −M` 或 `Binary`；选中标记在行首 gutter，不挤占树箭头。
 - Picker/Palette/Theme/Settings/Agents/Build 列表：选中行同一规则；`●` 只表示“当前值/已选/已勾选”，`○` 表示未选，`·` 表示已存在，`▸` 只表示键盘焦点。
 - Overview 表格：行底色与 `▸ ●` 都内缩在 `PAGE_PAD` 内，不贴侧栏边框；数字列（Changes/Ahead/Sync/Pull/Push/Conflict）右对齐，Project/Last 左对齐；选中行 `▸` 与状态点之间有 1 格间距，表头与 Project 列左对齐。
@@ -247,7 +248,8 @@ Anatomy：`[焦点标记 1 格][可选状态点/勾选 1-2 格][主标签，弹�
 
 ### 运行状态
 
-- Overview 在主视图页头分隔线下方增加 1 行运行状态条（仅当选中工作区所属项目存在运行数据时显示）：`● Running <reference> · N/M services healthy`、`! Degraded <reference> · ...`、`● Switching to <reference>`、`○ Stopped <reference>`、`✕ Failed · ...` 或 `○ Not configured · add .grazing/runtime.toml`；无运行时数据不占位，布局与既有 golden 保持一致。侧栏活跃工作区在其副标题前显示 `● Running ·` 标记。
+- 顶部全局运行指示始终可见（见「顶部 chrome 信息架构」）；状态映射固定为：`running` 且活跃工作区为当前行 → `● Running`；`degraded` 且活跃 → `! Degraded`；`switching` 的待切换目标 → `● Switching`；`stopping` 的活跃目标 → `● Stopping`；`failed` 且保留活跃目标 → `✕ Failed`；`stopped` / 未配置 / 配置非法不显示工作区行徽标，不保留过期的运行标记。
+- Overview 在主视图页头分隔线下方增加 1 行运行状态条（仅当选中工作区所属项目存在运行数据时显示）：`● Running <reference> · N/M services healthy`、`! Degraded <reference> · ...`、`● Switching to <reference>`、`● Stopping <reference>`、`○ Stopped`（无活跃目标）/ `○ Stopped <reference>`、`✕ Failed <reference> · ...` / `✕ Failed · ...` 或 `○ Not configured · add .grazing/runtime.toml` / `! Invalid runtime config · <error>`；无运行时数据不占位，布局与既有 golden 保持一致。侧栏活跃工作区不再在副标题前置 `● Running ·`，副标题保留原意图/项目摘要。
 - 参数弹窗走 `Modal::render`（Narrow=60），工作区 reference 放在标题 `Switch runtime here · <reference>`；字段按契约/上次记住的值预填；footer 为 `↵ Switch` 主按钮 + `esc Cancel` 次按钮；无参数时不弹窗直接切换。
 - Runtime 状态/日志浮层（`v`）使用 Wide=88，内容驱动高度 `lines + 6` 上限 30；日志在正文滚动区，内嵌日志行尾部省略不折行；未配置契约显示 `! Not configured · add .grazing/runtime.toml to <source>` 并禁用切换入口。
 
@@ -311,6 +313,7 @@ Anatomy：`[焦点标记 1 格][可选状态点/勾选 1-2 格][主标签，弹�
   - 宽度 ≥ 90 自动显示侧栏；64–89 默认隐藏，可用 `z` 显式打开；< 64 不允许打开侧栏并 toast 提示。
   - 顶部 tabs 行溢出优先级固定：当前 view tab 始终保留；其他 tab 放不下先省略；摘要先去掉 `Status age`，再去掉整段摘要；chip 在极窄时可省略。Changes 页头先降级 diff 信息（scope → age → 隐藏），`f Full` 仅在模式行与按钮本身放不下时省略，footer 仍提供 `f Full` hint。
   - Overview 表格：始终保留 project/changes/ahead/sync/pull/push；空间足够时增加 conflict 和 last；last 列优先增长；高度不足时逐级收起 header 附加行与详情块。
+  - 顶部运行指示窄终端下先省略引用头部（保留工作区名尾部）再以 `…` 截断；侧栏运行徽标任何宽度下都完整保留，名称/摘要先截断；80 列隐藏侧栏时仍能从顶部栏看到运行目标。
   - Changes：宽度 ≥ 84 且高度 ≥ 8 使用左右分栏，否则上下分栏（列表高度随行数自适应，最多占 42%）；全屏模式保留顶部 1 行留白与 footer。
 - 浮层适配：所有弹窗宽高受 `area.width - 4` / `area.height - 2` 约束；高度由内容计算，超上限时正文滚动或 footer 固定，绝不溢出边框或遮挡 footer 按钮；40×8 下所有浮层仍能渲染且不 panic。内容宽度不足时标题/正文尾部省略，中文不按字节截断。
 - 颜色能力兜底：`NO_COLOR` 非空或 `TERM=dumb` 时使用单色主题，所有颜色变回终端默认；选中用 `▸` + 粗体，当前 tab 用下划线 + 粗体，当前 mode 用粗体，hover 用下划线，文本拖选用反显，状态用符号和文字。主题名/配置不变，主题弹窗预览同样去色。
@@ -339,7 +342,7 @@ Anatomy：`[焦点标记 1 格][可选状态点/勾选 1-2 格][主标签，弹�
 - [ ] `NO_COLOR=1` / 单色模式下选中、hover、状态仍可辨认；主题预览仍可用。
 - [ ] 主题配置 `[theme]`/`[theme.custom]`、`auto_switch` 与主题弹窗预览仍工作。
 - [ ] 长文本/长路径在窄终端下尾部省略或保留文件名，不溢出边框；确认弹窗长行折行不丢字。
-- [ ] 整屏 golden 覆盖中英文、120×36 与 100×30：Overview、Changes（含全屏/空态/untracked/分栏堆叠）、Activity、Settings、Help、Palette、Picker、Input、Confirm（普通/危险）、Agents（tools/name）、Theme、Build 全步骤、Context、Toast、Update、首次启动；每份快照人工审阅过构图与留白。
+- [ ] 整屏 golden 覆盖中英文、120×36 与 100×30：Overview、Changes（含全屏/空态/untracked/分栏堆叠）、Activity、Settings、Help、Palette、Picker、Input、Confirm（普通/危险）、Agents（tools/name）、Theme、Build 全步骤、Context、Toast、Update、首次启动，以及 Runtime（多工作区选中非运行/选中运行、窄侧栏、隐藏侧栏、Changes、切换中、降级、失败、停止、未配置、参数弹窗与日志浮层）；每份快照人工审阅过构图与留白。
 - [ ] 布局断言测试验证关键行/列位置、页边距、弹窗内边距/标题对齐/footer 空白、时间标签唯一性、动态高度、单色与无重复 footer hints。
 - [ ] `apps/docs/src/tui-demo` 的 tabs/mode/顶部摘要/Changes 页头/弹窗间距/动态高度/文案与真实 TUI 一致，`npm run build` 通过。
 - [ ] `cargo fmt --all --check`、`cargo clippy --locked --all-targets -- -D warnings`、`cargo test --locked --all-targets`、`scripts/check-core-boundary.sh`、`scripts/check-line-limit.sh`、`scripts/check-windows.sh` 全部通过。

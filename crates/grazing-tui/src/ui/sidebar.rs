@@ -344,20 +344,30 @@ fn render_workspaces(
                     char,
                     Style::new().fg(color).bg(bg),
                 );
-                let runtime_active = app.runtime_active_for(id);
-                let badge = if row_height == 1 && runtime_active {
-                    Some((format!("● {}", app.t("Running")), BadgeKind::Green))
-                } else {
-                    workspace_badge(app.lang, details, snapshot)
-                };
-                let badge_width = badge
+                let runtime_badge = super::runtime::sidebar_badge(app, id);
+                let git_badge = workspace_badge(app.lang, details, snapshot);
+                let git_width = git_badge
                     .as_ref()
                     .map(|(text, _)| console::measure_text_width(text) as u16 + 1)
                     .unwrap_or(0);
+                let subtitle_room = rect.width.saturating_sub(6 + git_width);
+                let row2_git = runtime_badge.is_some()
+                    && height >= 2
+                    && git_badge.is_some()
+                    && subtitle_room >= design::SIDEBAR_SUBTITLE_MIN_WIDTH;
+                let row1_git = if runtime_badge.is_some() {
+                    None
+                } else {
+                    git_badge.as_ref()
+                };
+                let badge_width = if let Some(badge) = &runtime_badge {
+                    console::measure_text_width(&badge.text) as u16 + 1
+                } else {
+                    git_width
+                };
                 let name_width = rect
                     .width
-                    .saturating_sub(design::SIDEBAR_PAD * 2 + 4 + badge_width)
-                    .max(design::SIDEBAR_NAME_MIN_WIDTH);
+                    .saturating_sub(design::SIDEBAR_PAD * 2 + 4 + badge_width);
                 widgets::put(
                     buf,
                     rect.x + design::SIDEBAR_PAD + 3,
@@ -366,38 +376,38 @@ fn render_workspaces(
                     &details.name,
                     name_style,
                 );
-                if let Some((badge, kind)) = badge {
-                    let badge_style = Style::new()
-                        .fg(match kind {
-                            BadgeKind::Red => theme.danger(),
-                            BadgeKind::Yellow => theme.warning(),
-                            BadgeKind::Blue => theme.info(),
-                            BadgeKind::Green => theme.success(),
-                        })
-                        .bg(bg);
+                if let Some(badge) = &runtime_badge {
                     widgets::put_right(
                         buf,
                         Rect::new(rect.x, y, rect.width.saturating_sub(1), 1),
                         y,
-                        &badge,
-                        badge_style,
+                        &badge.text,
+                        super::runtime::badge_style(badge.tone, theme),
+                    );
+                } else if let Some((text, kind)) = row1_git {
+                    widgets::put_right(
+                        buf,
+                        Rect::new(rect.x, y, rect.width.saturating_sub(1), 1),
+                        y,
+                        text,
+                        git_badge_style(*kind, bg, theme),
                     );
                 }
                 if height >= 2 {
-                    let subtitle_width =
-                        rect.width.saturating_sub(design::SIDEBAR_PAD * 2 + 1) as usize;
-                    let base = subtitle::sidebar_subtitle(app, details, subtitle_width);
-                    let subtitle = if runtime_active {
-                        let prefix = format!("● {} · ", app.t("Running"));
-                        crate::input::fit(&format!("{prefix}{base}"), subtitle_width)
+                    let (subtitle_width, render_width) = if row2_git {
+                        (subtitle_room as usize, subtitle_room)
                     } else {
-                        base
+                        (
+                            rect.width.saturating_sub(design::SIDEBAR_PAD * 2 + 1) as usize,
+                            rect.width.saturating_sub(design::SIDEBAR_PAD + 3),
+                        )
                     };
+                    let subtitle = subtitle::sidebar_subtitle(app, details, subtitle_width);
                     widgets::put(
                         buf,
                         rect.x + design::SIDEBAR_PAD + 3,
                         y + 1,
-                        rect.width.saturating_sub(design::SIDEBAR_PAD + 3),
+                        render_width,
                         &subtitle,
                         Style::new()
                             .fg(if selected {
@@ -411,6 +421,15 @@ fn render_workspaces(
                             })
                             .bg(bg),
                     );
+                    if row2_git && let Some((text, kind)) = git_badge.as_ref() {
+                        widgets::put_right(
+                            buf,
+                            Rect::new(rect.x, y + 1, rect.width.saturating_sub(1), 1),
+                            y + 1,
+                            text,
+                            git_badge_style(*kind, bg, theme),
+                        );
+                    }
                 }
                 hits.push(Hit::new(rect, HitAction::Workspace(id.clone())));
                 y += height as u16;
@@ -437,4 +456,13 @@ fn colors(theme: Theme) -> ColorSet {
         blue: theme.info(),
         dim: theme.text_muted(),
     }
+}
+
+fn git_badge_style(kind: BadgeKind, bg: ratatui::style::Color, theme: &Theme) -> Style {
+    let color = match kind {
+        BadgeKind::Red => theme.danger(),
+        BadgeKind::Yellow => theme.warning(),
+        BadgeKind::Blue => theme.info(),
+    };
+    Style::new().fg(color).bg(bg)
 }

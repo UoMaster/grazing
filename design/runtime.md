@@ -179,11 +179,13 @@ grazing run logs [--json] [--workspace <target>] [--limit N]
 
 遵守 `UI.md`（无散落魔法数字、`Modal::render`、`design.rs` 档位/间距、语义 token、中英文文案、符号+文字不单靠颜色）。
 
-- 侧栏工作区行：当前项目活跃工作区显示 `● Running` / `● 运行中` 标记（副标题前缀，成功色；保留变更徽标与布局稳定）。
+- 顶部全局运行指示（第 0 行品牌右侧，跨视图、跨选中工作区、侧栏隐藏时仍可见）：按状态显示 `● Running <reference>`、`! Degraded <reference>`、`● Switching to <reference>`、`● Stopping <reference>`、`✕ Failed <reference>` / `✕ Failed`，无活跃目标时显示选中工作区的 `○ Stopped`、`○ Not configured` 或 `! Invalid runtime config`；多项目活跃用 ` · ` 连接，窄宽度省略引用头部保留工作区名尾部并追加 ` +N`。
+- 侧栏工作区行：活跃/过渡状态在第一行名称右侧显示语义色药丸（实心语义底 + 对比前景 + 粗体），窄侧栏优先截断名称与摘要，徽标始终完整：`running` 且活跃 → `● Running` / `● 运行中`（成功）；`degraded` 且活跃 → `! Degraded`（警告）；`switching` 的待切换目标 → `● Switching`；`stopping` 的活跃目标 → `● Stopping`；`failed` 且保留活跃目标 → `✕ Failed`（危险）；`stopped` / 未配置不显示行徽标。原变更徽标在有第二行且摘要仍保留 `SIDEBAR_SUBTITLE_MIN_WIDTH` 时移到第二行右侧，否则省略；副标题不再前置 `● Running ·`。
 - Overview：当选中工作区所属 source 有运行数据时，在分隔线下显示 1 行运行状态条（成功/警告/错误/弱化语义色 + 符号）：
   - `● Running <reference> · 2/2 services healthy` / `● Running <reference> · 1/2 services healthy`（降级用 `!`/warning）
-  - `● Switching to <reference>` / `○ Stopped` / `● Failed · <error 截断>` / `○ Not configured · .grazing/runtime.toml`（未配置提示）
+  - `● Switching to <reference>` / `● Stopping <reference>` / `○ Stopped` / `✕ Failed <reference> · <error 截断>` / `✕ Failed · <error 截断>` / `○ Not configured · add .grazing/runtime.toml` / `! Invalid runtime config · <error>`
   - 高度不足时该行可省略，table/detail 布局按剩余高度自适应。
+- 实时更新：`runtime.updated` / `runtime.log` SSE 事件与 `/api/runtime` 重连快照直接刷新顶部指示、侧栏徽标与 Overview 状态条；切换、停止、降级、失败、未配置状态变化不需要重新启动或重新选择工作区。
 - 按键与入口：
   - `R`：切换到这里运行。未配置 → toast 提示 `No runtime configured · add .grazing/runtime.toml`，不打开表单；进行中 → toast `Runtime is busy`。
   - `v`：打开 Runtime 状态与日志浮层。未加载时显示 spinner。
@@ -194,7 +196,7 @@ grazing run logs [--json] [--workspace <target>] [--limit N]
   - 提交后关闭弹窗、调用 Core activate、立即刷新 runtime；拒绝错误以 toast + 弹窗内 `!` 错误显示（如 busy/未配置）。
 - 停止：`Stop runtime` 打开普通确认弹窗（`ConfirmAction::StopRuntime`，标题 `Stop runtime`，说明当前活跃工作区），确认后调用 Core stop；进度由 SSE `runtime.updated`/`runtime.log` 更新。
 - Runtime 浮层（Wide=88，`Modal::render`，内容驱动高度 + 滚动，上限 30）：显示项目/phase/active/参数/各服务地址与健康/verify/last_error，以及日志（有界、自动跟随末尾，`j/k`/`PgUp/PgDn`/`g/G` 滚动）。Footer 键帽提示 `j/k Scroll`、`esc Close`；无配置时显示 `! Not configured · add .grazing/runtime.toml to <source>`。
-- 中英文文案补齐 `i18n/zh.rs`，整屏快照与布局断言新增 runtime 场景（包括 100×30 中文/英文、未配置、切换中、服务降级、参数弹窗、Runtime 日志浮层），并保持既有 golden 不变。
+- 中英文文案补齐 `i18n/zh.rs`，整屏快照与布局断言新增 runtime 场景（包括 120×36 / 100×30 / 80×24 / 64×20 中英文、选中非运行与选中运行、侧栏隐藏、Changes、切换中、服务降级、失败、停止、未配置、参数弹窗、Runtime 日志浮层），并保持既有 golden 不变。
 - `apps/docs` 的 TUI 模拟同步上述状态条、侧栏标记、Runtime 浮层、参数弹窗、停止确认、未配置提示与交互（`R`/`v` 与 Playground 快捷按钮），遵守 `UI.md` 与真实 TUI 同一套 token/文案。
 
 ## 9. Web 交互与 Desktop 范围说明
@@ -202,7 +204,7 @@ grazing run logs [--json] [--workspace <target>] [--limit N]
 - 本次范围按最新指示不包含 Desktop（Electron+React）实现与改动；桌面端交互设计保留为后续通过 Core HTTP/SSE 对接（`runtime` 状态查询、`activate`/`stop`、参数默认预填、运行中徽标、服务健康与日志）。
 - Web 侧交付：
   - `apps/docs` 新增 Runtime 功能章节：契约格式、命令执行环境、切换/回滚/重启恢复语义、CLI 与 TUI 交互说明，并给出完整 `runtime.toml` 示例；中英文同步。
-  - `apps/docs` 的 TUI 模拟同步真实 TUI 的运行状态条、侧栏运行中标记、`R` 参数弹窗（默认值/记住值预填）、`v` 运行状态与日志浮层、停止确认、未配置提示与 Playground 快捷按钮，遵守 `UI.md` 同一套 token/文案。
+  - `apps/docs` 的 TUI 模拟同步真实 TUI 的顶部持续运行指示、侧栏运行状态药丸、运行状态条、`R` 参数弹窗（默认值/记住值预填）、`v` 运行状态与日志浮层、停止确认、未配置提示与 Playground 快捷按钮，遵守 `UI.md` 同一套 token/文案。
 
 ## 10. 测试与验证
 

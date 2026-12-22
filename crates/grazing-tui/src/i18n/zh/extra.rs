@@ -1,6 +1,13 @@
 pub(super) fn lookup(en: &str) -> Option<&'static str> {
     match en {
         "Running" => Some("运行中"),
+        "Switching" => Some("切换中"),
+        "Switching to" => Some("正在切换到"),
+        "Stopping" => Some("停止中"),
+        "Degraded" => Some("降级"),
+        "Invalid runtime config" => Some("运行配置无效"),
+        "○ Stopped" => Some("○ 已停止"),
+        "○ Not configured" => Some("○ 未配置运行方式"),
         "Switch runtime here" => Some("切换到这里运行"),
         "Stop runtime" => Some("停止运行"),
         "Runtime status" => Some("运行状态"),
@@ -25,7 +32,6 @@ pub(super) fn lookup(en: &str) -> Option<&'static str> {
         "Loading log…" => Some("正在加载日志…"),
         "No log lines yet" => Some("暂无日志"),
         "Not configured" => Some("未配置运行方式"),
-        "Degraded" => Some("降级"),
         "Failed" => Some("失败"),
         "○ Not configured · add .grazing/runtime.toml" => {
             Some("○ 未配置运行方式 · 添加 .grazing/runtime.toml")

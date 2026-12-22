@@ -1,8 +1,6 @@
 use crate::app::{App, Command};
 use crate::hit::{Hit, HitAction};
-
 use crate::ui::design;
-
 use crate::ui::widgets;
 use grazing_schema::{RuntimePhase, RuntimeProjectStatus};
 use ratatui::buffer::Buffer;
@@ -80,7 +78,12 @@ fn overview_line(app: &App, runtime: &RuntimeProjectStatus) -> (String, Style) {
             Style::new().fg(theme.text_muted()).bg(page),
         ),
         RuntimePhase::Stopped => (
-            app.tr("○ Stopped {reference}", &[("reference", active)]),
+            match runtime.active.as_ref() {
+                Some(active) => {
+                    app.tr("○ Stopped {reference}", &[("reference", &active.reference)])
+                }
+                None => app.t("○ Stopped").to_string(),
+            },
             Style::new().fg(theme.text_muted()).bg(page),
         ),
         RuntimePhase::Switching => {
@@ -95,7 +98,13 @@ fn overview_line(app: &App, runtime: &RuntimeProjectStatus) -> (String, Style) {
             )
         }
         RuntimePhase::Stopping => (
-            app.tr("● Stopping {reference}", &[("reference", active)]),
+            match runtime.active.as_ref() {
+                Some(active) => app.tr(
+                    "● Stopping {reference}",
+                    &[("reference", &active.reference)],
+                ),
+                None => format!("● {}", app.t("Stopping")),
+            },
             Style::new().fg(theme.accent_color()).bg(page),
         ),
         RuntimePhase::Running => {
@@ -155,8 +164,10 @@ fn service_summary(app: &App, runtime: &RuntimeProjectStatus) -> Option<String> 
     ))
 }
 
+mod chrome;
 mod overlay;
 mod params;
 
+pub(crate) use chrome::{badge_style, render_chrome, sidebar_badge};
 pub(crate) use overlay::render_overlay;
 pub(crate) use params::render_params;

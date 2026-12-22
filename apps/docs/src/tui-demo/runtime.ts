@@ -61,6 +61,76 @@ export function runtimeForWorkspace(state: TuiState, workspace: Workspace | unde
   return runtimeForSource(state, workspace?.source);
 }
 
+export type RuntimeTone = 'success' | 'warning' | 'danger' | 'accent' | 'muted';
+
+export type RuntimeBadge = {
+  text: string;
+  tone: RuntimeTone;
+};
+
+export function runtimeBadgeForWorkspace(
+  state: TuiState,
+  workspace: Workspace | undefined,
+  language: TuiState['language']
+): RuntimeBadge | null {
+  const project = runtimeForWorkspace(state, workspace);
+  if (!project || !workspace) return null;
+  const active = project.active?.workspaceId === workspace.id;
+  const pending = project.pendingWorkspaceId === workspace.id;
+  const t = (en: string) => tuiT(language, en);
+  if (project.phase === 'running' && active) return { text: `● ${t('Running')}`, tone: 'success' };
+  if (project.phase === 'degraded' && active) return { text: `! ${t('Degraded')}`, tone: 'warning' };
+  if (project.phase === 'switching' && (pending || (active && !project.pendingWorkspaceId))) {
+    return { text: `● ${t('Switching')}`, tone: 'accent' };
+  }
+  if (project.phase === 'stopping' && active) return { text: `● ${t('Stopping')}`, tone: 'accent' };
+  if (project.phase === 'failed' && active) return { text: `✕ ${t('Failed')}`, tone: 'danger' };
+  return null;
+}
+
+export type RuntimeChromeEntry = {
+  prefix: string;
+  reference: string;
+  tone: RuntimeTone;
+};
+
+export function runtimeChromeEntries(
+  state: TuiState,
+  selectedId: string | null | undefined,
+  language: TuiState['language']
+): RuntimeChromeEntry[] {
+  const t = (en: string) => tuiT(language, en);
+  const entries: RuntimeChromeEntry[] = [];
+  for (const project of Object.values(state.runtimes)) {
+    if (project.phase === 'running') {
+      if (project.active) entries.push({ prefix: `● ${t('Running')}`, reference: project.active.reference, tone: 'success' });
+    } else if (project.phase === 'degraded') {
+      entries.push({ prefix: `! ${t('Degraded')}`, reference: project.active?.reference ?? '', tone: 'warning' });
+    } else if (project.phase === 'switching') {
+      entries.push({ prefix: `● ${t('Switching to')}`, reference: project.pending ?? project.active?.reference ?? '', tone: 'accent' });
+    } else if (project.phase === 'stopping') {
+      entries.push({ prefix: `● ${t('Stopping')}`, reference: project.active?.reference ?? '', tone: 'accent' });
+    } else if (project.phase === 'failed') {
+      entries.push({ prefix: `✕ ${t('Failed')}`, reference: project.active?.reference ?? '', tone: 'danger' });
+    }
+  }
+  if (entries.length === 0) {
+    const workspace = state.workspaces.find((entry) => entry.id === selectedId);
+    const project = runtimeForWorkspace(state, workspace);
+    if (project && !project.configured) {
+      entries.push(
+        project.configError
+          ? { prefix: `! ${t('Invalid runtime config')}`, reference: '', tone: 'danger' }
+          : { prefix: `○ ${t('Not configured')}`, reference: '', tone: 'muted' }
+      );
+    } else if (project?.phase === 'stopped') {
+      entries.push({ prefix: `○ ${t('Stopped')}`, reference: '', tone: 'muted' });
+    }
+  }
+  const order: Record<RuntimeTone, number> = { success: 0, warning: 1, accent: 2, danger: 3, muted: 4 };
+  return entries.sort((left, right) => order[left.tone] - order[right.tone]);
+}
+
 export function runtimeEffectiveParams(project: RuntimeProject, workspaceId: string | undefined): Record<string, string> {
   const values: Record<string, string> = {};
   for (const param of project.params) values[param.name] = param.default;
@@ -75,6 +145,9 @@ export function runtimeEffectiveParams(project: RuntimeProject, workspaceId: str
 
 export function runtimeOverviewLine(project: RuntimeProject | undefined, language: TuiState['language']): string {
   if (!project || !project.configured) {
+    if (project?.configError) {
+      return tuiTr(language, '! Invalid runtime config · {error}', { error: project.configError });
+    }
     return tuiT(language, '○ Not configured · add .grazing/runtime.toml');
   }
   const active = project.active?.reference ?? '-';
@@ -93,13 +166,18 @@ export function runtimeOverviewLine(project: RuntimeProject | undefined, languag
     return tuiTr(language, '● Switching to {reference}', { reference: project.pending ?? '-' });
   }
   if (project.phase === 'stopping') {
-    return tuiTr(language, '● Stopping {reference}', { reference: active });
+    return project.active
+      ? tuiTr(language, '● Stopping {reference}', { reference: active })
+      : `● ${tuiT(language, 'Stopping')}`;
   }
   if (project.phase === 'failed') {
-    return tuiTr(language, '✕ Failed · {error}', { error: project.lastError ?? tuiT(language, 'Failed') });
+    const error = project.lastError ?? tuiT(language, 'Failed');
+    return project.active
+      ? tuiTr(language, '✕ Failed {reference} · {error}', { reference: active, error })
+      : tuiTr(language, '✕ Failed · {error}', { error });
   }
   if (project.phase === 'stopped') {
-    return tuiTr(language, '○ Stopped {reference}', { reference: active });
+    return project.active ? tuiTr(language, '○ Stopped {reference}', { reference: active }) : tuiT(language, '○ Stopped');
   }
   return tuiT(language, '○ Not configured · add .grazing/runtime.toml');
 }

@@ -228,5 +228,7 @@ mod layout;
 mod overlays;
 mod resilience;
 mod runtime;
+mod runtime_fixture;
+mod runtime_visibility;
 mod snapshots;
 mod views;

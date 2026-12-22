@@ -1,0 +1,36 @@
+ grazing  ● Running mindengine/feat-frontend-skill-creation
+ Workspaces              v0.11.1 │  1 Overview  2 Changes  3 Activity                    ● 6 changes · Status just now
+ / Filter                        │
+─────────────────────────────────│  mindengine/feat-frontend-skill-creation  Branch feat-frontend-skill-creati… AGENTS
+   ●feat-cloud-brows…  2 changes │  ↳ explore frontend skill creation
+    ↳ upgrade cloud browser feat…│  /tmp/home/.grazing/workspace/mindengine/feat-frontend-skill-creation · Source /tm…
+ ▸ ●feat-frontend-sk…  ● Running │  Ahead/behind vs local base ref (not fetched) · F fetch
+    ↳ explore fronte…  6 changes │
+   ●fix-feature-tag-non-guided   │  ──────────────────────────────────────────────────────────────────────────────────
+    ↳ fix non-guided feature tags│  ● Running mindengine/feat-frontend-skill-creation · 4/4 services healthy
+   ●fix-ios-manual-ac…  1 change │
+    ↳ fix ios manual action butt…│      Project  Changes Ahead Sync Pull Push Conflict Last
+                                 │  ▸ ● web            6     -    -    -    -        - 0123456 polish the dashboard ·…
+                                 │
+                                 │  ──────────────────────────────────────────────────────────────────────────────────
+                                 │  web  /tmp/home/.grazing/workspace/mindengine/feat-frontend-skill-creation/web
+                                 │  feat-frontend-skill-creation · base main · 6 changes (staged 0 · unstaged 6 · unt…
+                                 │
+                                 │  Last 0123456 polish the dashboard · 57y ago
+                                 │
+                                 │
+                                 │
+                                 │
+                                 │
+                                 │
+                                 │
+                                 │
+                                 │
+                                 │
+                                 │
+                                 │
+                                 │
+                                 │
+                                 │
+─────────────────────────────────│
+ Mem …                    Disk … │  j/k Workspace  ↵ Main  / Filter    ? Keys  ^p Command  t Theme  s Settings  q Quit

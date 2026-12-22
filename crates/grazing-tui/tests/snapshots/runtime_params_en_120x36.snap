@@ -1,4 +1,4 @@
- grazing
+ grazing  ○ Stopped
  Workspaces          │  1 Overview  2 Changes  3 Activity                   ● 1 conflict · 5 changes · Status just now
  / Filter            │
 ─────────────────────│  apps/demo  Branch demo                                                                  AGENTS
@@ -7,7 +7,7 @@
                      │  Ahead/behind vs local base ref (not fetched) · F fetch
                      │
                      │  ──────────────────────────────────────────────────────────────────────────────────────────────
-                     │  ○ Stopped -
+                     │  ○ Stopped
                      │
                      │      Project      Changes Ahead Sync Pull Push Conflict Last
                      │  ▸ ● grazing-core       4     2  Yes    1    1        1 0123456 polish the dashboard · 57y ago

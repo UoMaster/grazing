@@ -77,5 +77,65 @@ pub(crate) fn cases() -> Vec<Case> {
             30,
             super::runtime::snapshot_unconfigured_app,
         ),
+        (
+            "runtime_multi_running_en_120x36",
+            120,
+            36,
+            super::super::runtime_fixture::snapshot_multi_running_en,
+        ),
+        (
+            "runtime_multi_selected_en_120x36",
+            120,
+            36,
+            super::super::runtime_fixture::snapshot_multi_selected_en,
+        ),
+        (
+            "runtime_multi_running_zh_100x30",
+            100,
+            30,
+            super::super::runtime_fixture::snapshot_multi_running_zh,
+        ),
+        (
+            "runtime_changes_en_100x30",
+            100,
+            30,
+            super::super::runtime_fixture::snapshot_changes_en,
+        ),
+        (
+            "runtime_hidden_sidebar_en_80x24",
+            80,
+            24,
+            super::super::runtime_fixture::snapshot_narrow_hidden_en,
+        ),
+        (
+            "runtime_narrow_sidebar_en_64x20",
+            64,
+            20,
+            super::super::runtime_fixture::snapshot_narrow_sidebar_en,
+        ),
+        (
+            "runtime_switching_en_120x36",
+            120,
+            36,
+            super::super::runtime_fixture::snapshot_switching_en,
+        ),
+        (
+            "runtime_degraded_en_100x30",
+            100,
+            30,
+            super::super::runtime_fixture::snapshot_degraded_en,
+        ),
+        (
+            "runtime_failed_en_100x30",
+            100,
+            30,
+            super::super::runtime_fixture::snapshot_failed_en,
+        ),
+        (
+            "runtime_stopped_en_100x30",
+            100,
+            30,
+            super::super::runtime_fixture::snapshot_stopped_en,
+        ),
     ]
 }

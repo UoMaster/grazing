@@ -115,12 +115,13 @@ fn running_runtime_shows_sidebar_marker_and_overview_strip() {
     let (_, buffer, _) = render_colored(&mut app, 120, 36);
     let grid = snapshots::render_grid(&mut app, 120, 36);
     let page = grid.join("\n");
-    assert!(page.contains("● Running ·"), "{page}");
     assert!(
-        grid.iter()
-            .any(|row| row.contains("● Running apps/demo · 2/2 services healthy")),
+        page.contains("● Running apps/demo · 2/2 services healthy"),
         "{page}"
     );
+    assert!(page.contains("▸ ●demo"), "{page}");
+    assert!(page.contains("● Running"), "{page}");
+    assert!(!page.contains("● Running ·"), "{page}");
     let theme = app.theme;
     let strip_y = grid
         .iter()

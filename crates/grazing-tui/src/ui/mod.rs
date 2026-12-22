@@ -82,12 +82,38 @@ fn render_frame(app: &mut App, frame: &mut Frame) -> Vec<Hit> {
                 design::PAGE_PAD
             },
         );
-        update::render_notice(
-            app,
-            Rect::new(area.x, area.y, area.width, 1),
-            buf,
-            &mut hits,
-        );
+        let top_row = Rect::new(area.x, area.y, area.width, 1);
+        let inset = if app.sidebar_visible {
+            design::SIDEBAR_PAD
+        } else {
+            design::PAGE_PAD
+        };
+        let start =
+            area.x + inset + console::measure_text_width("grazing") as u16 + design::INLINE_GAP;
+        let end = area.right().saturating_sub(design::PAGE_PAD);
+        let room = end.saturating_sub(start);
+        let notice_width = app
+            .update
+            .notice(app.lang)
+            .map(|(text, _)| console::measure_text_width(&text) as u16)
+            .unwrap_or(0);
+        let reserve = if notice_width > 0
+            && notice_width
+                .saturating_add(design::INLINE_GAP)
+                .saturating_add(design::RUNTIME_CHROME_MIN_WIDTH)
+                <= room
+        {
+            notice_width.saturating_add(design::INLINE_GAP)
+        } else {
+            0
+        };
+        let runtime_end = runtime::render_chrome(app, top_row, end.saturating_sub(reserve), buf);
+        let notice_min = if runtime_end > 0 {
+            runtime_end.saturating_add(design::INLINE_GAP)
+        } else {
+            0
+        };
+        update::render_notice(app, top_row, buf, &mut hits, notice_min);
         let body = Rect::new(
             area.x,
             area.y + 1,

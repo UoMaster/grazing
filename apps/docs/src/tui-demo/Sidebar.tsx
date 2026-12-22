@@ -1,7 +1,7 @@
 import { useEffect, useRef, type Dispatch, type KeyboardEvent, type MouseEvent } from 'react';
 import { sidebarGroups } from './state';
 import { workspaceBadge, workspaceHealth, workspaceSubtitle } from './data';
-import { runtimeForWorkspace } from './runtime';
+import { runtimeBadgeForWorkspace } from './runtime';
 import { tuiT, tuiTr } from './copy';
 import type { Action, TuiState } from './types';
 
@@ -99,9 +99,14 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
                 : group.workspaces.map((workspace) => {
                     const selected = workspace.id === state.selected;
                     const health = workspaceHealth(workspace);
-                    const badge = workspaceBadge(workspace, language);
-                    const runtime = runtimeForWorkspace(state, workspace);
-                    const running = runtime?.active?.workspaceId === workspace.id;
+                    const runtimeBadge = runtimeBadgeForWorkspace(state, workspace, language);
+                    const badge = runtimeBadge?.text ?? workspaceBadge(workspace, language);
+                    const badgeClass = workspace.projects.some((item) => !item.present || item.conflicts > 0)
+                      ? 'is-red'
+                      : workspace.projects.some((item) => item.dirty > 0 || (item.behind ?? 0) > 0)
+                        ? 'is-yellow'
+                        : 'is-blue';
+                    const displacedGit = runtimeBadge ? workspaceBadge(workspace, language) : '';
                     const subtitle = workspaceSubtitle(workspace, language);
                     return (
                       <button
@@ -123,18 +128,17 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
                         {badge ? (
                           <span
                             className={`tui-badge ${
-                              workspace.projects.some((item) => (!item.present || item.conflicts > 0))
-                                ? 'is-red'
-                                : workspace.projects.some((item) => item.dirty > 0 || (item.behind ?? 0) > 0)
-                                  ? 'is-yellow'
-                                  : 'is-blue'
+                              runtimeBadge ? `is-runtime is-${runtimeBadge.tone}` : badgeClass
                             }`}
                           >
                             {badge}
                           </span>
                         ) : null}
-                        <span className={`tui-ws-sub ${running ? 'is-running' : ''}`}>
-                          {running ? `● ${t('Running')} · ${subtitle}` : subtitle}
+                        <span className="tui-ws-sub">
+                          <span className="tui-ws-sub-text">{subtitle}</span>
+                          {displacedGit ? (
+                            <span className={`tui-badge ${badgeClass}`}>{displacedGit}</span>
+                          ) : null}
                         </span>
                       </button>
                     );

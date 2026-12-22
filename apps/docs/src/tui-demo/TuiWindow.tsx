@@ -19,6 +19,7 @@ import { RuntimeOverlay } from './overlays/Runtime';
 import { RuntimeParamsOverlay } from './overlays/RuntimeParams';
 import { tuiT, tuiTr } from './copy';
 import { handleTuiKey } from './keymap';
+import { runtimeChromeEntries } from './runtime';
 import { selectedWorkspace, topOverlay } from './state';
 import type { Overlay } from './types';
 import type { TuiEngine } from './useTuiDemo';
@@ -55,6 +56,7 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
   const topKind = top?.kind;
   const language = state.language;
   const t = (en: string) => tuiT(language, en);
+  const runtimeEntries = runtimeChromeEntries(state, state.selected, language);
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 980px)');
@@ -227,6 +229,17 @@ export function TuiWindow({ engine, full, onFull, onReset, labels }: Props) {
 
       <div className="tui-logo">
         <span>grazing</span>
+        {runtimeEntries.length > 0 ? (
+          <div className="tui-runtime-global" aria-label={t('Runtime status')}>
+            {runtimeEntries.map((entry, index) => (
+              <span key={`${entry.tone}-${entry.reference}-${index}`} className={`tui-runtime-global-entry is-${entry.tone}`}>
+                {index > 0 ? <em> · </em> : null}
+                <b>{entry.prefix}</b>
+                {entry.reference ? <> {entry.reference}</> : null}
+              </span>
+            ))}
+          </div>
+        ) : null}
         {state.update.installed ? (
           <button
             type="button"

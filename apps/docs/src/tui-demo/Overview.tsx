@@ -77,7 +77,7 @@ export function Overview({ state, dispatch, onContext }: Props) {
           className={`tui-runtime-strip ${
             runtime.phase === 'running'
               ? 'is-success'
-              : runtime.phase === 'failed'
+              : runtime.phase === 'failed' || runtime.configError
                 ? 'is-danger'
                 : runtime.phase === 'degraded' || !runtime.configured
                   ? 'is-warning'

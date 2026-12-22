@@ -400,14 +400,43 @@
   color: var(--tui-red);
 }
 
+.tui-badge.is-runtime {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--tui-green);
+  color: var(--tui-bg);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.tui-badge.is-runtime.is-success { background: var(--tui-green); }
+.tui-badge.is-runtime.is-warning { background: var(--tui-yellow); }
+.tui-badge.is-runtime.is-danger { background: var(--tui-red); }
+.tui-badge.is-runtime.is-accent { background: var(--tui-accent); }
+
 .tui-ws-sub {
+  display: flex;
   grid-area: sub;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   overflow: hidden;
   color: var(--tui-faint);
   font-size: 9px;
   line-height: 1.4;
+  white-space: nowrap;
+}
+
+.tui-ws-sub-text {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.tui-ws-sub .tui-badge {
+  flex-shrink: 0;
+  grid-area: auto;
 }
 
 .tui-side-note {

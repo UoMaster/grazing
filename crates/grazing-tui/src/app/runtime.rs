@@ -34,15 +34,6 @@ impl App {
         self.runtime_for_workspace(id)
     }
 
-    pub fn runtime_active_for(&self, workspace_id: &str) -> bool {
-        self.runtime.iter().any(|runtime| {
-            runtime
-                .active
-                .as_ref()
-                .is_some_and(|active| active.workspace_id == workspace_id)
-        })
-    }
-
     pub fn runtime_source_for(&self, workspace_id: &str) -> Option<String> {
         self.runtime_for_workspace(workspace_id)
             .map(|runtime| runtime.source.clone())

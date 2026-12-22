@@ -91,11 +91,11 @@ pub struct ColorSet {
     pub dim: Color,
 }
 
+#[derive(Clone, Copy)]
 pub enum BadgeKind {
     Red,
     Yellow,
     Blue,
-    Green,
 }
 
 pub fn workspace_badge(
