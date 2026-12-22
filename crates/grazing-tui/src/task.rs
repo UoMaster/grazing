@@ -1,9 +1,10 @@
 use crate::data::{DiffMode, DiffSnapshot, PatchKey, Snapshot};
 use anyhow::{Context, Result};
+use grazing_client::RuntimePayload;
 use grazing_client::{Client, Event};
 use grazing_schema::{
     AgentPreview, BuildPreview, BuildPreviewRequest, JobRequest, JobStatus, Language, Project,
-    RemovalPlan, SettingsPayload, WorkspaceDetails,
+    RemovalPlan, RuntimeProjectStatus, SettingsPayload, WorkspaceDetails,
 };
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -13,9 +14,11 @@ use std::time::{Duration, Instant};
 
 mod agents;
 mod extra;
+mod runtime;
 mod update;
 pub use agents::{attach_agent, load_agent_tools, open_agent};
 pub use extra::{load_agent_preview, load_build_preview, load_removal_plan, save_settings};
+pub use runtime::{activate_runtime, load_runtime, load_runtime_logs, stop_runtime};
 pub use update::{UpdateMsg, load_update};
 
 #[derive(Clone, Copy)]
@@ -181,6 +184,32 @@ pub enum Msg {
     },
     AgentPreviewFailed {
         token: u64,
+        error: String,
+    },
+    RuntimeLoaded(RuntimePayload),
+    RuntimeFailed(String),
+    RuntimeLogsLoaded {
+        source: String,
+        lines: Vec<grazing_schema::RuntimeLogLine>,
+    },
+    RuntimeLogsFailed {
+        source: String,
+        error: String,
+    },
+    RuntimeUpdated(RuntimeProjectStatus),
+    RuntimeLog(grazing_schema::RuntimeLogEvent),
+    RuntimeActivateAccepted {
+        workspace: String,
+        status: RuntimeProjectStatus,
+    },
+    RuntimeActivateFailed {
+        workspace: String,
+        error: String,
+    },
+    RuntimeStopAccepted {
+        status: RuntimeProjectStatus,
+    },
+    RuntimeStopFailed {
         error: String,
     },
 }
@@ -430,6 +459,8 @@ fn map_event(event: Event) -> Option<Msg> {
                 error: snapshot.error,
             }
         }),
+        Event::RuntimeUpdated(status) => Some(Msg::RuntimeUpdated(*status)),
+        Event::RuntimeLog(event) => Some(Msg::RuntimeLog(event)),
         Event::WorkspaceUpdated(id) => Some(Msg::WorkspaceUpdated { id }),
         Event::UpdateAvailable(status) => Some(Msg::Update(UpdateMsg::Available(status))),
     }

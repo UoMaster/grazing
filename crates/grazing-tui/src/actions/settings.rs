@@ -95,6 +95,9 @@ fn context_label(
         Command::RemoveProject(_) => (t(lang, "Remove project"), "X"),
         Command::Refresh => (t(lang, "Refresh"), "r"),
         Command::Fetch => (t(lang, "Fetch remotes"), "F"),
+        Command::RuntimeRun => (t(lang, "Switch runtime here"), "R"),
+        Command::RuntimeStop => (t(lang, "Stop runtime"), ""),
+        Command::RuntimeLog => (t(lang, "Runtime status"), "v"),
         Command::SelectProject { .. } => (t(lang, "Open overview"), "↵"),
         _ => return None,
     };

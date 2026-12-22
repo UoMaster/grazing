@@ -1,6 +1,7 @@
 import { useEffect, useRef, type Dispatch, type KeyboardEvent, type MouseEvent } from 'react';
 import { sidebarGroups } from './state';
 import { workspaceBadge, workspaceHealth, workspaceSubtitle } from './data';
+import { runtimeForWorkspace } from './runtime';
 import { tuiT, tuiTr } from './copy';
 import type { Action, TuiState } from './types';
 
@@ -99,6 +100,9 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
                     const selected = workspace.id === state.selected;
                     const health = workspaceHealth(workspace);
                     const badge = workspaceBadge(workspace, language);
+                    const runtime = runtimeForWorkspace(state, workspace);
+                    const running = runtime?.active?.workspaceId === workspace.id;
+                    const subtitle = workspaceSubtitle(workspace, language);
                     return (
                       <button
                         key={workspace.id}
@@ -129,7 +133,9 @@ export function Sidebar({ state, dispatch, onContext }: Props) {
                             {badge}
                           </span>
                         ) : null}
-                        <span className="tui-ws-sub">{workspaceSubtitle(workspace, language)}</span>
+                        <span className={`tui-ws-sub ${running ? 'is-running' : ''}`}>
+                          {running ? `● ${t('Running')} · ${subtitle}` : subtitle}
+                        </span>
                       </button>
                     );
                   })}

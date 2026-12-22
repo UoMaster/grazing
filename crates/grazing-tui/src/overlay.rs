@@ -16,6 +16,8 @@ pub enum Overlay {
     Context(ContextOverlay),
     Theme(ThemeOverlay),
     Settings(SettingsOverlay),
+    Runtime(RuntimeOverlay),
+    RuntimeParams(RuntimeParamsOverlay),
 }
 
 impl Overlay {
@@ -90,6 +92,9 @@ pub enum ConfirmAction {
         version: String,
     },
     CancelJob,
+    StopRuntime {
+        workspace_id: String,
+    },
     Quit,
 }
 
@@ -333,5 +338,63 @@ impl ContextOverlay {
         self.items
             .get(self.selected)
             .map(|item| item.command.clone())
+    }
+}
+
+pub struct RuntimeOverlay {
+    pub scroll_from_bottom: usize,
+    pub follow: bool,
+}
+
+impl Default for RuntimeOverlay {
+    fn default() -> Self {
+        Self {
+            scroll_from_bottom: 0,
+            follow: true,
+        }
+    }
+}
+
+impl RuntimeOverlay {
+    pub fn scroll(&mut self, delta: isize) {
+        if delta > 0 {
+            self.scroll_from_bottom = self.scroll_from_bottom.saturating_sub(delta as usize);
+            self.follow = self.scroll_from_bottom == 0;
+        } else {
+            self.scroll_from_bottom = self.scroll_from_bottom.saturating_add((-delta) as usize);
+            self.follow = false;
+        }
+    }
+}
+
+pub struct RuntimeParamField {
+    pub name: String,
+    pub label: String,
+    pub input: TextInput,
+}
+
+pub struct RuntimeParamsOverlay {
+    pub workspace_id: String,
+    pub reference: String,
+    pub fields: Vec<RuntimeParamField>,
+    pub selected: usize,
+    pub submitting: bool,
+    pub error: Option<String>,
+}
+
+impl RuntimeParamsOverlay {
+    pub fn move_field(&mut self, delta: isize) {
+        if self.fields.is_empty() {
+            return;
+        }
+        let len = self.fields.len() as isize;
+        self.selected = (self.selected as isize + delta).rem_euclid(len) as usize;
+    }
+
+    pub fn values(&self) -> std::collections::BTreeMap<String, String> {
+        self.fields
+            .iter()
+            .map(|field| (field.name.clone(), field.input.value.clone()))
+            .collect()
     }
 }

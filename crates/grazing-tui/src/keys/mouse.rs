@@ -192,6 +192,12 @@ fn dispatch_hit(app: &mut App, action: HitAction) {
             app.overlays.pop();
         }
         HitAction::InputSubmit => app.submit_input(),
+        HitAction::RuntimeField(index) => {
+            if let Some(Overlay::RuntimeParams(state)) = app.overlays.last_mut() {
+                state.selected = index.min(state.fields.len().saturating_sub(1));
+            }
+        }
+        HitAction::RuntimeSubmit => app.submit_runtime_params(),
         HitAction::OverlayClose => {
             app.overlays.pop();
         }
@@ -265,6 +271,7 @@ fn scroll(app: &mut App, x: u16, y: u16, delta: isize) {
         }
         ScrollArea::Confirm => app.scroll_confirm(delta),
         ScrollArea::Settings => {}
+        ScrollArea::Runtime => app.runtime_overlay_scroll(delta),
     }
     app.dirty = true;
 }

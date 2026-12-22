@@ -31,6 +31,7 @@ export function Nav({ ground, onGround }: NavProps) {
     [t.nav.dashboard, '#dashboard'],
     [t.nav.commands, '#commands'],
     [t.nav.loop, '#loop'],
+    [t.runtime.navLabel, '#runtime'],
     [t.nav.naming, '#naming'],
     [t.nav.details, '#details'],
     [t.nav.core, '#core'],

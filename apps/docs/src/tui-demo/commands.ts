@@ -3,6 +3,7 @@ import { emptyBuild } from './data';
 import { quitConfirm, removeProjectConfirm, removeWorkspaceConfirm, upgradeConfirm } from './confirms';
 import { agentsOverlay } from './state';
 import { themeIndex } from './themes';
+import { applyRuntimeCommand, runtimeActionItems } from './runtime';
 import type { ContextItem, DemoCommand, PaletteItem, TuiState, Workspace } from './types';
 
 export function selectedWorkspace(state: TuiState): Workspace | undefined {
@@ -36,6 +37,10 @@ export function paletteItems(state: TuiState): PaletteItem[] {
     { label: t('Settings'), hint: 's', command: { kind: 'settings' } },
     { label: t('Quit'), hint: 'q', command: { kind: 'quit' } }
   ];
+  const selected = selectedWorkspace(state);
+  for (const item of runtimeActionItems(state, selected)) {
+    items.push({ label: item.label, hint: item.hint, command: item.command });
+  }
   for (const workspace of state.workspaces) {
     items.push({
       label: tr('Workspace  {reference}', { reference: workspace.reference }),
@@ -101,6 +106,7 @@ export function contextItems(state: TuiState, project?: string): { title: string
   return {
     title: workspace.reference,
     items: [
+      ...runtimeActionItems(state, workspace),
       { label: t('Overview'), hint: '1', command: { kind: 'overview' } },
       { label: t('Changes'), hint: 'd', command: { kind: 'changes' } },
       { label: t('Activity'), hint: '3', command: { kind: 'activity' } },
@@ -140,6 +146,8 @@ export function openChanges(state: TuiState, project?: string): TuiState {
 }
 
 export function applyCommand(state: TuiState, command: DemoCommand): TuiState {
+  const runtimeResult = applyRuntimeCommand(state, command);
+  if (runtimeResult) return runtimeResult;
   const workspace = selectedWorkspace(state);
   const language = state.language;
   const t = (en: string) => tuiT(language, en);

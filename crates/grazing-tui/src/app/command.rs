@@ -28,4 +28,7 @@ pub enum Command {
     SelectProject { workspace: String, project: String },
     SetDiffMode(DiffMode),
     CancelJob,
+    RuntimeRun,
+    RuntimeStop,
+    RuntimeLog,
 }

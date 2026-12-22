@@ -130,6 +130,21 @@ export function handleTuiKey(
       event.preventDefault();
       return;
     }
+    if (top.kind === 'runtime') {
+      if (key === 'Escape' || key === 'Enter' || key === 'q') dispatch({ type: 'closeOverlay' });
+      else return;
+      event.preventDefault();
+      return;
+    }
+    if (top.kind === 'runtimeParams') {
+      if (key === 'Escape') dispatch({ type: 'closeOverlay' });
+      else if (key === 'Enter') dispatch({ type: 'modalSubmit' });
+      else if (key === 'ArrowDown' || key === 'Tab') dispatch({ type: 'runtimeParamMove', delta: 1 });
+      else if (key === 'ArrowUp' || key === 'BackTab') dispatch({ type: 'runtimeParamMove', delta: -1 });
+      else return;
+      event.preventDefault();
+      return;
+    }
     if (top.kind === 'build') {
       const build = top.build;
       if (key === 'Escape') {
@@ -257,6 +272,14 @@ export function handleTuiKey(
   }
   if (key === 'x') {
     dispatch({ type: 'runCommand', command: { kind: 'runAll' } });
+    return;
+  }
+  if (key === 'R') {
+    dispatch({ type: 'runCommand', command: { kind: 'runtimeRun' } });
+    return;
+  }
+  if (key === 'v') {
+    dispatch({ type: 'runCommand', command: { kind: 'runtimeLogs' } });
     return;
   }
   if (key === 'm') {

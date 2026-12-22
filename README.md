@@ -672,6 +672,47 @@ without an extra error panel.
 | `--json` | Print one JSON result with captured stdout and stderr. |
 | `--jsonl` | Stream one JSON object per project as it finishes. |
 
+### run
+
+Manage one active local runtime per project source (the directory that contains the project's repositories) with a generic contract at `.grazing/runtime.toml`:
+
+```toml
+[runtime]
+activate = "./scripts/activate.sh"
+stop = "./scripts/stop.sh"
+verify = "./scripts/verify.sh"     # optional identity check
+health_timeout = 15                # seconds, default 15
+command_timeout = 300              # seconds per command, default 300
+
+[[runtime.services]]
+name = "web"
+url = "http://127.0.0.1:5173"
+
+[[runtime.services]]
+name = "api"
+url = "http://127.0.0.1:8080/health"
+
+[[runtime.params]]
+name = "webid"
+label = "Web ID"
+default = "default"
+```
+
+- Only one workspace per project source is active. Switching locks the project: activate runs first, then every service URL is polled with HTTP GET until healthy within `health_timeout`, then optional `verify` runs; only then is the new workspace committed. Any failure keeps the old active workspace and rolls back by re-activating it (or marks the project failed with the old target recorded if rollback fails). Logs stream in real time over SSE and are bounded to 5000 lines in memory.
+- Commands run through `sh -c` (`cmd /C` on Windows) in the workspace directory with `GRAZING_WORKSPACE_ID`, `GRAZING_WORKSPACE_NAME`, `GRAZING_WORKSPACE_PATH`, `GRAZING_REPOS` (repo name → worktree path JSON) and `GRAZING_PARAM_<UPPER>` for each resolved parameter. Exit code 0 means success.
+- State is persisted to `~/.grazing/runtime.json` (not the workspace registry). After a Core restart, real health probes decide `running` vs `degraded`; the file is never trusted blindly. Last used parameters are remembered per workspace and prefilled on the next switch.
+- No `.grazing/runtime.toml` means `unconfigured`: activation returns `runtime_not_configured`, and TUI entries are disabled with a hint.
+- Clients only use Core HTTP/SSE: `GET /api/runtime`, `POST /api/runtime/activate`, `POST /api/runtime/stop`, `GET /api/runtime/logs?workspace=`, plus `runtime.updated` and `runtime.log` events. Concurrent switches return `409 runtime_busy`.
+
+```bash
+grazing run apps/checkout --param webid=web-7 --json
+grazing run status --json
+grazing run logs apps/checkout
+grazing run stop --json
+```
+
+In the TUI, the sidebar marks the running workspace and Overview shows a runtime strip; press `R` to switch the selected workspace here (a parameter dialog is prefilled when the contract declares params) and `v` to open the Runtime status and log overlay. The Web docs site documents the contract and ships the playable TUI simulation with the same interactions.
+
 ### upgrade
 
 Replace the current `grazing` executable with the latest GitHub release.

@@ -9,6 +9,8 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
+mod subtitle;
+
 pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) {
     if area.width == 0 {
         return;
@@ -342,7 +344,12 @@ fn render_workspaces(
                     char,
                     Style::new().fg(color).bg(bg),
                 );
-                let badge = workspace_badge(app.lang, details, snapshot);
+                let runtime_active = app.runtime_active_for(id);
+                let badge = if row_height == 1 && runtime_active {
+                    Some((format!("● {}", app.t("Running")), BadgeKind::Green))
+                } else {
+                    workspace_badge(app.lang, details, snapshot)
+                };
                 let badge_width = badge
                     .as_ref()
                     .map(|(text, _)| console::measure_text_width(text) as u16 + 1)
@@ -365,6 +372,7 @@ fn render_workspaces(
                             BadgeKind::Red => theme.danger(),
                             BadgeKind::Yellow => theme.warning(),
                             BadgeKind::Blue => theme.info(),
+                            BadgeKind::Green => theme.success(),
                         })
                         .bg(bg);
                     widgets::put_right(
@@ -376,11 +384,15 @@ fn render_workspaces(
                     );
                 }
                 if height >= 2 {
-                    let subtitle = sidebar_subtitle(
-                        app,
-                        details,
-                        rect.width.saturating_sub(design::SIDEBAR_PAD * 2 + 1) as usize,
-                    );
+                    let subtitle_width =
+                        rect.width.saturating_sub(design::SIDEBAR_PAD * 2 + 1) as usize;
+                    let base = subtitle::sidebar_subtitle(app, details, subtitle_width);
+                    let subtitle = if runtime_active {
+                        let prefix = format!("● {} · ", app.t("Running"));
+                        crate::input::fit(&format!("{prefix}{base}"), subtitle_width)
+                    } else {
+                        base
+                    };
                     widgets::put(
                         buf,
                         rect.x + design::SIDEBAR_PAD + 3,
@@ -425,38 +437,4 @@ fn colors(theme: Theme) -> ColorSet {
         blue: theme.info(),
         dim: theme.text_muted(),
     }
-}
-
-fn sidebar_subtitle(app: &App, details: &grazing_schema::WorkspaceDetails, width: usize) -> String {
-    if let Some(intent) = &details.intent {
-        return crate::input::fit(&format!("↳ {intent}"), width);
-    }
-    if details.projects.is_empty() {
-        return app.t("No projects").to_string();
-    }
-    let mut text = String::new();
-    for (index, project) in details.projects.iter().enumerate() {
-        let part = if index == 0 {
-            project.name.clone()
-        } else {
-            format!(" · {}", project.name)
-        };
-        let remaining = details.projects.len() - index;
-        let suffix = if remaining > 1 {
-            format!(" +{remaining}")
-        } else {
-            String::new()
-        };
-        if console::measure_text_width(&format!("{text}{part}{suffix}")) > width {
-            let suffix = if remaining > 0 {
-                format!(" +{remaining}")
-            } else {
-                String::new()
-            };
-            let candidate = format!("{text}{suffix}");
-            return crate::input::fit(&candidate, width);
-        }
-        text.push_str(&part);
-    }
-    crate::input::fit(&text, width)
 }

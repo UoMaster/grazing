@@ -9,6 +9,7 @@ import { Hero } from './components/Hero';
 import { Naming } from './components/Naming';
 import { Nav } from './components/Nav';
 import { Problem } from './components/Problem';
+import { RuntimeSection } from './components/RuntimeSection';
 import { Quickstart } from './components/Quickstart';
 import { Stats } from './components/Stats';
 import { WorkspaceLoop } from './components/WorkspaceLoop';
@@ -42,6 +43,7 @@ export default function App() {
         <TuiPlayground />
         <Problem />
         <Commands />
+        <RuntimeSection />
         <WorkspaceLoop />
         <Naming />
         <Features />

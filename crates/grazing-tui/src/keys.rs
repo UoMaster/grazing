@@ -38,6 +38,8 @@ fn main_key(app: &mut App, key: KeyEvent) {
         KeyCode::Char('n') => app.open_build_create(),
         KeyCode::Char('a') => app.open_build_add(),
         KeyCode::Char('x') => app.execute(Command::Run),
+        KeyCode::Char('R') => app.execute(Command::RuntimeRun),
+        KeyCode::Char('v') => app.execute(Command::RuntimeLog),
         KeyCode::Char('m') => {
             if app.focus == Focus::Sidebar {
                 app.open_context(None, None);

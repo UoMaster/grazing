@@ -154,7 +154,7 @@ pub(crate) fn wrapped_lines(
     out
 }
 
-fn wrap_text(text: &str, width: usize) -> Vec<String> {
+pub(crate) fn wrap_text(text: &str, width: usize) -> Vec<String> {
     if width == 0 || console::measure_text_width(text) <= width {
         return vec![text.to_string()];
     }

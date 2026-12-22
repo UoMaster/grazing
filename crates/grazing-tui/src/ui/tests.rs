@@ -227,5 +227,6 @@ fn press(app: &mut App, code: crossterm::event::KeyCode) {
 mod layout;
 mod overlays;
 mod resilience;
+mod runtime;
 mod snapshots;
 mod views;

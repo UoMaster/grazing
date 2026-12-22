@@ -1,6 +1,7 @@
 use super::state::JobInner;
 use crate::cli::Cli;
 use crate::events::EventBus;
+use crate::process::sanitize;
 use anyhow::Result;
 use grazing_protocol::event;
 use grazing_schema::{JobSnapshot, JobStatus, LogLine};
@@ -32,7 +33,7 @@ pub async fn run(
         command.process_group(0);
     }
     #[cfg(windows)]
-    super::tree::configure(&mut command);
+    crate::jobs::tree::configure(&mut command);
     let mut child = match command.spawn() {
         Ok(child) => child,
         Err(error) => {
@@ -41,7 +42,7 @@ pub async fn run(
             return Ok(());
         }
     };
-    let _tree = super::tree::TreeGuard::new(&mut child).ok();
+    let _tree = crate::jobs::tree::TreeGuard::new(&mut child).ok();
     let pid = child.id();
     let started = {
         let mut inner = inner.lock().unwrap();
@@ -141,57 +142,4 @@ async fn read<R>(
             Err(_) => break,
         }
     }
-}
-
-pub fn terminate(pid: u32) {
-    #[cfg(unix)]
-    unsafe {
-        let group = -(pid as i32);
-        if libc::kill(group, libc::SIGTERM) != 0 {
-            let _ = libc::kill(pid as i32, libc::SIGTERM);
-        }
-    }
-    #[cfg(windows)]
-    {
-        let _ = std::process::Command::new("taskkill")
-            .args(["/PID", &pid.to_string(), "/T", "/F"])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
-    }
-}
-
-fn sanitize(text: &str) -> String {
-    let mut output = String::with_capacity(text.len());
-    let mut chars = text.chars().peekable();
-    while let Some(character) = chars.next() {
-        if character == '\u{1b}' {
-            match chars.next() {
-                Some('[') => {
-                    for next in chars.by_ref() {
-                        if next.is_ascii_alphabetic() {
-                            break;
-                        }
-                    }
-                }
-                Some(']') => {
-                    for next in chars.by_ref() {
-                        if next == '\u{7}' {
-                            break;
-                        }
-                    }
-                }
-                Some(_) | None => {}
-            }
-            continue;
-        }
-        if character == '\r' {
-            if chars.peek() != Some(&'\n') {
-                output.clear();
-            }
-            continue;
-        }
-        output.push(character);
-    }
-    output.trim_end().to_string()
 }
