@@ -253,6 +253,7 @@ pub fn load_diff(
     });
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn load_patch(
     tx: Sender<Msg>,
     client: Client,
