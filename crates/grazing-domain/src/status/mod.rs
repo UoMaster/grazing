@@ -48,6 +48,7 @@ fn inspect_project(project: &ProjectRecord) -> ProjectStatus {
         last_commit: None,
         error: None,
         base_error: None,
+        resolved_base: None,
     };
     if !present {
         return status;
@@ -63,7 +64,7 @@ fn inspect_project(project: &ProjectRecord) -> ProjectStatus {
     status.dirty = porcelain.dirty;
     status.staged = porcelain.staged;
     status.unstaged = porcelain.unstaged;
-    status.untracked = porcelain.untracked;
+    status.untracked = git::untracked_count(&project.worktree).unwrap_or(porcelain.untracked);
     status.conflicts = porcelain.conflicts;
     status.unpushed = match (porcelain.upstream.as_deref(), porcelain.ahead) {
         (Some(_), Some(ahead)) => Some(ahead),
@@ -81,10 +82,24 @@ fn inspect_project(project: &ProjectRecord) -> ProjectStatus {
         status.unpushed = Some(0);
     }
     if let Some(base) = &project.base {
-        match git::divergence(&project.worktree, base) {
-            Ok(divergence) => {
-                status.ahead = Some(divergence.ahead);
-                status.behind = Some(divergence.behind);
+        match git::resolve_base(
+            &project.worktree,
+            base,
+            project.base_oid.as_deref(),
+            project.base_upstream.as_deref(),
+        ) {
+            Ok(resolved) => {
+                let reference = git::comparison_ref(&resolved).to_string();
+                status.resolved_base = Some(resolved);
+                match git::divergence(&project.worktree, &reference) {
+                    Ok(divergence) => {
+                        status.ahead = Some(divergence.ahead);
+                        status.behind = Some(divergence.behind);
+                    }
+                    Err(error) => {
+                        status.base_error = Some(format!("cannot compare with {base}: {error:#}"));
+                    }
+                }
             }
             Err(error) => {
                 status.base_error = Some(format!("cannot compare with {base}: {error:#}"));
@@ -143,6 +158,7 @@ mod tests {
             last_commit: None,
             error: None,
             base_error: None,
+            resolved_base: None,
         }
     }
 

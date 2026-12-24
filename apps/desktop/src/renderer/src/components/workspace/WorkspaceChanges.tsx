@@ -69,12 +69,15 @@ export function WorkspaceChanges({ workspaceId, diffQuery, onOpenDiff }: Workspa
   const { t } = useTranslation()
   const diff = diffQuery.data
   const files = diff?.files ?? []
+  const errors = diff?.errors ?? []
   const additions = files.reduce((sum, file) => sum + file.additions, 0)
   const deletions = files.reduce((sum, file) => sum + file.deletions, 0)
   const firstFile: FileEntry | undefined = files[0]
   const needsPatch = Boolean(firstFile && !firstFile.binary)
   const patchQuery = usePatchQuery(
-    firstFile && needsPatch ? { id: workspaceId, project: firstFile.project, path: firstFile.path, mode: 'working' } : null,
+    firstFile && needsPatch
+      ? { id: workspaceId, project: firstFile.project, path: firstFile.path, mode: 'working', oldPath: firstFile.old_path }
+      : null,
     needsPatch
   )
   const tooLarge = patchQuery.isError ? patchTooLargeMessage(patchQuery.error) : null
@@ -93,9 +96,24 @@ export function WorkspaceChanges({ workspaceId, diffQuery, onOpenDiff }: Workspa
                 untracked: diff.untracked
               })
             : ''}
+          {diff && diff.staged > 0 ? <span> · {t('workspace.pendingStaged', { n: diff.staged })}</span> : null}
           {diffQuery.isFetching ? <Spinner /> : null}
         </span>
       </div>
+
+      {!diffQuery.isPending && !diffQuery.isError && errors.length > 0 ? (
+        <div className="panel" style={{ padding: 12, marginBottom: 8 }}>
+          <div className="inline-error" role="alert">
+            <AlertTriangle size={13} aria-hidden="true" />
+            <span className="grow">
+              {errors.slice(0, 3).map(([project, message]) => (
+                <span key={`${project}-${message}`}><b>{project}</b>: {message} </span>
+              ))}
+            </span>
+            <button type="button" className="link-btn" onClick={() => void diffQuery.refetch()}>{t('retry')}</button>
+          </div>
+        </div>
+      ) : null}
 
       {diffQuery.isPending ? (
         <div className="panel">
@@ -117,9 +135,15 @@ export function WorkspaceChanges({ workspaceId, diffQuery, onOpenDiff }: Workspa
           </div>
         </div>
       ) : files.length === 0 ? (
-        <div className="panel">
-          <div className="pv-empty">{t('workspace.pendingEmpty')}</div>
-        </div>
+        errors.length > 0 ? (
+          <div className="panel">
+            <div className="pv-empty">{t('workspace.pendingError')}</div>
+          </div>
+        ) : (
+          <div className="panel">
+            <div className="pv-empty">{diff && diff.staged > 0 ? t('workspace.pendingOnlyStaged', { n: diff.staged }) : t('workspace.pendingEmpty')}</div>
+          </div>
+        )
       ) : (
         <>
           <div className="panel">
@@ -133,7 +157,7 @@ export function WorkspaceChanges({ workspaceId, diffQuery, onOpenDiff }: Workspa
                 >
                   <span className="m-badge" aria-hidden="true">M</span>
                   <span className="chg-proj" title={file.project}>{file.project}</span>
-                  <span className="chg-path" title={file.path}>{file.path}</span>
+                  <span className="chg-path" title={file.path}>{file.old_path ? `${file.old_path} → ${file.path}` : file.path}</span>
                   <span className="chg-kind">{t('workspace.pendingKindUnstaged')}</span>
                   <span className="chg-stat">
                     {file.binary ? (
@@ -153,7 +177,7 @@ export function WorkspaceChanges({ workspaceId, diffQuery, onOpenDiff }: Workspa
             <div className="preview" style={{ marginTop: 12 }}>
               <div className="pv-head">
                 <span className="truncate">
-                  <span className="mono">{firstFile.project}/{firstFile.path}</span> · {t('workspace.previewTitle', { file: '' }).trim()}
+                  <span className="mono">{firstFile.project}/{firstFile.old_path ? `${firstFile.old_path} → ${firstFile.path}` : firstFile.path}</span> · {t('workspace.previewTitle', { file: '' }).trim()}
                 </span>
                 <span>
                   {firstFile.binary

@@ -213,6 +213,7 @@ fn app_with_snapshot() -> App {
             last_commit: None,
             error: None,
             base_error: None,
+            resolved_base: None,
         }],
         summary: StatusSummary {
             projects: 1,

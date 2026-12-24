@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { Check, ChevronDown, Columns2, FolderGit2, Maximize2, Minimize2, Rows2, Search, WrapText } from 'lucide-react'
+import { AlertTriangle, Check, ChevronDown, Columns2, FolderGit2, Maximize2, Minimize2, Rows2, Search, WrapText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { DiffMode, FileEntry } from '@shared/types'
 import { useDiffUiStore } from '../../state/diffUi'
@@ -43,6 +43,7 @@ export function DiffView({ workspaceId, embedded = false }: { workspaceId: strin
   const queries: Record<DiffMode, typeof workingQuery> = { working: workingQuery, staged: stagedQuery, base: baseQuery }
   const currentQuery = queries[mode]
   const modeFiles: FileEntry[] = currentQuery.isError ? [] : (currentQuery.data?.files ?? [])
+  const errors: [string, string][] = currentQuery.data?.errors ?? []
   const modeCounts: Record<DiffMode, number | null> = {
     working: workingQuery.data ? workingQuery.data.files.length : null,
     staged: stagedQuery.data ? stagedQuery.data.files.length : null,
@@ -50,6 +51,20 @@ export function DiffView({ workspaceId, embedded = false }: { workspaceId: strin
   }
   const filesLoading = currentQuery.isPending && !currentQuery.isError
   const filesError = currentQuery.isError ? errorParts(currentQuery.error) : null
+  const bases = currentQuery.data?.bases ?? []
+  const stagedCount = currentQuery.data?.staged ?? 0
+  const baseLabels = mode === 'base'
+    ? Array.from(new Set(bases.map(({ resolved }) => {
+        const name = resolved.ref_name && resolved.ref_name !== resolved.recorded ? `${resolved.recorded}→${resolved.ref_name}` : resolved.recorded
+        return `${name}@${resolved.merge_base.slice(0, 12)}`
+      })))
+    : []
+  const baseWarning = mode === 'base' ? (bases.find((item) => item.resolved.warning)?.resolved.warning ?? '') : ''
+  const notice = mode === 'base' && baseLabels.length > 0
+    ? `${t('diff.baseNotice', { base: baseLabels.join(' · ') })}${baseWarning ? ` · ${baseWarning}` : ''}`
+    : mode === 'working' && stagedCount > 0
+      ? t('diff.stagedNotice', { count: stagedCount })
+      : ''
 
   const wrap = useDiffUiStore((state) => state.wrap)
   const viewMode = useDiffUiStore((state) => state.viewMode)
@@ -112,7 +127,9 @@ export function DiffView({ workspaceId, embedded = false }: { workspaceId: strin
     null
 
   const patchQuery = usePatchQuery(
-    currentFile && !currentFile.binary ? { id: workspaceId, project: currentFile.project, path: currentFile.path, mode } : null,
+    currentFile && !currentFile.binary
+      ? { id: workspaceId, project: currentFile.project, path: currentFile.path, mode, oldPath: currentFile.old_path }
+      : null,
     Boolean(currentFile && !currentFile.binary)
   )
 
@@ -348,10 +365,27 @@ export function DiffView({ workspaceId, embedded = false }: { workspaceId: strin
         </div>
       </div>
 
+      {notice ? <div className="df-notice" role="status">{notice}</div> : null}
+      {errors.length > 0 ? (
+        <div className="df-errors" role="alert">
+          <div className="df-errors-head">
+            <AlertTriangle size={13} aria-hidden="true" />
+            <span>{t('diff.partialErrors', { count: errors.length })}</span>
+            <button type="button" className="link-btn" onClick={() => void currentQuery.refetch()}>{t('diff.filesRetry')}</button>
+          </div>
+          {errors.slice(0, 4).map(([project, message], index) => (
+            <div className="df-error-row" key={`${project}-${index}`}>
+              <span className="mono">{project}</span> · {message}
+            </div>
+          ))}
+          {errors.length > 4 ? <div className="df-error-row">{t('diff.moreErrors', { n: errors.length - 4 })}</div> : null}
+        </div>
+      ) : null}
       <div className="diff-body">
         <DiffTree
           workspace={workspace}
           modeFiles={currentQuery.data?.files}
+          errors={errors}
           filesLoading={filesLoading}
           filesError={filesError}
           onRetryFiles={() => void currentQuery.refetch()}
@@ -371,6 +405,7 @@ export function DiffView({ workspaceId, embedded = false }: { workspaceId: strin
           onModeChange={changeMode}
           currentFile={currentFile}
           files={modeFiles}
+          errors={errors}
           visibleFiles={visibleFiles}
           modeFilesLoading={filesLoading}
           modeFilesError={filesError}

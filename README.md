@@ -44,10 +44,13 @@ can use the same workspace name without colliding. Older workspaces stored direc
 `~/.grazing/workspace` are still listed.
 
 All metadata lives in `~/.grazing/workspace.json`: workspace IDs, source directories, branches,
-and the base branch of every project. There is no setup command; workspace commands create the
-registry when it is missing. If the registry is lost, it is rebuilt from the workspace
-directories (base branches and workspace intents cannot be recovered). The model config is
-separate and is only created by `grazing model login`.
+recorded base branches, base commits/upstreams, and workspace intents. There is no setup command;
+workspace commands create the registry when it is missing. Atomic writes also maintain
+`~/.grazing/workspace.json.bak`: if the primary registry is missing, corrupt, truncated, or empty,
+grazing restores it from the backup (preserving IDs, bases, upstreams, and intents) and moves a
+corrupt primary aside as `workspace.corrupt-*.json`. Only when both files are unavailable or
+unusable is the registry rebuilt from the workspace directories (base branches and intents then
+cannot be recovered). The model config is separate and is only created by `grazing model login`.
 
 ## Install
 
@@ -100,11 +103,16 @@ dashboard. The main area has three views:
   and push are always visible; the conflict column and latest commit appear as space allows, and
   the latest commit grows with the screen.
 - `changes` — a file list for the workspace, grouped by project, with a patch preview. Switch
-  between working tree, staged, and base diff modes. Base mode includes untracked new files as
-  added files in the file list, patch, stat, name-only, JSON, and API (with bounded handling for
-  huge or binary files); working and staged modes show a note with how many untracked files they
-  leave out. The header shows when the diff was fetched and refreshes on re-entry, window focus,
-  and `r`. `Enter` toggles directories and focuses the patch while the file tree stays visible;
+  between working tree, staged, and base diff modes. Working mode includes untracked new files
+  as added files in the file list, patch, stat, name-only, JSON, and API, respecting .gitignore;
+  staged mode follows the index only. When working mode has staged changes that are not shown,
+  it notes how many and points to `S` / `--staged`. Base mode resolves the recorded base branch
+  to its upstream when configured (falling back to the stored base commit) and reports the
+  resolved base and any fallback warning; staged mode never scans untracked content, and working/base
+  modes scan each untracked file once with cached metadata. Untracked listing covers the first 2000
+  files with a total/truncation notice in the header, surfaces nested repositories/directories as
+  unexpanded entries with warnings, and handles huge or binary untracked files with bounded reads.
+  The header shows when the diff was fetched and refreshes on re-entry, window focus, and `r`. `Enter` toggles directories and focuses the patch while the file tree stays visible;
   `W` toggles word wrap, `h` / `l` pan long lines when unwrapped, `0` resets the pan, `f` opens
   a fullscreen Changes view, and `Esc` returns to the tree or split view.
 - `activity` — a live log of `create`, `add`, `remove`, `ws rm`, and `exec` runs, with the job
@@ -203,10 +211,11 @@ choose the palette for the terminal's reported appearance at startup (`COLORFGBG
 mode-specific overrides on top of `[theme.custom]`. Setting a non-empty `NO_COLOR` or
 `TERM=dumb` renders the dashboard in a monochrome theme without changing the saved theme.
 
-The git columns are explicit: `ahead` counts the commits on top of the local base ref, `sync yes`
-means the local base ref has commits to bring in, `pull` counts the commits behind the local base
-ref, `push` counts commits that are not pushed to the remote yet, and `conflict` counts files with
-merge conflicts. ahead/behind use local refs and never fetch automatically; press `F` (or run
+The git columns are explicit: `ahead` counts the commits on top of the resolved base ref (the
+recorded base branch, its configured upstream when the local branch stays behind it, or the
+stored base commit), `sync yes` means that base ref has commits to bring in, `pull` counts the
+commits behind it, `push` counts commits that are not pushed to the remote yet, and `conflict`
+counts files with merge conflicts. ahead/behind never fetch automatically; press `F` (or run
 `grazing status --fetch`) to update from remotes. The project detail line repeats them in words
 and breaks changes down into staged, unstaged, and untracked counts. Sidebar rows for unselected
 workspaces use the workspace list data (refreshed about every two minutes), show its refresh age,
@@ -419,7 +428,7 @@ After the name, `grazing` asks for the base branch of each project with fuzzy se
 `--base` is not given. The base branch list shows five branches at a time and scrolls with the
 arrow keys; the footer shows how many branches are above and below the visible window.
 
-When `--base` is omitted in a non-interactive run, each project's current branch is used.
+When `--base` is omitted in a non-interactive run, each project's current branch is used; its configured upstream is followed during diff, status, exec --changed, and removal while the local branch stays behind it.
 Every project's new branch is named after the workspace, and `AGENTS.md` from the parent
 directory is copied into the workspace root. The workspace name is also used as a directory
 name, so it cannot contain path separators.
@@ -543,7 +552,7 @@ from disk.
 ### status
 
 Show one workspace with the state of every project: branch, recorded base, dirty files broken
-down into staged, unstaged, and untracked, commits ahead of and behind the local base ref,
+down into staged, unstaged, and untracked, commits ahead of and behind the resolved base ref,
 unpushed commits, conflicts, and the latest commit.
 
 ```bash
@@ -565,14 +574,15 @@ api      uo-work-tree  main      2       1         1          0      3       1  
 web      uo-work-tree  main  clean       0         0          0      1       0         1         -  3h ago  8d0b4c2  passkey button
 
 2 projects  ·  2 dirty  ·  0 conflicts  ·  4 ahead  ·  1 behind  ·  3 unpushed
-ahead/behind compare against the local base ref (no fetch); run `grazing status --fetch` to update from remotes
+ahead/behind compare against the local base ref or its upstream when configured (no fetch); run `grazing status --fetch` to update from remotes
 ```
 
 The target can be an ID, `GROUP/NAME`, a bare name when it is unique, or a path. Inside a
 workspace, the target can be omitted. `--fetch` fetches each project's remote first; it is the
 only network access and failures are reported as warnings. `--json` includes staged, unstaged,
-and untracked counts per project, the latest commit, and a summary. ahead/behind always compare
-against local refs; without `--fetch` they may lag the remote.
+and untracked counts per project, the resolved base (ref, merge base, fallback and warning), the
+latest commit, and a summary. ahead/behind compare against the resolved base ref or stored base
+commit; without `--fetch` remote-tracking refs may lag the remote.
 
 ### usage
 
@@ -620,18 +630,48 @@ grazing diff apps/uo-work-tree --name-only --json
 ```
 
 Patches are grouped by project. `--stat` shows a diffstat, `--name-only` lists changed files,
-and `-p/--project` limits the output to selected projects. `--base` compares the merge base to
-the working tree, so commits added to the base branch after the workspace branched off do not
-appear as reverse changes, and it includes untracked new files as added files in the files list,
-patch, stat, name-only, JSON, and API; oversized or binary untracked files are handled with
-bounded reads. Working and staged modes follow `git diff` and exclude untracked files, and print
-a note with how many untracked files were left out (use `--base` to include them).
+and `-p/--project` limits the output to selected projects. Working mode includes untracked new
+files (respecting `.gitignore`) as added files in the files list, patch, stat, name-only, JSON,
+and API; oversized or binary untracked files are handled with bounded reads. Staged mode follows
+the index only, never scans untracked content, and does not include untracked files. When working
+mode has staged changes that are not shown, it prints a note with the staged file count and points
+to `--staged`. Untracked scanning lists at most 2000 files, exposes the total in `untracked` with
+`untracked_truncated: true` on JSON/API (plus warnings/notes), and represents nested Git
+repositories or directories as unexpanded `untracked` entries with a warning; unreadable files
+remain surfaced as warnings/API errors.
+
+`--base` resolves each project's recorded base branch: if the recorded local branch has a
+configured upstream and the local branch is behind or equal to it, the upstream is used; if the
+base branch was rewritten, recreated, or deleted, grazing falls back to the base commit stored
+when the workspace was created (or its merge base with HEAD) and surfaces the fallback and a
+warning in both human and JSON output. It compares the selected merge base to the working tree,
+so commits added to the base branch after the workspace branched off do not appear as reverse
+changes, and it includes untracked new files as added files in the files list, patch, stat,
+name-only, JSON, and API. Multiple merge bases (criss-cross merges) prefer the candidate on the
+base branch's first-parent history.
+
+File entries carry a `status` (`modified`, `added`, `deleted`, `renamed`, `type_changed`,
+`unmerged`, `untracked`), `old_path` for renames, and `too_large` for oversized untracked text.
+The latest valid registry snapshot is written atomically to both `workspace.json` and
+`workspace.json.bak`, so recovery keeps recorded bases/intents. Renamed files show the new path
+(and `old_path`); patch requests accept the new path and optional `--old-path` / `old_path` query
+and return the complete rename patch; custom untracked patches use Git-compatible quoting that
+`git apply` accepts. Paths are read and
+passed literally (NUL-delimited, no quoting heuristics), so tabs, quotes, backslashes, newlines,
+non-ASCII names, and pathspec metacharacters such as `[1]` or `*` never match another file.
+Merge conflicts are deduplicated to one entry with `unmerged` status and combined diff hunks
+(`diff --cc` / `@@@`) are rendered. Patch text preserves trailing whitespace and blank context
+lines, escapes invalid non-UTF-8 bytes as `\xNN` with `escaped: true`, and is capped at 2 MiB on a
+line boundary with `truncated`, `bytes`, and `limit` metadata instead of injecting a marker into
+the patch. `--stat --json` includes `stat`; top-level JSON errors return an `error` object; API
+user errors use stable 4xx codes instead of generic 500 internal errors; project errors are
+returned in `errors` and surfaced by TUI/Desktop while successful projects remain visible.
 
 | Option | Description |
 | --- | --- |
 | `-p, --project <NAME>` | Only diff this project; repeatable. |
 | `--staged` | Diff the index instead of the working tree. |
-| `--base` | Diff from the merge base of the recorded base branch and HEAD (the branch's fork point) to the working tree. |
+| `--base` | Diff from the resolved merge base (recorded base branch, its upstream, or the stored base commit) to the working tree. |
 | `--stat` | Show a diffstat instead of patches. |
 | `--name-only` | Show only changed file names. |
 | `--json` | Print the result as JSON. |
@@ -653,7 +693,7 @@ grazing exec --timeout 900 -- cargo test
 By default each project runs in its own worktree, with up to the CPU count (capped at 8)
 in parallel. Output from several projects is streamed with `[project]` prefixes; a single
 project runs with its output passed through directly. `--changed` limits the run to projects
-with uncommitted changes or commits ahead of their recorded base.
+with uncommitted changes or commits ahead of their resolved base.
 
 The command gets `GRAZING_WORKSPACE`, `GRAZING_WORKSPACE_PATH`, `GRAZING_PROJECT`,
 `GRAZING_PROJECT_PATH`, `GRAZING_BRANCH`, and `GRAZING_BASE` (when a base is recorded). Exit
@@ -784,8 +824,11 @@ directory already disappeared, the registry entry and branches are cleaned up.
 | `--json` | Print the result as JSON. |
 
 The registry is created automatically by the first command. `ws` also imports workspace
-directories that are missing from the registry. If the registry file is corrupt, it is backed
-up as `workspace.corrupt-*.json` and rebuilt. Registered workspaces whose directory disappeared
+directories that are missing from the registry. Every save atomically writes both
+`workspace.json` and `workspace.json.bak`; a corrupt, truncated, empty, or missing primary is
+restored from the backup (moving a corrupt primary aside as `workspace.corrupt-*.json`) preserving
+IDs, bases, upstreams, and intents. Only if both files are unusable is the registry rebuilt from
+workspace directories, with an explicit warning. Registered workspaces whose directory disappeared
 are marked `present: false` in JSON and produce a warning in human output.
 
 ## Repository layout

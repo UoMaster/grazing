@@ -1,4 +1,4 @@
-use crate::data::{DiffMode, DiffSnapshot, FileEntry, PatchKey};
+use crate::data::{DiffMode, DiffSnapshot, FileEntry, PatchData, PatchKey};
 use crate::tree::{self, DirRow, TreeRow};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
@@ -8,7 +8,7 @@ pub const MIN_PATCH_WIDTH: u16 = 40;
 
 mod patch_layout;
 use patch_layout::build_line_numbers;
-pub use patch_layout::{PatchRow, build_patch_rows, patch_width};
+pub use patch_layout::{PatchRow, build_patch_rows, patch_lines, patch_width};
 
 pub struct Changes {
     pub mode: DiffMode,
@@ -29,6 +29,10 @@ pub struct Changes {
     pub fullscreen: bool,
     pub patch_key: Option<PatchKey>,
     pub patch_text: Option<String>,
+    pub patch_truncated: bool,
+    pub patch_escaped: bool,
+    pub patch_bytes: usize,
+    pub patch_limit: usize,
     pub patch_error: Option<String>,
     pub patch_loading: bool,
     pub patch_due: Option<(PatchKey, Instant)>,
@@ -44,7 +48,7 @@ pub struct Changes {
     pub patch_gutter_width: usize,
     pub patch_number_width: usize,
     pub patch_anchor: Option<usize>,
-    pub cache: HashMap<PatchKey, String>,
+    pub cache: HashMap<PatchKey, PatchData>,
     pub error: Option<String>,
 }
 
@@ -69,6 +73,10 @@ impl Changes {
             fullscreen: false,
             patch_key: None,
             patch_text: None,
+            patch_truncated: false,
+            patch_escaped: false,
+            patch_bytes: 0,
+            patch_limit: 0,
             patch_error: None,
             patch_loading: false,
             patch_due: None,
@@ -371,6 +379,7 @@ impl Changes {
         let Some(file) = self.current_file().cloned() else {
             self.patch_key = None;
             self.patch_text = None;
+            self.clear_patch_meta();
             self.patch_error = None;
             self.patch_loading = false;
             self.patch_due = None;
@@ -378,7 +387,12 @@ impl Changes {
             self.invalidate_patch_rows();
             return;
         };
-        let key = PatchKey::new(self.mode, &file.project, &file.path);
+        let key = PatchKey::new(
+            self.mode,
+            &file.project,
+            &file.path,
+            file.old_path.as_deref(),
+        );
         if self.patch_key.as_ref() == Some(&key)
             && (self.patch_loading || self.patch_text.is_some())
         {
@@ -387,13 +401,18 @@ impl Changes {
         self.patch_key = Some(key.clone());
         self.patch_error = None;
         self.invalidate_patch_rows();
-        if let Some(text) = self.cache.get(&key) {
-            self.patch_width = patch_width(text);
-            self.patch_text = Some(text.clone());
+        if let Some(data) = self.cache.get(&key).cloned() {
+            self.patch_width = patch_width(&data.text);
+            self.patch_text = Some(data.text.clone());
+            self.patch_truncated = data.truncated;
+            self.patch_escaped = data.escaped;
+            self.patch_bytes = data.bytes;
+            self.patch_limit = data.limit;
             self.patch_loading = false;
             self.patch_due = None;
         } else {
             self.patch_text = None;
+            self.clear_patch_meta();
             self.patch_width = 0;
             self.patch_loading = true;
             self.patch_due = Some((key, Instant::now() + Duration::from_millis(90)));
@@ -411,6 +430,7 @@ impl Changes {
         self.patch_focus = false;
         self.patch_key = None;
         self.patch_text = None;
+        self.clear_patch_meta();
         self.patch_error = None;
         self.patch_loading = false;
         self.patch_due = None;
@@ -439,5 +459,12 @@ impl Changes {
 
     pub fn note_patch(&mut self, text: &str) {
         self.patch_width = patch_width(text);
+    }
+
+    pub fn clear_patch_meta(&mut self) {
+        self.patch_truncated = false;
+        self.patch_escaped = false;
+        self.patch_bytes = 0;
+        self.patch_limit = 0;
     }
 }

@@ -1,6 +1,7 @@
 use crate::base;
 use crate::branch;
 use crate::clipboard;
+use crate::git;
 use crate::name;
 use crate::project::{self, Project};
 use crate::registry::{self, ProjectRecord, Registry, WorkspaceRecord};
@@ -142,11 +143,16 @@ pub fn run(args: CreateArgs, registry: &mut Registry) -> Result<()> {
         updated_at: timestamp,
         projects: entries
             .iter()
-            .map(|entry| ProjectRecord {
-                name: entry.name.clone(),
-                path: entry.project.clone(),
-                worktree: entry.dest.clone(),
-                base: Some(entry.base.clone()),
+            .map(|entry| {
+                let metadata = git::base_metadata(&entry.project, &entry.base);
+                ProjectRecord {
+                    name: entry.name.clone(),
+                    path: entry.project.clone(),
+                    worktree: entry.dest.clone(),
+                    base: Some(entry.base.clone()),
+                    base_oid: metadata.base_oid,
+                    base_upstream: metadata.base_upstream,
+                }
             })
             .collect(),
     };

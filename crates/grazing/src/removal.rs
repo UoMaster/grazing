@@ -163,19 +163,22 @@ impl Plan {
                             }
                     })
                     .map(|path| path.display().to_string());
+                let comparison =
+                    comparison_base(record, &project.name, Path::new(&project.worktree))
+                        .or_else(|| project.base.clone());
                 project.unpushed =
-                    git::unpushed_count_excluding(&source, &branch_ref, project.base.as_deref())
+                    git::unpushed_count_excluding(&source, &branch_ref, comparison.as_deref())
                         .unwrap_or(0);
-                project.unmerged = project
-                    .base
-                    .as_ref()
+                project.unmerged = comparison
+                    .as_deref()
                     .and_then(|base| git::unmerged_count(&source, base, &branch_ref).ok());
             } else if project.present {
                 let worktree = PathBuf::from(&project.worktree);
+                let comparison = comparison_base(record, &project.name, &worktree)
+                    .or_else(|| project.base.clone());
                 project.unpushed = git::unpushed_count(&worktree).unwrap_or(0);
-                project.unmerged = project
-                    .base
-                    .as_ref()
+                project.unmerged = comparison
+                    .as_deref()
                     .and_then(|base| git::unmerged_count(&worktree, base, "HEAD").ok());
             }
         }
@@ -197,6 +200,26 @@ impl Plan {
 
     pub fn blockers(&self, keep_branches: bool, force: bool, force_branch: bool) -> Vec<String> {
         self.plan.blockers(keep_branches, force, force_branch)
+    }
+}
+
+fn comparison_base(record: &WorkspaceRecord, name: &str, worktree: &Path) -> Option<String> {
+    let project = record
+        .projects
+        .iter()
+        .find(|project| project.name == name)?;
+    let base = project.base.as_deref()?;
+    if !worktree.join(".git").is_file() {
+        return Some(base.to_string());
+    }
+    match git::resolve_base(
+        worktree,
+        base,
+        project.base_oid.as_deref(),
+        project.base_upstream.as_deref(),
+    ) {
+        Ok(resolved) => Some(git::comparison_ref(&resolved).to_string()),
+        Err(_) => Some(base.to_string()),
     }
 }
 

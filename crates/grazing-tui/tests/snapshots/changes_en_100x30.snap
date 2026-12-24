@@ -2,7 +2,7 @@
  Workspaces          │  1 Overview  2 Changes  3 Activity                 ● 1 conflict · 5 changes
  / Filter            │
 ─────────────────────│   Working  Staged  Base              Diff just now · 2 files +13 −3  f Full
- ▸ ●demo  1 conflict │  ! 2 untracked files not shown · b Base diff includes new files
+ ▸ ●demo  1 conflict │  ! 2 staged changes not shown · S Staged
     ↳ polish the das…│
                      │  ──────────────────────────────────────────────────────────────────────────
                      │  Files

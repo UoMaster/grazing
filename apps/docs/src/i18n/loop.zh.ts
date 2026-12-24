@@ -24,12 +24,12 @@ export const loopZh = {
     diff: {
       tag: 'diff',
       title: '一次审查所有仓库。',
-      body: '查看工作区改动、暂存区，或相对记录的基础分支与 HEAD 的 merge-base（分叉点）到工作树的全部改动，按项目分组。base 模式会把未跟踪新文件作为新增文件纳入；working 模式会提示还有多少未跟踪文件未包含。',
+      body: '查看工作区改动、暂存区，或解析后的基准改动，按项目分组。未暂存模式会把未跟踪新文件作为新增文件纳入，并提示未显示的已暂存改动；基准模式会跟随记录的基准、其 upstream 或存储的基准提交，并暴露回退警告。文件条目会暴露重命名/类型/冲突状态与旧路径，冲突组合 diff、非 UTF-8 转义与结构化截断信息也会明确展示；未跟踪列表超过 2000 项会展示总数/截断提示，嵌套仓库作为不可展开条目显示。',
       command: 'grazing diff --base -p api',
       points: [
         'patch、diffstat 或文件名。',
         '按项目过滤。',
-        'base diff 会把未跟踪新文件作为新增文件纳入。'
+        'JSON 输出实际基准、merge-base 与回退警告。'
       ],
       preview: [
         '== api  checkout  base main ==',

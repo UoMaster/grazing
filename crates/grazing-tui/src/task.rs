@@ -1,4 +1,4 @@
-use crate::data::{DiffMode, DiffSnapshot, PatchKey, Snapshot};
+use crate::data::{DiffMode, DiffSnapshot, PatchData, PatchKey, Snapshot};
 use anyhow::{Context, Result};
 use grazing_client::{Client, Event};
 use grazing_schema::{
@@ -69,7 +69,7 @@ pub enum Msg {
     PatchLoaded {
         request: u64,
         key: PatchKey,
-        text: String,
+        patch: PatchData,
     },
     PatchFailed {
         request: u64,
@@ -237,6 +237,9 @@ pub fn load_diff(
                     files: output.files,
                     errors: output.errors,
                     untracked: output.untracked,
+                    untracked_truncated: output.untracked_truncated,
+                    staged: output.staged,
+                    bases: output.bases,
                     loaded_at: Instant::now(),
                 },
             },
@@ -250,6 +253,7 @@ pub fn load_diff(
     });
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn load_patch(
     tx: Sender<Msg>,
     client: Client,
@@ -258,11 +262,22 @@ pub fn load_patch(
     mode: DiffMode,
     project: String,
     path: String,
+    old_path: Option<String>,
 ) {
     std::thread::spawn(move || {
-        let key = PatchKey::new(mode, &project, &path);
-        let message = match client.patch(&details.id, mode, &project, &path) {
-            Ok(text) => Msg::PatchLoaded { request, key, text },
+        let key = PatchKey::new(mode, &project, &path, old_path.as_deref());
+        let message = match client.patch(&details.id, mode, &project, &path, old_path.as_deref()) {
+            Ok(payload) => Msg::PatchLoaded {
+                request,
+                key,
+                patch: PatchData {
+                    text: payload.text,
+                    truncated: payload.truncated,
+                    escaped: payload.escaped,
+                    bytes: payload.bytes,
+                    limit: payload.limit,
+                },
+            },
             Err(error) => Msg::PatchFailed {
                 request,
                 key,

@@ -14,6 +14,8 @@ import { buildMatchesMap, findMatches } from '../../lib/diff/findMatches'
 import { applyHighlightTokens } from '../../lib/diff/applyTokens'
 import { diffCommandEvent, type DiffCommandDetail } from '../../lib/diffCommands'
 import { DiffVirtual, type DiffVirtualHandle } from './DiffVirtual'
+import { DiffEmptyError } from './DiffEmptyError'
+import { DiffPatchNotice } from './DiffPatchNotice'
 import type { DiffViewMode } from './DiffCodeRow'
 import { useCopyFeedback, Button, IconButton, Spinner } from '../ui'
 import { DiffTextDialog, type DiffTextState } from './DiffTextDialog'
@@ -25,6 +27,7 @@ export interface DiffReaderProps {
   onModeChange: (mode: DiffMode) => void
   currentFile: FileEntry | null
   files: FileEntry[]
+  errors: [string, string][]
   visibleFiles: FileEntry[]
   modeFilesLoading: boolean
   modeFilesError: { code: string; message: string } | null
@@ -161,7 +164,7 @@ export function DiffReader(props: DiffReaderProps): React.JSX.Element {
   const copyPatch = useCallback(async () => {
     if (!currentFile || !connected) return
     try {
-      const result = await callCore('diffPatch', { id: props.workspace.id, project: currentFile.project, path: currentFile.path, mode })
+      const result = await callCore('diffPatch', { id: props.workspace.id, project: currentFile.project, path: currentFile.path, mode, oldPath: currentFile.old_path })
       await copy(result.text, t('diff.copiedPatch'))
     } catch (error) {
       const parts = errorParts(error)
@@ -176,7 +179,7 @@ export function DiffReader(props: DiffReaderProps): React.JSX.Element {
     setTextOpen(true)
     setTextState({ loading: true, text: null, error: null })
     try {
-      const result = await callCore('diffPatch', { id: props.workspace.id, project: currentFile.project, path: currentFile.path, mode })
+      const result = await callCore('diffPatch', { id: props.workspace.id, project: currentFile.project, path: currentFile.path, mode, oldPath: currentFile.old_path })
       if (textRequestRef.current !== token) return
       setTextState({ loading: false, text: result.text, error: null })
     } catch (error) {
@@ -297,6 +300,14 @@ export function DiffReader(props: DiffReaderProps): React.JSX.Element {
         </div>
       ) : null}
 
+      {patchQuery.data ? (
+        <DiffPatchNotice
+          truncated={patchQuery.data.truncated}
+          escaped={patchQuery.data.escaped}
+          bytes={patchQuery.data.bytes}
+          limit={patchQuery.data.limit}
+        />
+      ) : null}
       {currentFile && !currentFile.binary && (props.modeFilesLoading || parsed || patchQuery.isPending) ? (
         <div className={`df-cols ${viewMode === 'unified' ? 'unified-cols' : ''}`} aria-hidden="true">
           {viewMode === 'split' ? (
@@ -383,6 +394,9 @@ export function DiffReader(props: DiffReaderProps): React.JSX.Element {
         </div>
       ) : !currentFile ? (
         props.files.length === 0 ? (
+          props.errors.length > 0 ? (
+            <DiffEmptyError errors={props.errors} onRetry={props.onRetryFiles} />
+          ) : (
           <div className="diff-state empty">
             <div className="ds-ico"><FileDiff size={19} aria-hidden="true" /></div>
             <div className="ds-title">{t(`diff.${modeEmptyKey[0]}`)}</div>
@@ -400,6 +414,7 @@ export function DiffReader(props: DiffReaderProps): React.JSX.Element {
               })}
             </div>
           </div>
+          )
         ) : props.filterActive ? (
           <div className="diff-state empty">
             <div className="ds-ico"><Search size={18} aria-hidden="true" /></div>

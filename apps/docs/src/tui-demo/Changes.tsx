@@ -53,14 +53,14 @@ export function Changes({ state, dispatch, patchRef }: Props) {
   const additions = files.reduce((sum, file) => sum + file.additions, 0);
   const deletions = files.reduce((sum, file) => sum + file.deletions, 0);
   const scope = state.changes.project ?? t('All projects');
-  const untracked = workspace
+  const staged = workspace
     ? workspace.projects
         .filter((item) => !state.changes.project || item.name === state.changes.project)
-        .reduce((sum, item) => sum + item.untracked, 0)
+        .reduce((sum, item) => sum + item.staged, 0)
     : 0;
   const notice =
-    state.changes.mode !== 'base' && untracked > 0
-      ? `! ${tr(untracked === 1 ? '1 untracked file not shown · b Base diff includes new files' : '{count} untracked files not shown · b Base diff includes new files', { count: untracked })}`
+    state.changes.mode === 'working' && staged > 0
+      ? `! ${tr(staged === 1 ? '1 staged change not shown · S Staged' : '{count} staged changes not shown · S Staged', { count: staged })}`
       : null;
   const stats =
     files.length === 1

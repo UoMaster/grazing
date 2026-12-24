@@ -82,7 +82,7 @@ pub(super) fn app_with_projects(count: usize) -> App {
     app
 }
 
-pub(super) fn app_with_diff(untracked: usize) -> App {
+pub(super) fn app_with_diff(staged: usize) -> App {
     let mut app = app_with_snapshot();
     app.view = View::Changes;
     app.focus = crate::app::Focus::Main;
@@ -90,12 +90,18 @@ pub(super) fn app_with_diff(untracked: usize) -> App {
         files: vec![FileEntry {
             project: "grazing-core".to_string(),
             path: "src/app.rs".to_string(),
+            old_path: None,
+            status: Default::default(),
             additions: 1,
             deletions: 0,
             binary: false,
+            too_large: false,
         }],
         errors: Vec::new(),
-        untracked,
+        staged,
+        bases: Vec::new(),
+        untracked: 0,
+        untracked_truncated: false,
         loaded_at: Instant::now(),
     });
     app.changes.rebuild();

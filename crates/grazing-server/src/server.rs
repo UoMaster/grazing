@@ -177,7 +177,8 @@ async fn workspace(
     let value = state
         .cli
         .json(["ws", "show", id.as_str(), "--json"])
-        .await?;
+        .await
+        .map_err(ApiError::from_cli)?;
     Ok(Json(value))
 }
 
@@ -197,7 +198,7 @@ async fn status(
         args.push("--fetch");
     }
     args.push("--json");
-    let value = state.cli.json(args).await?;
+    let value = state.cli.json(args).await.map_err(ApiError::from_cli)?;
     Ok(Json(value))
 }
 
@@ -207,16 +208,24 @@ struct DiffQuery {
     mode: Option<String>,
 }
 
+fn valid_mode(mode: &str) -> bool {
+    matches!(mode, "working" | "staged" | "base")
+}
+
 async fn diff(
     State(state): State<AppState>,
     Path(id): Path<String>,
     Query(query): Query<DiffQuery>,
 ) -> ApiResult<Json<DiffPayload>> {
     let mode = query.mode.as_deref().unwrap_or("working");
+    if !valid_mode(mode) {
+        return Err(ApiError::invalid_mode());
+    }
     let value = state
         .cli
         .json(["api", "diff", id.as_str(), "--mode", mode])
-        .await?;
+        .await
+        .map_err(ApiError::from_cli)?;
     Ok(Json(serde_json::from_value(value)?))
 }
 
@@ -226,6 +235,8 @@ struct PatchQuery {
     mode: Option<String>,
     project: String,
     path: String,
+    #[serde(default)]
+    old_path: Option<String>,
 }
 
 async fn patch(
@@ -234,20 +245,25 @@ async fn patch(
     Query(query): Query<PatchQuery>,
 ) -> ApiResult<Json<PatchPayload>> {
     let mode = query.mode.as_deref().unwrap_or("working");
-    let value = state
-        .cli
-        .json([
-            "api",
-            "patch",
-            id.as_str(),
-            "--mode",
-            mode,
-            "--project",
-            query.project.as_str(),
-            "--path",
-            query.path.as_str(),
-        ])
-        .await?;
+    if !valid_mode(mode) {
+        return Err(ApiError::invalid_mode());
+    }
+    let mut args = vec![
+        "api".to_string(),
+        "patch".to_string(),
+        id.clone(),
+        "--mode".to_string(),
+        mode.to_string(),
+        "--project".to_string(),
+        query.project.clone(),
+        "--path".to_string(),
+        query.path.clone(),
+    ];
+    if let Some(old_path) = &query.old_path {
+        args.push("--old-path".to_string());
+        args.push(old_path.clone());
+    }
+    let value = state.cli.json(args).await.map_err(ApiError::from_cli)?;
     Ok(Json(serde_json::from_value(value)?))
 }
 

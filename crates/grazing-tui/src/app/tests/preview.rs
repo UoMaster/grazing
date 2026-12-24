@@ -176,14 +176,14 @@ fn add_preview_shows_workspace_path_and_conflicts() {
 }
 
 #[test]
-fn changes_show_untracked_notice_and_diff_freshness() {
+fn changes_show_staged_notice_and_diff_freshness() {
     let mut app = app_with_diff(2);
     let text = render_text(&mut app, 120, 30);
-    assert!(text.contains("2 untracked files not shown"), "{text}");
+    assert!(text.contains("2 staged changes not shown"), "{text}");
     assert!(text.contains("Diff just now"), "{text}");
     app.changes.mode = DiffMode::Base;
     let text = render_text(&mut app, 120, 30);
-    assert!(!text.contains("untracked files not shown"), "{text}");
+    assert!(!text.contains("staged changes not shown"), "{text}");
     app.changes.mode = DiffMode::Working;
     app.changes.snapshot.as_mut().unwrap().loaded_at = Instant::now() - Duration::from_secs(30);
     let text = render_text(&mut app, 120, 30);
@@ -200,14 +200,66 @@ fn changes_show_untracked_notice_and_diff_freshness() {
         snapshot: DiffSnapshot {
             files: Vec::new(),
             errors: Vec::new(),
-            untracked: 1,
+            staged: 1,
+            bases: Vec::new(),
+            untracked: 0,
+            untracked_truncated: false,
             loaded_at: Instant::now(),
         },
     });
     assert!(!app.changes.loading);
     let text = render_text(&mut app, 120, 30);
-    assert!(text.contains("1 untracked file not shown"), "{text}");
+    assert!(text.contains("1 staged change not shown"), "{text}");
     assert!(text.contains("Diff just now"), "{text}");
+}
+
+#[test]
+fn changes_show_renamed_old_and_new_paths() {
+    let mut app = app_with_snapshot();
+    app.view = View::Changes;
+    app.focus = crate::app::Focus::Main;
+    app.changes.snapshot = Some(DiffSnapshot {
+        files: vec![grazing_schema::FileEntry {
+            project: "grazing-core".to_string(),
+            path: "new.txt".to_string(),
+            old_path: Some("old.txt".to_string()),
+            status: grazing_schema::FileStatus::Renamed,
+            additions: 1,
+            deletions: 0,
+            binary: false,
+            too_large: false,
+        }],
+        errors: Vec::new(),
+        staged: 0,
+        bases: Vec::new(),
+        untracked: 0,
+        untracked_truncated: false,
+        loaded_at: Instant::now(),
+    });
+    app.changes.rebuild();
+    app.changes.prepare_patch();
+    let text = render_text(&mut app, 120, 30);
+    assert!(text.contains("old.txt → new.txt"), "{text}");
+}
+
+#[test]
+fn changes_show_error_state_when_only_errors_exist() {
+    let mut app = app_with_snapshot();
+    app.view = View::Changes;
+    app.focus = crate::app::Focus::Main;
+    app.changes.snapshot = Some(DiffSnapshot {
+        files: Vec::new(),
+        errors: vec![("A".to_string(), "cannot read untracked.txt".to_string())],
+        staged: 0,
+        bases: Vec::new(),
+        untracked: 0,
+        untracked_truncated: false,
+        loaded_at: Instant::now(),
+    });
+    app.changes.rebuild();
+    let text = render_text(&mut app, 120, 30);
+    assert!(text.contains("A: cannot read untracked.txt"), "{text}");
+    assert!(!text.contains("working tree clean"), "{text}");
 }
 
 #[test]
@@ -341,6 +393,7 @@ fn snapshot_helpers_keep_the_selected_workspace() {
             last_commit: None,
             error: None,
             base_error: None,
+            resolved_base: None,
         }],
         summary: StatusSummary {
             projects: 1,
@@ -351,4 +404,76 @@ fn snapshot_helpers_keep_the_selected_workspace() {
     assert_eq!(snapshot.project("A").unwrap().name, "A");
     let _ = HitAction::ConfirmToggleForceBranch;
     let _ = ConfirmAction::Quit;
+}
+
+#[test]
+fn changes_show_untracked_truncation_notice() {
+    let mut app = app_with_snapshot();
+    app.view = View::Changes;
+    app.focus = crate::app::Focus::Main;
+    app.changes.snapshot = Some(DiffSnapshot {
+        files: Vec::new(),
+        errors: Vec::new(),
+        untracked: 2501,
+        untracked_truncated: true,
+        staged: 0,
+        bases: Vec::new(),
+        loaded_at: Instant::now(),
+    });
+    app.changes.rebuild();
+    let text = render_text(&mut app, 120, 30);
+    assert!(
+        text.contains("2501 untracked files total · list truncated"),
+        "{text}"
+    );
+}
+
+#[test]
+fn tree_deduplicates_duplicate_snapshot_paths() {
+    let mut app = app_with_snapshot();
+    app.view = View::Changes;
+    app.focus = crate::app::Focus::Main;
+    let first = grazing_schema::FileEntry {
+        project: "A".to_string(),
+        path: "src/lib.rs".to_string(),
+        old_path: None,
+        status: Default::default(),
+        additions: 2,
+        deletions: 1,
+        binary: false,
+        too_large: false,
+    };
+    let second = first.clone();
+    let third = grazing_schema::FileEntry {
+        project: "A".to_string(),
+        path: "README.md".to_string(),
+        old_path: None,
+        status: Default::default(),
+        additions: 1,
+        deletions: 0,
+        binary: false,
+        too_large: false,
+    };
+    app.changes.snapshot = Some(DiffSnapshot {
+        files: vec![first, second, third],
+        errors: Vec::new(),
+        untracked: 0,
+        untracked_truncated: false,
+        staged: 0,
+        bases: Vec::new(),
+        loaded_at: Instant::now(),
+    });
+    app.changes.rebuild();
+    let root = app
+        .changes
+        .rows
+        .iter()
+        .find_map(|row| match row {
+            crate::tree::TreeRow::Dir(dir) if dir.title == "A" => Some(dir),
+            _ => None,
+        })
+        .expect("tree root missing");
+    assert_eq!(root.files, 2);
+    assert_eq!(root.additions, 3);
+    assert_eq!(root.deletions, 1);
 }

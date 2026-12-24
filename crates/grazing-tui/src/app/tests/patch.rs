@@ -21,12 +21,18 @@ fn app_with_patch() -> App {
         files: vec![FileEntry {
             project: "grazing-core".to_string(),
             path: "src/app.rs".to_string(),
+            old_path: None,
+            status: Default::default(),
             additions: 2,
             deletions: 1,
             binary: false,
+            too_large: false,
         }],
         errors: Vec::new(),
+        staged: 0,
+        bases: Vec::new(),
         untracked: 0,
+        untracked_truncated: false,
         loaded_at: std::time::Instant::now(),
     });
     app.changes.rebuild();
@@ -108,6 +114,37 @@ fn toggling_wrap_restores_horizontal_pan() {
     let rows = render_rows(&mut app, 120, 30);
     let text = rows.join("\n");
     assert!(text.contains("TAIL_END"), "{text}");
+}
+
+#[test]
+fn renders_combined_diff_and_preserves_carriage_returns() {
+    let mut app = app_with_patch();
+    let combined = "diff --cc conf.txt\nindex a,b..0000000\n--- a/conf.txt\n+++ b/conf.txt\n@@@ -1,2 -1,2 +1,6 @@@\n  1\n++<<<<<<< HEAD\n +FEATURE\n++=======\n+ MAIN\n++>>>>>>> main\n";
+    app.changes.patch_text = Some(combined.to_string());
+    app.changes.note_patch(combined);
+    app.changes.invalidate_patch_rows();
+    let rows = render_rows(&mut app, 120, 30);
+    let text = rows.join("\n");
+    assert!(text.contains("<<<<<<< HEAD"), "{text}");
+    let marker = rows
+        .iter()
+        .find(|row| row.contains("<<<<<<< HEAD"))
+        .expect("marker missing");
+    assert!(marker.contains("2"), "{marker}");
+    let main_row = rows
+        .iter()
+        .find(|row| row.contains("MAIN"))
+        .expect("main missing");
+    assert!(main_row.contains("5"), "{main_row}");
+    let lines = crate::app::patch_lines("a\r\nb\r\n");
+    assert_eq!(lines, vec!["a\r", "b\r"]);
+    app.changes.patch_truncated = true;
+    let rows = render_rows(&mut app, 120, 30);
+    assert!(
+        rows.join("\n").contains("Patch truncated"),
+        "{}",
+        rows.join("\n")
+    );
 }
 
 #[test]

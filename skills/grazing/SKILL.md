@@ -31,9 +31,9 @@ CLI and JSON output are English.
 ## State and locations
 
 - Workspaces live under `~/.grazing/workspace/`. A workspace created from projects in `~/Code/apps` named `feat-auth` lives at `~/.grazing/workspace/apps/feat-auth/`, with one worktree directory per project inside it. Older ungrouped workspaces directly under `~/.grazing/workspace/<name>` are also supported.
-- `~/.grazing/workspace.json` is the workspace registry (IDs, source directories, branches, base branches, intents). `~/.grazing/registry.lock` serializes CLI writes.
+- `~/.grazing/workspace.json` is the workspace registry (IDs, source directories, branches, base branches, base commits/upstreams, intents), with an atomic backup at `~/.grazing/workspace.json.bak`. `~/.grazing/registry.lock` serializes CLI writes.
 - `~/.grazing/settings.json` stores platform settings; `~/.grazing/config.toml` stores TUI theme settings; `~/.grazing/model.config.json` stores model credentials; `~/.grazing/service.json` stores the local core registration and token.
-- Registry and service files are managed by grazing. Do not hand-edit them. If the registry is lost, grazing rebuilds it from workspace directories, but recorded base branches and intents cannot be recovered.
+- Registry and service files are managed by grazing. Do not hand-edit them. If the primary registry is missing, corrupt, truncated, or empty, grazing restores it from `workspace.json.bak` (preserving bases, upstreams, and intents) and archives any corrupt primary as `workspace.corrupt-*.json`; only when both files are unusable is it rebuilt from workspace directories with a warning.
 
 ## Address a workspace
 
@@ -77,7 +77,7 @@ grazing status
 grazing status apps/feat-auth --fetch --json
 ```
 
-Shows every project's branch, recorded base, dirty counts (staged, unstaged, untracked), commits ahead of and behind the local base ref, unpushed commits, conflicts, and latest commit. `--fetch` fetches remotes first and is the only network access; failures are warnings. Without `--fetch`, ahead/behind use local refs and may lag the remote.
+Shows every project's branch, recorded base, dirty counts (staged, unstaged, untracked), commits ahead of and behind the resolved base ref (upstream when the recorded local base stays behind it, else the recorded ref or stored base commit), unpushed commits, conflicts, and latest commit. `--fetch` fetches remotes first and is the only network access; failures are warnings. Without `--fetch`, ahead/behind use local/remote-tracking refs and may lag the remote.
 
 ### Review changes: diff
 
@@ -89,8 +89,11 @@ grazing diff --base -p api
 grazing diff apps/feat-auth --name-only --json
 ```
 
-- Default mode shows unstaged working-tree changes; `--staged` shows the index. Both follow `git diff` and exclude untracked files, printing a note with how many untracked files were omitted.
-- `--base` compares each project against its recorded base branch chosen at creation: the baseline is the merge base of that base branch and `HEAD`, compared to the current working tree. This excludes commits added to the base branch after branching off and includes untracked new files as added files in patch, stat, `--name-only`, and JSON output (with bounded handling for huge or binary files). `--base` and `--staged` cannot be combined.
+- Default working mode shows unstaged changes plus untracked new files (respecting `.gitignore`) as added files; `--staged` shows only the index and never scans untracked content. Working/base modes scan untracked metadata once and reuse it for patches. When working mode has staged changes that are not shown, it prints a note with the staged count and points to `--staged`.
+- Untracked listings are capped at 2000 entries; `untracked` reports the total and `untracked_truncated` (JSON/API) plus warnings/notes expose truncation. Nested Git repositories/directories appear as unexpanded `untracked` entries with a warning instead of disappearing; unreadable files surface as warnings/errors, and custom untracked patches with special filenames use Git-compatible quoting accepted by `git apply`.
+- `--base` compares each project against its recorded base branch chosen at creation. The base resolves to the configured upstream when the local base stays behind it, otherwise the recorded ref, and falls back to the stored base commit (or its merge base with HEAD) if the base branch was rewritten, recreated, or deleted; JSON exposes the resolved base, merge base, fallback and warning. The baseline is compared to the current working tree, excludes commits added to the base branch after branching off, prefers the base first-parent candidate for criss-cross merges, and includes untracked new files as added files in patch, stat, `--name-only`, and JSON output (with bounded handling for huge or binary files). `--base` and `--staged` cannot be combined.
+- File entries report `status`, `old_path` for renames, and `too_large` for oversized untracked text; renames are shown with their new path and patch requests return the full rename patch (`--old-path`/`old_path` optional). Special filenames are preserved literally and patch lookup uses exact pathspecs, so `[1]`, `*`, tabs, quotes, backslashes, and newlines cannot match other files.
+- Merge conflicts collapse to one `unmerged` entry with combined-diff patches (`diff --cc` / `@@@`). Patch text preserves trailing spaces/blank context lines, escapes invalid UTF-8 bytes as `\xNN` (`escaped: true`), and truncates at 2 MiB on line boundaries with `truncated`/`bytes`/`limit` metadata. `--stat --json` includes `stat`; `--json` top-level failures return an error object; API user errors return stable 4xx codes; project errors are surfaced by TUI/Desktop without hiding successful projects.
 - `-p, --project <NAME>` filters to specific projects; repeatable. `--stat` and `--name-only` cannot be combined. `--json` prints structured output.
 
 ### Paths and commands: path, exec

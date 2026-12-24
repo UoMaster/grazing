@@ -122,7 +122,20 @@ fn main() -> ExitCode {
                 return ExitCode::from(2);
             }
             kind => {
-                report::usage(clap_title(kind), &clap_message(&error));
+                let message = clap_message(&error);
+                if std::env::args().any(|arg| arg == "--json") {
+                    let payload = serde_json::json!({
+                        "error": {
+                            "code": "invalid_arguments",
+                            "message": message
+                        }
+                    });
+                    if let Ok(text) = serde_json::to_string_pretty(&payload) {
+                        println!("{text}");
+                    }
+                } else {
+                    report::usage(clap_title(kind), &message);
+                }
                 return ExitCode::FAILURE;
             }
         },
@@ -156,7 +169,7 @@ fn main() -> ExitCode {
         Some(Command::Create(args)) => with_registry(|registry| create::run(args, registry)),
         Some(Command::Status(args)) => with_registry(|registry| status::run(args, registry)),
         Some(Command::Usage(args)) => with_registry(|registry| usage::run(args, registry)),
-        Some(Command::Diff(args)) => with_registry(|registry| diff::run(args, registry)),
+        Some(Command::Diff(args)) => diff::run(args),
         Some(Command::Exec(args)) => with_registry(|registry| exec::run(args, registry)),
         Some(Command::Path(args)) => with_registry(|registry| path::run(args, registry)),
         Some(Command::Add(args)) => with_registry(|registry| add::run(args, registry)),

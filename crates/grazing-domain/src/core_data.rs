@@ -3,13 +3,30 @@ use crate::git;
 use crate::registry::{self, Registry, WorkspaceRecord};
 use crate::util;
 use anyhow::{Result, anyhow, bail};
-use grazing_schema::{DiffMode, FileEntry};
+use grazing_schema::{DiffMode, FileEntry, ProjectBaseInfo, ResolvedBase};
 use std::path::{Path, PathBuf};
 
 pub struct DiffData {
     pub files: Vec<FileEntry>,
     pub errors: Vec<(String, String)>,
     pub untracked: usize,
+    pub untracked_truncated: bool,
+    pub staged: usize,
+    pub bases: Vec<ProjectBaseInfo>,
+}
+
+pub struct ModeArgs {
+    pub args: Vec<String>,
+    pub resolved_base: Option<ResolvedBase>,
+}
+
+pub(super) struct ProjectDiffData {
+    files: Vec<FileEntry>,
+    untracked: usize,
+    untracked_truncated: bool,
+    staged: usize,
+    base: Option<ProjectBaseInfo>,
+    errors: Vec<(String, String)>,
 }
 
 #[allow(clippy::result_large_err)]
@@ -110,6 +127,9 @@ pub fn collect_diff(record: &WorkspaceRecord, mode: DiffMode) -> Result<DiffData
     let mut files = Vec::new();
     let mut errors = Vec::new();
     let mut untracked = 0usize;
+    let mut untracked_truncated = false;
+    let mut staged = 0usize;
+    let mut bases = Vec::new();
     std::thread::scope(|scope| {
         let handles = record
             .projects
@@ -127,103 +147,151 @@ pub fn collect_diff(record: &WorkspaceRecord, mode: DiffMode) -> Result<DiffData
             let Ok(chunk) = handle.join() else {
                 continue;
             };
-            for (api_files, chunk_untracked, chunk_errors) in chunk {
-                files.extend(api_files);
-                untracked += chunk_untracked;
-                errors.extend(chunk_errors);
+            for chunk_data in chunk {
+                files.extend(chunk_data.files);
+                untracked += chunk_data.untracked;
+                untracked_truncated |= chunk_data.untracked_truncated;
+                staged += chunk_data.staged;
+                if let Some(base) = chunk_data.base {
+                    bases.push(base);
+                }
+                errors.extend(chunk_data.errors);
             }
         }
     });
+    bases.sort_by(|left, right| left.project.cmp(&right.project));
     Ok(DiffData {
         files,
         errors,
         untracked,
+        untracked_truncated,
+        staged,
+        bases,
     })
 }
 
-pub(super) fn diff_project(
-    project: &registry::ProjectRecord,
-    mode: DiffMode,
-) -> (Vec<FileEntry>, usize, Vec<(String, String)>) {
-    if !project.worktree.join(".git").is_file() {
-        return (
-            Vec::new(),
-            0,
-            vec![(project.name.clone(), "worktree is missing".to_string())],
-        );
+fn empty_diff(project: &registry::ProjectRecord, message: String) -> ProjectDiffData {
+    ProjectDiffData {
+        files: Vec::new(),
+        untracked: 0,
+        untracked_truncated: false,
+        staged: 0,
+        base: None,
+        errors: vec![(project.name.clone(), message)],
     }
-    let args = match mode_args(mode, project.base.as_deref(), &project.worktree) {
-        Ok(args) => args,
-        Err(error) => {
-            return (
-                Vec::new(),
-                0,
-                vec![(project.name.clone(), error.to_string())],
-            );
-        }
+}
+
+pub(super) fn diff_project(project: &registry::ProjectRecord, mode: DiffMode) -> ProjectDiffData {
+    if !project.worktree.join(".git").is_file() {
+        return empty_diff(project, "worktree is missing".to_string());
+    }
+    let mode_args = match mode_args(mode, project, &project.worktree) {
+        Ok(mode_args) => mode_args,
+        Err(error) => return empty_diff(project, error.to_string()),
     };
-    let refs = args.iter().map(String::as_str).collect::<Vec<_>>();
+    let resolved = mode_args.resolved_base;
+    let base = resolved.as_ref().map(|resolved| ProjectBaseInfo {
+        project: project.name.clone(),
+        resolved: resolved.clone(),
+    });
+    let mut errors = Vec::new();
+    let refs = mode_args
+        .args
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>();
     let mut files = match git::diff_numstat(&project.worktree, &refs) {
         Ok(diff) => diff,
-        Err(error) => {
-            return (
-                Vec::new(),
-                0,
-                vec![(project.name.clone(), format!("{error:#}"))],
-            );
-        }
+        Err(error) => return empty_diff(project, format!("{error:#}")),
     };
-    let mut errors = Vec::new();
-    let scan = match git::untracked_scan(&project.worktree) {
-        Ok(scan) => scan,
-        Err(error) => {
-            errors.push((
-                project.name.clone(),
-                format!("cannot list untracked files: {error:#}"),
-            ));
-            git::UntrackedScan {
-                entries: Vec::new(),
-                warnings: Vec::new(),
+    let mut untracked = 0usize;
+    let mut untracked_truncated = false;
+    let mut staged = 0usize;
+    if mode != DiffMode::Staged {
+        let scan = match git::untracked_scan(&project.worktree) {
+            Ok(scan) => scan,
+            Err(error) => {
+                errors.push((
+                    project.name.clone(),
+                    format!("cannot list untracked files: {error:#}"),
+                ));
+                git::UntrackedScan {
+                    entries: Vec::new(),
+                    warnings: Vec::new(),
+                    total: 0,
+                    truncated: false,
+                }
+            }
+        };
+        for warning in scan.warnings {
+            errors.push((project.name.clone(), warning));
+        }
+        if mode == DiffMode::Working {
+            match git::staged_count(&project.worktree) {
+                Ok(count) => staged = count,
+                Err(error) => errors.push((
+                    project.name.clone(),
+                    format!("cannot count staged changes: {error:#}"),
+                )),
             }
         }
-    };
-    for warning in scan.warnings {
-        errors.push((project.name.clone(), warning));
-    }
-    let untracked = if mode == DiffMode::Base {
-        for entry in &scan.entries {
-            files.push(git::DiffFile {
-                path: entry.path.clone(),
-                additions: entry.additions,
-                deletions: entry.deletions,
-                binary: entry.binary,
-            });
-        }
+        let _included = git::merge_untracked_files(&mut files, &scan.entries);
+        untracked = scan.total;
+        untracked_truncated = scan.truncated;
         files.sort_by(|left, right| left.path.cmp(&right.path));
-        0
-    } else {
-        scan.entries.len()
-    };
+    }
     let entries = files
         .into_iter()
         .map(|file| FileEntry {
             project: project.name.clone(),
             path: file.path,
+            old_path: file.old_path,
+            status: file.status,
             additions: file.additions,
             deletions: file.deletions,
             binary: file.binary,
+            too_large: file.too_large,
         })
         .collect();
-    (entries, untracked, errors)
+    ProjectDiffData {
+        files: entries,
+        untracked,
+        untracked_truncated,
+        staged,
+        base,
+        errors,
+    }
 }
 
-pub fn mode_args(mode: DiffMode, base: Option<&str>, worktree: &Path) -> Result<Vec<String>> {
+pub fn mode_args(
+    mode: DiffMode,
+    project: &registry::ProjectRecord,
+    worktree: &Path,
+) -> Result<ModeArgs> {
     match mode {
-        DiffMode::Working => Ok(Vec::new()),
-        DiffMode::Staged => Ok(vec!["--cached".to_string()]),
+        DiffMode::Working => Ok(ModeArgs {
+            args: Vec::new(),
+            resolved_base: None,
+        }),
+        DiffMode::Staged => Ok(ModeArgs {
+            args: vec!["--cached".to_string()],
+            resolved_base: None,
+        }),
         DiffMode::Base => {
-            let base = base.ok_or_else(|| anyhow!("no recorded base branch"))?;
-            Ok(vec![git::merge_base(worktree, base)?])
+            let base = project
+                .base
+                .as_deref()
+                .ok_or_else(|| anyhow!("no recorded base branch"))?;
+            let resolved = git::resolve_base(
+                worktree,
+                base,
+                project.base_oid.as_deref(),
+                project.base_upstream.as_deref(),
+            )?;
+            Ok(ModeArgs {
+                args: vec![resolved.merge_base.clone()],
+                resolved_base: Some(resolved),
+            })
         }
     }
 }
@@ -245,18 +313,4 @@ pub fn expand(path: &Path) -> PathBuf {
         }
     }
     path.to_path_buf()
-}
-
-pub fn limit_patch(mut text: String) -> String {
-    const LIMIT: usize = 800_000;
-    if text.len() <= LIMIT {
-        return text;
-    }
-    let mut end = LIMIT;
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    text.truncate(end);
-    text.push_str("\n… patch truncated after 800 KB");
-    text
 }

@@ -137,7 +137,7 @@ async function dispatch<M extends CoreMethod>(method: M, params: CoreMethodMap[M
       const value = params as CoreMethodMap['diffPatch']['params']
       const controller = startPatchCancellation(JSON.stringify(value))
       try {
-        return (await fetchDiffPatch(value.id, value.project, value.path, value.mode, controller.signal)) as CoreMethodMap[M]['result']
+        return (await fetchDiffPatch(value.id, value.project, value.path, value.mode, value.oldPath ?? null, controller.signal)) as CoreMethodMap[M]['result']
       } finally {
         finishPatchCancellation(controller)
       }

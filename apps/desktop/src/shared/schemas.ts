@@ -20,7 +20,7 @@ export const methodParamsSchemas = {
   updateSettings: z.object({ language: languageCodeSchema }),
   workspaceStatus: z.object({ id: idSchema, fetch: z.boolean().optional() }),
   diffFiles: z.object({ id: idSchema, mode: diffModeSchema }),
-  diffPatch: z.object({ id: idSchema, project: nameSchema, path: pathSchema, mode: diffModeSchema }),
+  diffPatch: z.object({ id: idSchema, project: nameSchema, path: pathSchema, mode: diffModeSchema, oldPath: optionalText }),
   removalPlan: z.object({ id: idSchema }),
   scan: z.object({ directory: pathSchema }),
   branches: z.object({ directory: pathSchema, projects: z.array(nameSchema).min(1).max(200) }),

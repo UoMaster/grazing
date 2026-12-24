@@ -1,6 +1,6 @@
 use crate::agents;
 use crate::base;
-use crate::core_data::{self as data, limit_patch};
+use crate::core_data as data;
 use crate::deepseek;
 use crate::git;
 use crate::model;
@@ -39,6 +39,8 @@ pub enum ApiCommand {
         project: String,
         #[arg(long)]
         path: String,
+        #[arg(long)]
+        old_path: Option<String>,
     },
     Scan {
         directory: PathBuf,
@@ -117,7 +119,8 @@ pub fn run(args: ApiArgs) -> Result<()> {
             mode,
             project,
             path,
-        } => patch(&workspace, &mode, &project, &path),
+            old_path,
+        } => patch(&workspace, &mode, &project, &path, old_path.as_deref()),
         ApiCommand::Scan { directory } => scan(&directory),
         ApiCommand::Branches { directory, project } => branches(&directory, &project),
         ApiCommand::Suggest {
@@ -157,9 +160,11 @@ pub fn run(args: ApiArgs) -> Result<()> {
 
 fn snapshot() -> Result<()> {
     let _lock = registry::lock()?;
-    let mut registry = registry::ensure_quiet()?;
-    registry::reconcile_quiet(&mut registry)?;
-    let (workspaces, warnings) = data::build_details(&registry);
+    let (mut registry, mut warnings) = grazing_domain::registry::ensure_with_warnings()?;
+    let (_, reconcile_warnings) = grazing_domain::registry::reconcile_with_warnings(&mut registry)?;
+    warnings.extend(reconcile_warnings);
+    let (workspaces, detail_warnings) = data::build_details(&registry);
+    warnings.extend(detail_warnings);
     print(&json!({ "workspaces": workspaces, "warnings": warnings }))
 }
 
@@ -169,11 +174,34 @@ fn diff(workspace: &str, mode: &str) -> Result<()> {
     print(&json!({
         "files": snapshot.files,
         "errors": snapshot.errors,
-        "untracked": snapshot.untracked
+        "untracked": snapshot.untracked,
+        "untracked_truncated": snapshot.untracked_truncated,
+        "staged": snapshot.staged,
+        "bases": snapshot.bases
     }))
 }
 
-fn patch(workspace: &str, mode: &str, project: &str, path: &str) -> Result<()> {
+fn print_patch(text: String, escaped: bool, truncated: bool) -> Result<()> {
+    let mut limited = git::limit_text(text, escaped, git::PATCH_LIMIT_BYTES);
+    if truncated {
+        limited.truncated = true;
+    }
+    print(&json!({
+        "text": limited.text,
+        "truncated": limited.truncated,
+        "escaped": limited.escaped,
+        "bytes": limited.bytes,
+        "limit": limited.limit
+    }))
+}
+
+fn patch(
+    workspace: &str,
+    mode: &str,
+    project: &str,
+    path: &str,
+    old_path: Option<&str>,
+) -> Result<()> {
     let record = resolve(workspace)?;
     let entry = record
         .projects
@@ -181,18 +209,41 @@ fn patch(workspace: &str, mode: &str, project: &str, path: &str) -> Result<()> {
         .find(|entry| entry.name == project)
         .with_context(|| format!("project {project} is not in the workspace"))?;
     let mode = parse_mode(mode)?;
-    let mut args = data::mode_args(mode, entry.base.as_deref(), &entry.worktree)?;
-    if mode == DiffMode::Base
-        && let Some(text) = git::untracked_patch(&entry.worktree, path)?
-    {
-        print(&json!({ "text": limit_patch(text) }))?;
-        return Ok(());
+    let plan = data::mode_args(mode, entry, &entry.worktree)?;
+    let refs = plan.args.iter().map(String::as_str).collect::<Vec<_>>();
+    let tracked = git::diff_numstat(&entry.worktree, &refs)?;
+    let matched = tracked
+        .iter()
+        .find(|file| {
+            file.path == path && old_path.is_none_or(|old| file.old_path.as_deref() == Some(old))
+        })
+        .or_else(|| {
+            if old_path.is_some() {
+                None
+            } else {
+                tracked
+                    .iter()
+                    .find(|file| file.old_path.as_deref() == Some(path))
+            }
+        });
+    if let Some(file) = matched {
+        let mut args = plan.args;
+        args.push("--".to_string());
+        if let Some(old) = file.old_path.as_deref() {
+            args.push(old.to_string());
+        }
+        args.push(file.path.clone());
+        let refs = args.iter().map(String::as_str).collect::<Vec<_>>();
+        let detailed = git::diff_text_detailed(&entry.worktree, &refs, false)?;
+        return print_patch(detailed.text, detailed.escaped, detailed.truncated);
     }
-    args.push("--".to_string());
-    args.push(path.to_string());
-    let refs = args.iter().map(String::as_str).collect::<Vec<_>>();
-    let text = git::diff_text(&entry.worktree, &refs, false)?;
-    print(&json!({ "text": limit_patch(text) }))
+    if mode != DiffMode::Staged
+        && old_path.is_none()
+        && let Some(patch) = git::untracked_patch(&entry.worktree, path, git::PATCH_LIMIT_BYTES)?
+    {
+        return print_patch(patch.text, patch.escaped, patch.truncated);
+    }
+    print_patch(String::new(), false, false)
 }
 
 fn scan(directory: &Path) -> Result<()> {

@@ -1,5 +1,5 @@
 use super::header::stats_text;
-use crate::app::App;
+use crate::app::{App, patch_lines};
 use crate::hit::{Hit, HitAction, ScrollArea};
 use crate::theme::Theme;
 use crate::ui::widgets;
@@ -40,13 +40,21 @@ pub(super) fn render_patch(
     let file = app.changes.current_file().cloned();
     let dir = app.changes.current_dir().cloned();
     let title = match (&file, &dir) {
-        (Some(file), _) => format!("{}/{}", file.project, file.path),
+        (Some(file), _) => {
+            if let Some(old) = &file.old_path {
+                format!("{}/{} → {}", file.project, old, file.path)
+            } else {
+                format!("{}/{}", file.project, file.path)
+            }
+        }
         (None, Some(dir)) => dir.title.clone(),
         _ => app.t("Patch").to_string(),
     };
     let stats = match (&file, &dir) {
         (Some(file), _) => Some(if file.binary {
             app.t("Binary").to_string()
+        } else if file.too_large {
+            app.t("Large").to_string()
         } else {
             format!("+{} −{}", file.additions, file.deletions)
         }),
@@ -132,6 +140,21 @@ pub(super) fn render_patch(
             );
             return;
         }
+        if dir.is_none()
+            && let Some(snapshot) = &app.changes.snapshot
+            && let Some((project, error)) = snapshot.errors.first()
+        {
+            let text = format!("! {project}: {error}");
+            widgets::put(
+                buf,
+                body.x + 2,
+                body.y + 1,
+                body.width.saturating_sub(2),
+                &text,
+                Style::new().fg(theme.danger()).bg(theme.page()),
+            );
+            return;
+        }
         if dir.is_some() {
             centered_text(
                 buf,
@@ -184,8 +207,40 @@ pub(super) fn render_patch(
         );
         return;
     }
+    let notice = if app.changes.patch_truncated && app.changes.patch_escaped {
+        Some(
+            app.t("Patch truncated · non-UTF-8 bytes escaped as \\xNN")
+                .to_string(),
+        )
+    } else if app.changes.patch_truncated {
+        Some(app.t("Patch truncated").to_string())
+    } else if app.changes.patch_escaped {
+        Some(app.t("Non-UTF-8 bytes escaped as \\xNN").to_string())
+    } else {
+        None
+    };
+    let content = if notice.is_some() {
+        Rect::new(
+            body.x,
+            body.y + 1,
+            body.width,
+            body.height.saturating_sub(1),
+        )
+    } else {
+        body
+    };
+    if let Some(notice) = &notice {
+        widgets::put(
+            buf,
+            body.x + 2,
+            body.y,
+            body.width.saturating_sub(2),
+            &format!("! {notice}"),
+            Style::new().fg(theme.warning()).bg(theme.page()),
+        );
+    }
     let inner_width = app.changes.patch_code_width;
-    let view = body.height as usize;
+    let view = content.height as usize;
     let max_scroll = app.changes.patch_rows.len().saturating_sub(view);
     app.changes.patch_scroll = app.changes.patch_scroll.min(max_scroll);
     let wrap = app.changes.wrap;
@@ -198,13 +253,13 @@ pub(super) fn render_patch(
     let gutter = app.changes.patch_gutter_width as u16;
     let separator_x = body.x + 1 + number_width * 2 + 2;
     let code_x = body.x + 1 + gutter;
-    for y in body.y..body.bottom() {
+    for y in content.y..content.bottom() {
         buf[(separator_x, y)]
             .set_symbol("│")
             .set_style(Style::new().fg(theme.divider()).bg(theme.page()));
     }
     let text = app.changes.patch_text.as_deref().unwrap_or_default();
-    let lines = text.lines().collect::<Vec<_>>();
+    let lines = patch_lines(text);
     let scroll = app.changes.patch_scroll;
     for (visual, row) in app
         .changes
@@ -214,7 +269,7 @@ pub(super) fn render_patch(
         .skip(scroll)
         .take(view)
     {
-        let y = body.y + (visual - scroll) as u16;
+        let y = content.y + (visual - scroll) as u16;
         let Some(line) = lines.get(row.line).copied() else {
             continue;
         };
@@ -275,7 +330,12 @@ pub(super) fn render_patch(
         let offset = max_scroll.saturating_sub(app.changes.patch_scroll);
         widgets::scrollbar(
             buf,
-            Rect::new(body.right().saturating_sub(1), body.y, 1, body.height),
+            Rect::new(
+                content.right().saturating_sub(1),
+                content.y,
+                1,
+                content.height,
+            ),
             offset,
             max_scroll,
             theme,
@@ -285,20 +345,27 @@ pub(super) fn render_patch(
 
 fn patch_style(line: &str, theme: &Theme) -> Style {
     let style = Style::new().bg(theme.page());
-    if line.starts_with("diff --git") {
+    if line.starts_with("diff --git") || line.starts_with("diff --cc") {
         style.fg(theme.accent_color()).add_modifier(Modifier::BOLD)
     } else if line.starts_with("@@") {
         style.fg(theme.special())
     } else if line.starts_with("+++") || line.starts_with("---") || line.starts_with("index ") {
         style.fg(theme.text_muted())
-    } else if line.starts_with('+') {
-        style.fg(theme.success())
-    } else if line.starts_with('-') {
-        style.fg(theme.danger())
     } else if line.starts_with("Binary") {
         style.fg(theme.warning())
     } else {
-        style.fg(theme.text_secondary())
+        let prefix = line.chars().take(2).collect::<Vec<_>>();
+        let has_plus = prefix.contains(&'+');
+        let has_minus = prefix.contains(&'-');
+        if has_plus && !has_minus {
+            style.fg(theme.success())
+        } else if has_minus && !has_plus {
+            style.fg(theme.danger())
+        } else if has_plus && has_minus {
+            style.fg(theme.warning())
+        } else {
+            style.fg(theme.text_secondary())
+        }
     }
 }
 

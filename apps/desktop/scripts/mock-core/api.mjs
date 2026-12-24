@@ -310,7 +310,8 @@ export function createApiHandler({ getState, token, startedAt, jobs, requestShut
           for (let index = 0; index < 26000; index += 1) {
             lines.push(`+export const oversizedValue${index} = computeValue("${'y'.repeat(48)}", ${index})`)
           }
-          sendJson(res, 200, { text: `${lines.join('\n')}\n` })
+          const text = `${lines.join('\n')}\n`
+          sendJson(res, 200, { text, truncated: true, escaped: false, bytes: text.length, limit: 2 * 1024 * 1024 })
           return
         }
         if (state.large && project === state.large.workspace.projects[0].name && mode === 'working') {

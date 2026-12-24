@@ -45,7 +45,7 @@ export interface CoreMethodMap {
   updateSettings: { params: { language: 'en' | 'zh-CN' }; result: SettingsPayload }
   workspaceStatus: { params: { id: string; fetch?: boolean }; result: StatusOutput }
   diffFiles: { params: { id: string; mode: DiffMode }; result: DiffPayload }
-  diffPatch: { params: { id: string; project: string; path: string; mode: DiffMode }; result: PatchPayload }
+  diffPatch: { params: { id: string; project: string; path: string; mode: DiffMode; oldPath?: string | null }; result: PatchPayload }
   removalPlan: { params: { id: string }; result: RemovalPlan }
   scan: { params: { directory: string }; result: ScanPayload }
   branches: { params: { directory: string; projects: string[] }; result: BranchesPayload }

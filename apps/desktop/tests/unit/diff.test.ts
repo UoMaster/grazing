@@ -84,6 +84,83 @@ describe('parseUnifiedPatch', () => {
     expect(detailed.parsed.rows.length).toBeGreaterThan(0)
   })
 
+
+  it('preserves carriage returns inside patch content lines', () => {
+    const patch = 'diff --git a/a.txt b/a.txt\nindex 1111111..2222222 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-old\r\n+new\r\n'
+    const parsed = parseUnifiedPatch(patch)
+    const code = parsed.rows.filter((row) => row.type === 'code')
+    expect(code).toHaveLength(1)
+    expect(code[0].type === 'code' && code[0].left.text).toBe('old\r')
+    expect(code[0].type === 'code' && code[0].right.text).toBe('new\r')
+  })
+
+  it('parses both diff --git sections of a type change', () => {
+    const patch = [
+      'diff --git a/thing.txt b/thing.txt',
+      'deleted file mode 100644',
+      'index 1111111..0000000',
+      '--- a/thing.txt',
+      '+++ /dev/null',
+      '@@ -1 +0,0 @@',
+      '-data',
+      'diff --git a/thing.txt b/thing.txt',
+      'new file mode 120000',
+      'index 0000000..2222222',
+      '--- /dev/null',
+      '+++ b/thing.txt',
+      '@@ -0,0 +1 @@',
+      '+base.txt',
+      '\\ No newline at end of file',
+      ''
+    ].join('\n')
+    const parsed = parseUnifiedPatch(patch)
+    expect(parsed.hunkRows).toHaveLength(2)
+    expect(parsed.deletions).toBe(1)
+    expect(parsed.additions).toBe(1)
+    const texts = parsed.rows.filter((row) => row.type === 'code').flatMap((row) => row.type === 'code' ? [row.left.text, row.right.text] : [])
+    expect(texts).toContain('data')
+    expect(texts).toContain('base.txt')
+  })
+
+  it('parses combined diff hunks during conflicts', () => {
+    const patch = [
+      'diff --cc conf.txt',
+      'index aaa,bbb..0000000',
+      '--- a/conf.txt',
+      '+++ b/conf.txt',
+      '@@@ -1,2 -1,2 +1,6 @@@',
+      '  1',
+      '++<<<<<<< HEAD',
+      ' +FEATURE',
+      '++=======',
+      '+ MAIN',
+      '++>>>>>>> main',
+      ''
+    ].join('\n')
+    const parsed = parseUnifiedPatch(patch)
+    expect(parsed.hunkRows).toHaveLength(1)
+    expect(parsed.additions).toBeGreaterThanOrEqual(4)
+    const texts = parsed.rows.filter((row) => row.type === 'code').flatMap((row) => row.type === 'code' ? [row.left.text, row.right.text] : [])
+    expect(texts).toContain('FEATURE')
+    expect(texts).toContain('MAIN')
+    expect(texts).toContain('1')
+  })
+
+  it('unquotes C-quoted paths in patch headers', () => {
+    const patch = [
+      'diff --git "a/old\\tname.txt" "b/new\\tname.txt"',
+      'similarity index 100%',
+      'rename from "old\\tname.txt"',
+      'rename to "new\\tname.txt"',
+      '--- "a/old\\tname.txt"',
+      '+++ "b/new\\tname.txt"',
+      ''
+    ].join('\n')
+    const parsed = parseUnifiedPatch(patch)
+    expect(parsed.oldPath).toBe('old\tname.txt')
+    expect(parsed.newPath).toBe('new\tname.txt')
+  })
+
   it('computes bounded word-level spans only for differing lines', () => {
     const diff = wordDiff('const value = alpha', 'const value = beta')
     expect(diff.left.length).toBeGreaterThan(0)

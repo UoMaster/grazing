@@ -57,7 +57,7 @@ export function CommandPalette(): React.JSX.Element {
   const diffCurrent = inDiff && view.path && view.project ? diffFiles.find((file) => file.project === view.project && file.path === view.path) ?? null : null
   const diffPatchQuery = usePatchQuery(
     inDiff && diffWorkspace && diffCurrent && !diffCurrent.binary
-      ? { id: diffWorkspace.id, project: diffCurrent.project, path: diffCurrent.path, mode: diffMode }
+      ? { id: diffWorkspace.id, project: diffCurrent.project, path: diffCurrent.path, mode: diffMode, oldPath: diffCurrent.old_path }
       : null,
     Boolean(diffCurrent)
   )

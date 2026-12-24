@@ -95,7 +95,7 @@ export const en = {
       {
         tag: '02 · review',
         title: 'See the change, not a list.',
-        body: 'Working tree, staged, or everything since the merge base of the recorded base branch and HEAD (the branch fork point). Base mode includes untracked new files as added files in the file list, patch, stat, name-only, JSON, and API, with bounded handling for huge or binary files. Working and staged modes call out how many untracked files they leave out. The header shows when the diff was fetched and refreshes on re-entry, focus, and r. Changes form a collapsible file tree per project with single-child folders compacted into one path, drag the divider to resize it, h/l or space folds directories, Enter focuses the patch while the tree stays visible. The patch shows old and new line numbers, wraps long lines by default like an editor with W to toggle, h/l pans when unwrapped, f goes fullscreen, and w / S / b switches modes.'
+        body: 'Working tree, staged, or the resolved base. Working mode includes untracked new files (respecting .gitignore) as added files and notes how many staged changes are hidden; staged mode follows the index only. Base mode follows the recorded base branch, its configured upstream when the local base stays behind, or the stored base commit when the branch was rewritten, recreated, or deleted, and exposes the resolved base, merge base and fallback warning. File entries report rename/type/unmerged/untracked status and old paths; special paths stay literal; merge conflicts render combined diffs; patches preserve whitespace, escape invalid UTF-8, and truncate at 2 MiB with structured metadata; project errors stay visible without hiding healthy projects; untracked listings cap at 2000 entries with total/truncation metadata and warnings, and nested repositories appear as unexpanded entries. The header shows when the diff was fetched and refreshes on re-entry, focus, and r. Changes form a collapsible file tree per project with single-child folders compacted into one path, drag the divider to resize it, h/l or space folds directories, Enter focuses the patch while the tree stays visible. The patch shows old and new line numbers, wraps long lines by default like an editor with W to toggle, h/l pans when unwrapped, f goes fullscreen, and w / S / b switches modes.'
       },
       {
         tag: '03 · jobs',
@@ -347,7 +347,7 @@ export const en = {
     registryTag: 'registry',
     registryTitle: 'One source of truth.',
     registryBody:
-      'is created on first use, reconciled on every command, and rebuilt from workspace directories if it is lost.',
+      'is created on first use, reconciled on every command, and atomically backed up to workspace.json.bak. A missing, corrupt, or truncated primary restores IDs, bases, upstreams, and intents from the backup; only unusable primary and backup fall back to workspace-directory rebuild with a warning.',
     registryMicro: 'auto-repair',
     basesTag: 'bases',
     basesTitle: 'Every project keeps its base.',

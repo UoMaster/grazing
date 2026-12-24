@@ -16,13 +16,16 @@ impl Snapshot {
     }
 }
 
-pub use grazing_schema::{DiffMode, FileEntry};
+pub use grazing_schema::{DiffMode, FileEntry, ProjectBaseInfo};
 
 #[derive(Clone)]
 pub struct DiffSnapshot {
     pub files: Vec<FileEntry>,
     pub errors: Vec<(String, String)>,
     pub untracked: usize,
+    pub untracked_truncated: bool,
+    pub staged: usize,
+    pub bases: Vec<ProjectBaseInfo>,
     pub loaded_at: Instant,
 }
 
@@ -31,16 +34,27 @@ pub struct PatchKey {
     pub mode: u8,
     pub project: String,
     pub path: String,
+    pub old_path: Option<String>,
 }
 
 impl PatchKey {
-    pub fn new(mode: DiffMode, project: &str, path: &str) -> Self {
+    pub fn new(mode: DiffMode, project: &str, path: &str, old_path: Option<&str>) -> Self {
         PatchKey {
             mode: mode as u8,
             project: project.to_string(),
             path: path.to_string(),
+            old_path: old_path.map(str::to_string),
         }
     }
+}
+
+#[derive(Clone)]
+pub struct PatchData {
+    pub text: String,
+    pub truncated: bool,
+    pub escaped: bool,
+    pub bytes: usize,
+    pub limit: usize,
 }
 
 pub fn workspace_color(

@@ -2,7 +2,9 @@ use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+mod base;
 mod diff;
+pub use base::*;
 pub use diff::*;
 
 pub fn is_repo(path: &Path) -> bool {
@@ -15,6 +17,8 @@ fn run(dir: &Path, args: &[&str]) -> Result<Output> {
         .arg("-C")
         .arg(&dir)
         .args(args)
+        .env("LC_ALL", "C")
+        .env("LANG", "C")
         .output()
         .with_context(|| format!("failed to run git in {}", dir.display()))
 }
@@ -31,6 +35,8 @@ fn run_read(dir: &Path, args: &[&str]) -> Result<Output> {
         .args(args)
         .env("GIT_OPTIONAL_LOCKS", "0")
         .env("GIT_PAGER", "cat")
+        .env("LC_ALL", "C")
+        .env("LANG", "C")
         .output()
         .with_context(|| format!("failed to run git in {}", dir.display()))
 }
@@ -48,9 +54,8 @@ fn checked_text(output: Output, dir: &Path, command: &str) -> Result<String> {
         }
         bail!("git {command} failed in {}: {message}", dir.display());
     }
-    Ok(String::from_utf8_lossy(&output.stdout)
-        .trim_end()
-        .to_string())
+    let text = String::from_utf8_lossy(&output.stdout);
+    Ok(text.strip_suffix('\n').unwrap_or(&text).to_string())
 }
 
 pub fn has_commits(path: &Path) -> bool {
@@ -371,6 +376,8 @@ pub fn fetch(path: &Path, remote: &str) -> Result<()> {
         .arg(&path)
         .args(["fetch", "--quiet", remote])
         .env("GIT_TERMINAL_PROMPT", "0")
+        .env("LC_ALL", "C")
+        .env("LANG", "C")
         .output()
         .with_context(|| format!("failed to run git fetch in {}", path.display()))?;
     if !output.status.success() {

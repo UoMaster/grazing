@@ -199,8 +199,28 @@ fn project_changed(project: &ProjectRecord) -> bool {
     let Some(base) = &project.base else {
         return false;
     };
-    match git::divergence(&project.worktree, base) {
-        Ok(divergence) => divergence.ahead > 0,
+    match git::resolve_base(
+        &project.worktree,
+        base,
+        project.base_oid.as_deref(),
+        project.base_upstream.as_deref(),
+    ) {
+        Ok(resolved) => {
+            if let Some(warning) = &resolved.warning {
+                report::warning(&format!("{}: {warning}", project.name));
+            }
+            let reference = git::comparison_ref(&resolved).to_string();
+            match git::divergence(&project.worktree, &reference) {
+                Ok(divergence) => divergence.ahead > 0,
+                Err(error) => {
+                    report::warning(&format!(
+                        "{}: cannot compare with {base}: {error:#}",
+                        project.name
+                    ));
+                    true
+                }
+            }
+        }
         Err(error) => {
             report::warning(&format!(
                 "{}: cannot compare with {base}: {error:#}",
