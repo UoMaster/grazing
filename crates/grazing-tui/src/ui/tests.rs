@@ -80,6 +80,7 @@ fn sample_app() -> App {
         }),
         error: None,
         base_error: None,
+        resolved_base: None,
     };
     let snapshot = Snapshot {
         projects: vec![status("grazing-core", 4), status("grazing-web", 1)],
@@ -107,20 +108,29 @@ fn app_with_diff() -> App {
             FileEntry {
                 project: "grazing-core".to_string(),
                 path: "src/very_long_module_name/dashboard_layout.rs".to_string(),
+                old_path: None,
+                status: Default::default(),
                 additions: 12,
                 deletions: 3,
                 binary: false,
+                too_large: false,
             },
             FileEntry {
                 project: "grazing-core".to_string(),
                 path: "README.md".to_string(),
+                old_path: None,
+                status: Default::default(),
                 additions: 1,
                 deletions: 0,
                 binary: false,
+                too_large: false,
             },
         ],
         errors: Vec::new(),
-        untracked: 2,
+        staged: 2,
+        bases: Vec::new(),
+        untracked: 0,
+        untracked_truncated: false,
         loaded_at: Instant::now(),
     });
     app.changes.rebuild();

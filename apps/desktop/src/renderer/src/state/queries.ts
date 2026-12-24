@@ -57,12 +57,18 @@ export function useDiffFilesQuery(id: string, mode: DiffMode, enabled = true) {
 }
 
 export function usePatchQuery(
-  params: { id: string; project: string; path: string; mode: DiffMode } | null,
+  params: { id: string; project: string; path: string; mode: DiffMode; oldPath?: string | null } | null,
   enabled = true
 ) {
   return useQuery<PatchQueryResult>({
-    queryKey: params ? queryKeys.patch(params.id, params.project, params.path, params.mode) : ['core', 'patch', 'idle'],
-    queryFn: ({ signal }) => loadParsedPatch(params as { id: string; project: string; path: string; mode: DiffMode }, signal),
+    queryKey: params
+      ? queryKeys.patch(params.id, params.project, params.path, params.mode, params.oldPath ?? null)
+      : ['core', 'patch', 'idle'],
+    queryFn: ({ signal }) =>
+      loadParsedPatch(
+        params as { id: string; project: string; path: string; mode: DiffMode; oldPath?: string | null },
+        signal
+      ),
     enabled: enabled && params !== null,
     gcTime: 20000,
     staleTime: 15000,

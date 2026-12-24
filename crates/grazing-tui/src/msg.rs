@@ -199,7 +199,11 @@ impl App {
                 self.changes.error = Some(error);
                 self.changes.rebuild();
             }
-            Msg::PatchLoaded { request, key, text } => {
+            Msg::PatchLoaded {
+                request,
+                key,
+                patch,
+            } => {
                 if request != self.changes.patch_request
                     || self.changes.patch_key.as_ref() != Some(&key)
                 {
@@ -208,9 +212,13 @@ impl App {
                 if self.changes.cache.len() > 80 {
                     self.changes.cache.clear();
                 }
-                self.changes.cache.insert(key, text.clone());
-                self.changes.note_patch(&text);
-                self.changes.patch_text = Some(text);
+                self.changes.note_patch(&patch.text);
+                self.changes.patch_truncated = patch.truncated;
+                self.changes.patch_escaped = patch.escaped;
+                self.changes.patch_bytes = patch.bytes;
+                self.changes.patch_limit = patch.limit;
+                self.changes.patch_text = Some(patch.text.clone());
+                self.changes.cache.insert(key, patch);
                 self.changes.patch_error = None;
                 self.changes.patch_loading = false;
                 self.changes.invalidate_patch_rows();
@@ -227,6 +235,7 @@ impl App {
                 }
                 self.changes.patch_loading = false;
                 self.changes.patch_text = None;
+                self.changes.clear_patch_meta();
                 self.changes.patch_width = 0;
                 self.changes.patch_error = Some(error);
                 self.changes.invalidate_patch_rows();

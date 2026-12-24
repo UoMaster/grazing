@@ -95,12 +95,13 @@ impl Client {
         mode: DiffMode,
         project: &str,
         path: &str,
-    ) -> Result<String> {
-        let payload: PatchPayload = self.get_json(
-            &grazing_protocol::workspace_patch(workspace),
-            &[("mode", mode.label()), ("project", project), ("path", path)],
-        )?;
-        Ok(payload.text)
+        old_path: Option<&str>,
+    ) -> Result<PatchPayload> {
+        let mut query = vec![("mode", mode.label()), ("project", project), ("path", path)];
+        if let Some(old_path) = old_path {
+            query.push(("old_path", old_path));
+        }
+        self.get_json(&grazing_protocol::workspace_patch(workspace), &query)
     }
 
     pub fn settings(&self) -> Result<SettingsPayload> {

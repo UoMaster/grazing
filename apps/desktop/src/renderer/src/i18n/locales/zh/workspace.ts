@@ -33,6 +33,8 @@ export default {
   projectBaseError: '基准不可用：{{message}}',
   pendingTitle: '待处理改动',
   pendingNote: '未暂存 {{files}} 个文件 · +{{add}} −{{del}} · 未跟踪 {{untracked}}',
+  pendingStaged: '已暂存 {{n}} 个未显示',
+  pendingOnlyStaged: '有 {{n}} 个已暂存改动未在未暂存视图显示',
   pendingEmpty: '没有待处理改动',
   pendingLoading: '正在读取待处理改动…',
   pendingError: '改动列表不可用',

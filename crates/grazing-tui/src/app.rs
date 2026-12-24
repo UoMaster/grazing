@@ -1,4 +1,4 @@
-pub use crate::app::changes::Changes;
+pub use crate::app::changes::{Changes, patch_lines};
 pub use crate::app::state::{Activity, LogKind, Toast, ToastKind};
 use crate::data::Snapshot;
 use crate::input::TextInput;
@@ -475,6 +475,7 @@ impl App {
                     self.changes.mode,
                     key.project.clone(),
                     key.path.clone(),
+                    key.old_path.clone(),
                 );
             }
             dirty = true;

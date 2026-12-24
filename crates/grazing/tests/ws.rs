@@ -144,6 +144,7 @@ fn ws_lists_legacy_workspaces() {
     let legacy = fixture.workspace("legacy");
     fs::rename(&grouped, &legacy).unwrap();
     fs::remove_file(fixture.registry()).unwrap();
+    fs::remove_file(fixture.registry().with_file_name("workspace.json.bak")).unwrap();
 
     let output = grazing(&fixture.home)
         .args(["ws", "--json"])

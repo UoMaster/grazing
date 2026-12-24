@@ -13,18 +13,10 @@ pub fn ensure() -> Result<Registry> {
     Ok(registry)
 }
 
-pub fn ensure_quiet() -> Result<Registry> {
-    grazing_domain::registry::ensure_quiet()
-}
-
 pub fn reconcile(registry: &mut Registry) -> Result<bool> {
     let (changed, warnings) = grazing_domain::registry::reconcile_with_warnings(registry)?;
     for warning in warnings {
         report::warning(&warning);
     }
     Ok(changed)
-}
-
-pub fn reconcile_quiet(registry: &mut Registry) -> Result<bool> {
-    grazing_domain::registry::reconcile_quiet(registry)
 }

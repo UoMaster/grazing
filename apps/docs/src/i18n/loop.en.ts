@@ -24,12 +24,12 @@ export const loopEn = {
     diff: {
       tag: 'diff',
       title: 'Review every repo in one pass.',
-      body: 'Working tree, staged changes, or everything since the merge base of the recorded base branch and HEAD, grouped by project. Base mode includes untracked new files; working mode notes how many it leaves out.',
+      body: 'Working tree, staged changes, or the resolved base, grouped by project. Working mode includes untracked new files and notes hidden staged changes; base mode follows the recorded base, its upstream, or the stored base commit with fallback warnings. File entries expose rename/type/conflict status and old paths, and combined conflict diffs, escaped non-UTF-8 bytes, and structured truncation remain visible; untracked lists cap at 2000 entries with total/truncation notices and nested repositories are shown as unexpanded entries.',
       command: 'grazing diff --base -p api',
       points: [
         'Patch, diffstat, or file names.',
         'Per-project filtering.',
-        'Base diff includes untracked new files as added files.'
+        'Resolved base, merge base, and fallback warnings in JSON.'
       ],
       preview: [
         '== api  checkout  base main ==',

@@ -5,6 +5,8 @@ import { emptySide } from './types'
 interface RawHunk {
   info: HunkInfo
   body: string[]
+  section: number
+  combined: boolean
 }
 
 interface NumberedLine {
@@ -20,30 +22,119 @@ interface CoreResult {
 const HUNK_RE = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$/
 const INDEX_RE = /^index ([0-9a-fA-F]+)\.\.([0-9a-fA-F]+)(?:\s|$)/
 
-function parseHeader(line: string): { info: HunkInfo } | null {
-  const match = HUNK_RE.exec(line)
-  if (!match) return null
-  const oldStart = Number(match[1])
-  const oldLines = match[2] === undefined ? 1 : Number(match[2])
-  const newStart = Number(match[3])
-  const newLines = match[4] === undefined ? 1 : Number(match[4])
-  const section = (match[5] ?? '').trim()
+function parseRange(token: string): { start: number; lines: number } | null {
+  const parts = token.split(',')
+  const start = Number(parts[0])
+  if (!Number.isFinite(start)) return null
+  const lines = parts[1] === undefined ? 1 : Number(parts[1])
+  return { start, lines: Number.isFinite(lines) ? lines : 1 }
+}
+
+function parseHeader(line: string): { info: HunkInfo; combined: boolean } | null {
+  const cleaned = line.endsWith('\r') ? line.slice(0, -1) : line
+  const match = HUNK_RE.exec(cleaned)
+  if (match) {
+    const oldStart = Number(match[1])
+    const oldLines = match[2] === undefined ? 1 : Number(match[2])
+    const newStart = Number(match[3])
+    const newLines = match[4] === undefined ? 1 : Number(match[4])
+    return {
+      info: {
+        header: cleaned,
+        section: (match[5] ?? '').trim(),
+        oldStart,
+        oldLines,
+        newStart,
+        newLines
+      },
+      combined: false
+    }
+  }
+  if (!cleaned.startsWith('@@@')) return null
+  const tokens = cleaned.split(' ')
+  let old: { start: number; lines: number } | null = null
+  let fresh: { start: number; lines: number } | null = null
+  let close = 1
+  for (; close < tokens.length; close += 1) {
+    const token = tokens[close]
+    if (token.startsWith('@@')) break
+    if (token.startsWith('-') && old === null) old = parseRange(token.slice(1))
+    else if (token.startsWith('+') && fresh === null) fresh = parseRange(token.slice(1))
+  }
+  if (!old || !fresh) return null
   return {
     info: {
-      header: line,
-      section,
-      oldStart,
-      oldLines,
-      newStart,
-      newLines
-    }
+      header: cleaned,
+      section: tokens.slice(close + 1).join(' ').trim(),
+      oldStart: old.start,
+      oldLines: old.lines,
+      newStart: fresh.start,
+      newLines: fresh.lines
+    },
+    combined: true
   }
 }
 
+function unquotePath(input: string): string {
+  if (!input.startsWith('"')) return input
+  let out = ''
+  let index = 1
+  while (index < input.length) {
+    const ch = input[index]
+    if (ch === '"') break
+    if (ch === '\\' && index + 1 < input.length) {
+      const next = input[index + 1]
+      if (next >= '0' && next <= '7') {
+        let digits = ''
+        let cursor = index + 1
+        while (cursor < input.length && digits.length < 3 && input[cursor] >= '0' && input[cursor] <= '7') {
+          digits += input[cursor]
+          cursor += 1
+        }
+        out += String.fromCharCode(parseInt(digits, 8))
+        index = cursor
+        continue
+      }
+      const map: Record<string, string> = { t: '\t', n: '\n', r: '\r', a: '\x07', b: '\b', f: '\f', v: '\v', '\\': '\\', '"': '"' }
+      out += next in map ? map[next] : next
+      index += 2
+      continue
+    }
+    out += ch
+    index += 1
+  }
+  return out
+}
+
 function normalizePath(raw: string): string {
-  const trimmed = raw.trim().split('\t')[0]
-  if (trimmed === '/dev/null') return '/dev/null'
-  return trimmed.replace(/^[ab]\//, '')
+  const text = raw.trimStart()
+  let pathText: string
+  if (text.startsWith('"')) {
+    const end = findClosingQuote(text)
+    pathText = unquotePath(end >= 0 ? text.slice(0, end + 1) : text)
+  } else {
+    const tab = text.indexOf('\t')
+    pathText = tab >= 0 ? text.slice(0, tab) : text
+  }
+  if (pathText === '/dev/null') return pathText
+  return pathText.replace(/^[ab]\//, '')
+}
+
+function findClosingQuote(text: string): number {
+  let escaped = false
+  for (let index = 1; index < text.length; index += 1) {
+    const ch = text[index]
+    if (escaped) {
+      escaped = false
+      continue
+    }
+    if (ch === '\\') {
+      escaped = true
+      continue
+    }
+    if (ch === '"') return index
+  }
+  return -1
 }
 
 function extractBlob(hash: string): string | null {
@@ -68,14 +159,29 @@ function readRawHunks(lines: string[]): {
   let newPath: string | null = null
   let isNewFile = false
   let isDeletedFile = false
+  let section = -1
   let seenHunk = false
+  let sectionOldPath: string | null = null
+  let sectionNewPath: string | null = null
   for (const rawLine of lines) {
     const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine
+    if (line.startsWith('diff --git ') || line.startsWith('diff --cc ')) {
+      if (sectionOldPath !== null && oldPath === null) oldPath = sectionOldPath
+      if (sectionNewPath !== null) newPath = sectionNewPath
+      section += 1
+      seenHunk = false
+      current = null
+      sectionOldPath = null
+      sectionNewPath = null
+      continue
+    }
     if (!seenHunk) {
       const indexMatch = INDEX_RE.exec(line)
       if (indexMatch) {
-        oldBlob = extractBlob(indexMatch[1])
-        newBlob = extractBlob(indexMatch[2])
+        const beforeOld = extractBlob(indexMatch[1])
+        const beforeNew = extractBlob(indexMatch[2])
+        if (oldBlob === null && beforeOld !== null) oldBlob = beforeOld
+        if (newBlob === null && beforeNew !== null) newBlob = beforeNew
         continue
       }
       if (line.startsWith('new file mode')) {
@@ -87,39 +193,39 @@ function readRawHunks(lines: string[]): {
         continue
       }
       if (line.startsWith('--- ')) {
-        oldPath = normalizePath(line.slice(4))
-        if (oldPath === '/dev/null') isNewFile = true
+        sectionOldPath = normalizePath(line.slice(4))
+        if (sectionOldPath === '/dev/null') isNewFile = true
         continue
       }
       if (line.startsWith('+++ ')) {
-        newPath = normalizePath(line.slice(4))
-        if (newPath === '/dev/null') isDeletedFile = true
+        sectionNewPath = normalizePath(line.slice(4))
+        if (sectionNewPath === '/dev/null') isDeletedFile = true
         continue
       }
       if (line.startsWith('@@')) {
         const parsed = parseHeader(line)
         if (parsed) {
-          current = { info: parsed.info, body: [] }
+          current = { info: parsed.info, body: [], section, combined: parsed.combined }
           hunks.push(current)
           seenHunk = true
         }
       }
       continue
     }
-    if (line.startsWith('diff --git ')) {
-      current = null
-      break
-    }
     if (line.startsWith('@@')) {
       const parsed = parseHeader(line)
       if (parsed) {
-        current = { info: parsed.info, body: [] }
+        current = { info: parsed.info, body: [], section, combined: parsed.combined }
         hunks.push(current)
       }
       continue
     }
-    if (current) current.body.push(line)
+    if (current && !line.startsWith('diff --git ') && !line.startsWith('diff --cc ')) {
+      current.body.push(rawLine)
+    }
   }
+  if (sectionOldPath !== null && oldPath === null) oldPath = sectionOldPath
+  if (sectionNewPath !== null) newPath = sectionNewPath
   return { hunks, oldBlob, newBlob, oldPath, newPath, isNewFile, isDeletedFile }
 }
 
@@ -227,8 +333,7 @@ function firstLine(start: number, count: number): number {
 }
 
 export function parseUnifiedPatchDetailed(patchText: string): CoreResult {
-  const normalized = patchText.replace(/\r\n/g, '\n')
-  const rawLines = normalized.split('\n')
+  const rawLines = patchText.split('\n')
   if (rawLines.length > 0 && rawLines[rawLines.length - 1] === '') rawLines.pop()
   const header = readRawHunks(rawLines)
   const rows: DiffRow[] = []
@@ -242,6 +347,7 @@ export function parseUnifiedPatchDetailed(patchText: string): CoreResult {
   let maxLineLength = 0
   let prevOldEnd = 0
   let prevNewEnd = 0
+  let prevSection = -2
 
   const pushSideText = (side: SideLine, bucket: string[]): number => {
     if (side.kind === 'blank') return -1
@@ -253,6 +359,11 @@ export function parseUnifiedPatchDetailed(patchText: string): CoreResult {
 
   for (let hunkIndex = 0; hunkIndex < header.hunks.length; hunkIndex += 1) {
     const hunk = header.hunks[hunkIndex]
+    if (hunk.section !== prevSection) {
+      prevSection = hunk.section
+      prevOldEnd = 0
+      prevNewEnd = 0
+    }
     const info = hunk.info
     const firstOld = firstLine(info.oldStart, info.oldLines)
     const firstNew = firstLine(info.newStart, info.newLines)
@@ -273,42 +384,79 @@ export function parseUnifiedPatchDetailed(patchText: string): CoreResult {
 
     let oldCur = info.oldStart
     let newCur = info.newStart
-    const pendingDel: NumberedLine[] = []
-    const pendingAdd: NumberedLine[] = []
     const pushRow = (left: SideLine, right: SideLine, changed: boolean): void => {
       const leftIndex = pushSideText(left, leftLines)
       const rightIndex = pushSideText(right, rightLines)
       rows.push({ type: 'code', left, right, changed })
       rowSides.push({ left: leftIndex, right: rightIndex })
     }
-    const flush = (): void => {
-      pairChangeBlock(pendingDel, pendingAdd, pushRow)
-    }
-    for (const rawLine of hunk.body) {
-      if (rawLine.startsWith('\\')) continue
-      if (rawLine.startsWith('+')) {
-        pendingAdd.push({ lineNo: newCur, text: rawLine.slice(1) })
-        newCur += 1
-        additions += 1
-        continue
+    if (hunk.combined) {
+      for (const rawLine of hunk.body) {
+        if (rawLine.startsWith('\\') || rawLine.length === 0) continue
+        const prefix = rawLine.slice(0, 2).padEnd(2, ' ')
+        const text = rawLine.slice(2)
+        const hasPlus = prefix.includes('+')
+        const hasMinus = prefix.includes('-')
+        if (hasPlus && hasMinus) {
+          pushRow(
+            { kind: 'del', lineNo: oldCur, text, tokens: null },
+            { kind: 'add', lineNo: newCur, text, tokens: null },
+            true
+          )
+          oldCur += 1
+          newCur += 1
+          additions += 1
+          deletions += 1
+        } else if (hasPlus) {
+          pushRow(emptySide('blank'), { kind: 'add', lineNo: newCur, text, tokens: null }, true)
+          newCur += 1
+          additions += 1
+        } else if (hasMinus) {
+          pushRow({ kind: 'del', lineNo: oldCur, text, tokens: null }, emptySide('blank'), true)
+          oldCur += 1
+          deletions += 1
+        } else {
+          pushRow(
+            { kind: 'context', lineNo: oldCur, text, tokens: null },
+            { kind: 'context', lineNo: newCur, text, tokens: null },
+            false
+          )
+          oldCur += 1
+          newCur += 1
+        }
       }
-      if (rawLine.startsWith('-')) {
-        pendingDel.push({ lineNo: oldCur, text: rawLine.slice(1) })
+    } else {
+      const pendingDel: NumberedLine[] = []
+      const pendingAdd: NumberedLine[] = []
+      const flush = (): void => {
+        pairChangeBlock(pendingDel, pendingAdd, pushRow)
+      }
+      for (const rawLine of hunk.body) {
+        if (rawLine.startsWith('\\')) continue
+        if (rawLine.startsWith('+')) {
+          pendingAdd.push({ lineNo: newCur, text: rawLine.slice(1) })
+          newCur += 1
+          additions += 1
+          continue
+        }
+        if (rawLine.startsWith('-')) {
+          pendingDel.push({ lineNo: oldCur, text: rawLine.slice(1) })
+          oldCur += 1
+          deletions += 1
+          continue
+        }
+        flush()
+        const text = rawLine.startsWith(' ') ? rawLine.slice(1) : rawLine
+        pushRow(
+          { kind: 'context', lineNo: oldCur, text, tokens: null },
+          { kind: 'context', lineNo: newCur, text, tokens: null },
+          false
+        )
         oldCur += 1
-        deletions += 1
-        continue
+        newCur += 1
       }
       flush()
-      const text = rawLine.startsWith(' ') ? rawLine.slice(1) : rawLine
-      pushRow(
-        { kind: 'context', lineNo: oldCur, text, tokens: null },
-        { kind: 'context', lineNo: newCur, text, tokens: null },
-        false
-      )
-      oldCur += 1
-      newCur += 1
     }
-    flush()
     prevOldEnd = effectiveEnd(info.oldStart, info.oldLines)
     prevNewEnd = effectiveEnd(info.newStart, info.newLines)
   }

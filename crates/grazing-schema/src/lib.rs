@@ -91,13 +91,56 @@ impl DiffMode {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FileStatus {
+    #[default]
+    Modified,
+    Added,
+    Deleted,
+    Renamed,
+    TypeChanged,
+    Unmerged,
+    Untracked,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct FileEntry {
     pub project: String,
     pub path: String,
+    #[serde(default)]
+    pub old_path: Option<String>,
+    #[serde(default)]
+    pub status: FileStatus,
     pub additions: usize,
     pub deletions: usize,
     pub binary: bool,
+    #[serde(default)]
+    pub too_large: bool,
+}
+
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct ResolvedBase {
+    pub recorded: String,
+    #[serde(default)]
+    pub ref_name: Option<String>,
+    #[serde(default)]
+    pub ref_oid: Option<String>,
+    #[serde(default)]
+    pub base_oid: Option<String>,
+    pub merge_base: String,
+    #[serde(default)]
+    pub fallback: Option<String>,
+    #[serde(default)]
+    pub warning: Option<String>,
+    #[serde(default)]
+    pub candidates: Vec<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ProjectBaseInfo {
+    pub project: String,
+    pub resolved: ResolvedBase,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -191,6 +234,8 @@ pub struct ProjectStatus {
     pub last_commit: Option<CommitInfo>,
     pub error: Option<String>,
     pub base_error: Option<String>,
+    #[serde(default)]
+    pub resolved_base: Option<ResolvedBase>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

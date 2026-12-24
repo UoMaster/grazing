@@ -1,4 +1,5 @@
 use crate::data::DiffSnapshot;
+use grazing_schema::FileStatus;
 use std::collections::{BTreeMap, HashSet};
 
 #[derive(Clone, Debug)]
@@ -23,10 +24,13 @@ pub struct DirRow {
 pub struct FileRow {
     pub index: usize,
     pub label: String,
+    pub old_path: Option<String>,
+    pub status: FileStatus,
     pub depth: usize,
     pub additions: usize,
     pub deletions: usize,
     pub binary: bool,
+    pub too_large: bool,
 }
 
 impl TreeRow {
@@ -45,12 +49,15 @@ impl TreeRow {
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct FileMeta {
     index: usize,
+    old_path: Option<String>,
+    status: FileStatus,
     additions: usize,
     deletions: usize,
     binary: bool,
+    too_large: bool,
 }
 
 struct Node {
@@ -88,12 +95,16 @@ pub fn build(
         return Vec::new();
     };
     let mut roots: BTreeMap<String, Node> = BTreeMap::new();
+    let mut seen = HashSet::new();
     for (index, file) in snapshot
         .files
         .iter()
         .filter(|file| project.is_none_or(|project| file.project == project))
         .enumerate()
     {
+        if !seen.insert((file.project.clone(), file.path.clone())) {
+            continue;
+        }
         let parts = file
             .path
             .split('/')
@@ -104,9 +115,12 @@ pub fn build(
         };
         let meta = FileMeta {
             index,
+            old_path: file.old_path.clone(),
+            status: file.status,
             additions: file.additions,
             deletions: file.deletions,
             binary: file.binary,
+            too_large: file.too_large,
         };
         let root = roots.entry(file.project.clone()).or_insert_with(|| {
             Node::new(
@@ -188,10 +202,13 @@ fn flatten(node: &Node, depth: usize, collapsed: &HashSet<String>, rows: &mut Ve
         rows.push(TreeRow::File(FileRow {
             index: meta.index,
             label: label.clone(),
+            old_path: meta.old_path.clone(),
+            status: meta.status,
             depth: depth + 1,
             additions: meta.additions,
             deletions: meta.deletions,
             binary: meta.binary,
+            too_large: meta.too_large,
         }));
     }
 }

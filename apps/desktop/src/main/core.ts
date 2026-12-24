@@ -118,11 +118,27 @@ export async function fetchDiffFiles(id: string, mode: DiffMode): Promise<DiffPa
     await coreRequest<unknown>('GET', workspacePath(id, `/diff?mode=${encodeURIComponent(mode)}`), { timeoutMs: 30000 }),
     'Diff 文件列表格式不符合协议'
   )
-  ensureArray(value.files, 'Diff 文件列表格式不符合协议')
+  const rawFiles = ensureArray(value.files, 'Diff 文件列表格式不符合协议')
+  const files = rawFiles.map((item) => {
+    const file = ensureRecord(item, 'Diff 文件列表格式不符合协议')
+    const status = typeof file.status === 'string' ? (file.status as DiffPayload['files'][number]['status']) : 'modified'
+    return {
+      project: typeof file.project === 'string' ? file.project : '',
+      path: typeof file.path === 'string' ? file.path : '',
+      old_path: typeof file.old_path === 'string' ? file.old_path : null,
+      status,
+      additions: typeof file.additions === 'number' ? file.additions : 0,
+      deletions: typeof file.deletions === 'number' ? file.deletions : 0,
+      binary: file.binary === true,
+      too_large: file.too_large === true
+    }
+  })
   return {
-    files: value.files as DiffPayload['files'],
+    files,
     errors: Array.isArray(value.errors) ? (value.errors as [string, string][]) : [],
-    untracked: typeof value.untracked === 'number' ? value.untracked : 0
+    untracked: typeof value.untracked === 'number' ? value.untracked : 0,
+    staged: typeof value.staged === 'number' ? value.staged : 0,
+    bases: Array.isArray(value.bases) ? (value.bases as DiffPayload['bases']) : []
   }
 }
 
@@ -131,9 +147,11 @@ export async function fetchDiffPatch(
   project: string,
   path: string,
   mode: DiffMode,
+  oldPath: string | null,
   signal?: AbortSignal
 ): Promise<PatchPayload> {
   const query = new URLSearchParams({ mode, project, path })
+  if (oldPath) query.set('old_path', oldPath)
   const value = ensureRecord(
     await coreRequest<unknown>('GET', workspacePath(id, `/diff/patch?${query.toString()}`), {
       timeoutMs: 45000,
@@ -142,7 +160,13 @@ export async function fetchDiffPatch(
     'Diff 补丁格式不符合协议'
   )
   if (typeof value.text !== 'string') throw new CoreClientError('core_invalid_response', 'Diff 补丁格式不符合协议')
-  return { text: value.text }
+  return {
+    text: value.text,
+    truncated: value.truncated === true,
+    escaped: value.escaped === true,
+    bytes: typeof value.bytes === 'number' ? value.bytes : value.text.length,
+    limit: typeof value.limit === 'number' ? value.limit : 2 * 1024 * 1024
+  }
 }
 
 export async function fetchRemovalPlan(id: string): Promise<RemovalPlan> {

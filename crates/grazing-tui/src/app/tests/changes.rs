@@ -12,9 +12,12 @@ fn file(project: &str, path: &str) -> FileEntry {
     FileEntry {
         project: project.to_string(),
         path: path.to_string(),
+        old_path: None,
+        status: Default::default(),
         additions: 2,
         deletions: 1,
         binary: false,
+        too_large: false,
     }
 }
 
@@ -25,7 +28,10 @@ fn app_with_diff(files: Vec<FileEntry>) -> App {
     app.changes.snapshot = Some(DiffSnapshot {
         files,
         errors: Vec::new(),
+        staged: 0,
+        bases: Vec::new(),
         untracked: 0,
+        untracked_truncated: false,
         loaded_at: std::time::Instant::now(),
     });
     app.changes.rebuild();
@@ -220,9 +226,12 @@ fn entry(project: &str, path: &str) -> FileEntry {
     FileEntry {
         project: project.to_string(),
         path: path.to_string(),
+        old_path: None,
+        status: Default::default(),
         additions: 1,
         deletions: 1,
         binary: false,
+        too_large: false,
     }
 }
 
@@ -231,7 +240,10 @@ fn changes_from(rows: Vec<FileEntry>) -> Changes {
     changes.snapshot = Some(DiffSnapshot {
         files: rows,
         errors: Vec::new(),
+        staged: 0,
+        bases: Vec::new(),
         untracked: 0,
+        untracked_truncated: false,
         loaded_at: Instant::now(),
     });
     changes.rebuild();

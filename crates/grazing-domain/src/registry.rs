@@ -43,6 +43,10 @@ pub struct ProjectRecord {
     pub worktree: PathBuf,
     #[serde(default)]
     pub base: Option<String>,
+    #[serde(default)]
+    pub base_oid: Option<String>,
+    #[serde(default)]
+    pub base_upstream: Option<String>,
 }
 
 impl WorkspaceRecord {
@@ -116,7 +120,9 @@ pub fn ensure_with_warnings() -> Result<(Registry, Vec<String>)> {
     fs::create_dir_all(&root)
         .with_context(|| format!("cannot create directory {}", root.display()))?;
     let path = util::registry_path()?;
+    let backup = backup_path(&path);
     let mut warnings = Vec::new();
+    let mut corrupt_error = None;
 
     if path.is_file() {
         match load(&path) {
@@ -125,21 +131,67 @@ pub fn ensure_with_warnings() -> Result<(Registry, Vec<String>)> {
                 return Ok((registry, warnings));
             }
             Err(error) => {
-                let backup = path.with_file_name(format!("workspace.corrupt-{}.json", now()));
-                fs::rename(&path, &backup)
+                let corrupt = unique_corrupt_path(&path);
+                fs::rename(&path, &corrupt)
                     .with_context(|| format!("cannot move corrupt registry {}", path.display()))?;
+                corrupt_error = Some(format!(
+                    "{error:#}; moved corrupt registry {} to {}",
+                    path.display(),
+                    corrupt.display()
+                ));
+            }
+        }
+    }
+
+    let mut backup_invalid = false;
+    if backup.is_file() {
+        match load(&backup) {
+            Ok(mut registry) => {
+                normalize(&mut registry);
+                save(&mut registry)?;
+                let reason = corrupt_error.as_deref().unwrap_or("registry was missing");
                 warnings.push(format!(
-                    "{error:#}; moved it to {} and rebuilt the workspace registry",
+                    "{reason}; restored workspace registry from backup {}",
+                    backup.display()
+                ));
+                return Ok((registry, warnings));
+            }
+            Err(error) => {
+                backup_invalid = true;
+                warnings.push(format!(
+                    "registry backup {} is unusable: {error:#}",
                     backup.display()
                 ));
             }
         }
     }
 
+    if let Some(error) = corrupt_error {
+        warnings.push(format!("{error}; rebuilt the workspace registry"));
+    } else if backup_invalid {
+        warnings.push(
+            "workspace registry backup was unusable; rebuilt the workspace registry".to_string(),
+        );
+    }
     let mut registry = build(&mut warnings)?;
     save(&mut registry)?;
     cleanup_legacy(&registry);
     Ok((registry, warnings))
+}
+
+fn backup_path(path: &Path) -> PathBuf {
+    path.with_file_name("workspace.json.bak")
+}
+
+fn unique_corrupt_path(path: &Path) -> PathBuf {
+    let stamp = now();
+    let mut candidate = path.with_file_name(format!("workspace.corrupt-{stamp}.json"));
+    let mut suffix = 1usize;
+    while candidate.exists() {
+        candidate = path.with_file_name(format!("workspace.corrupt-{stamp}-{suffix}.json"));
+        suffix += 1;
+    }
+    candidate
 }
 
 fn load(path: &Path) -> Result<Registry> {
@@ -165,16 +217,24 @@ pub fn save(registry: &mut Registry) -> Result<()> {
         fs::create_dir_all(parent)
             .with_context(|| format!("cannot create directory {}", parent.display()))?;
     }
+    let backup = backup_path(&path);
     let temp = path.with_file_name("workspace.json.tmp");
-    let backup = path.with_file_name("workspace.json.bak");
+    let backup_temp = path.with_file_name("workspace.json.bak.tmp");
     let mut json = serde_json::to_string_pretty(registry)?;
     json.push('\n');
-    fs::write(&temp, json).with_context(|| format!("cannot write {}", temp.display()))?;
-    if path.is_file() {
-        let _ = fs::copy(&path, &backup);
+    fs::write(&temp, &json).with_context(|| format!("cannot write {}", temp.display()))?;
+    fs::write(&backup_temp, &json)
+        .with_context(|| format!("cannot write {}", backup_temp.display()))?;
+    if let Ok(file) = fs::File::open(&temp) {
+        let _ = file.sync_all();
+    }
+    if let Ok(file) = fs::File::open(&backup_temp) {
+        let _ = file.sync_all();
     }
     util::replace_file(&temp, &path)
         .with_context(|| format!("cannot move registry to {}", path.display()))?;
+    util::replace_file(&backup_temp, &backup)
+        .with_context(|| format!("cannot move registry backup to {}", backup.display()))?;
     Ok(())
 }
 
@@ -326,6 +386,8 @@ fn record_from_entry(entry: &workspace::Entry) -> Result<WorkspaceRecord> {
                         .find(|project| &project.name == name)
                 })
                 .and_then(|project| project.base.clone()),
+            base_oid: None,
+            base_upstream: None,
         })
         .collect();
     let timestamp = now();

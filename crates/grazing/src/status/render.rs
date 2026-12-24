@@ -78,7 +78,7 @@ pub fn print_human(output: &Output) {
     println!();
     println!("{}", summary_line(&output.summary));
     println!(
-        "ahead/behind compare against the local base ref (no fetch); run `grazing status --fetch` to update from remotes"
+        "ahead/behind compare against the local base ref or its upstream when configured (no fetch); run `grazing status --fetch` to update from remotes"
     );
 }
 
@@ -126,7 +126,18 @@ fn branch_label(project: &ProjectStatus) -> String {
 }
 
 fn base_label(project: &ProjectStatus) -> String {
-    project.base.clone().unwrap_or_else(|| "-".to_string())
+    let Some(base) = &project.base else {
+        return "-".to_string();
+    };
+    if let Some(name) = project
+        .resolved_base
+        .as_ref()
+        .and_then(|resolved| resolved.ref_name.as_deref())
+        && name != base
+    {
+        return format!("{base}→{name}");
+    }
+    base.clone()
 }
 
 fn dirty_label(project: &ProjectStatus) -> String {

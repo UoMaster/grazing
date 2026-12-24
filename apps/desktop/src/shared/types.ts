@@ -59,6 +59,7 @@ export interface ProjectStatus {
   last_commit: CommitInfo | null
   error: string | null
   base_error: string | null
+  resolved_base?: ResolvedBase | null
 }
 
 export interface StatusSummary {
@@ -82,22 +83,49 @@ export interface StatusOutput {
   projects: ProjectStatus[]
 }
 
+export interface ResolvedBase {
+  recorded: string
+  ref_name: string | null
+  ref_oid: string | null
+  base_oid: string | null
+  merge_base: string
+  fallback: string | null
+  warning: string | null
+  candidates: string[]
+}
+
+export interface ProjectBaseInfo {
+  project: string
+  resolved: ResolvedBase
+}
+
+export type FileStatus = 'modified' | 'added' | 'deleted' | 'renamed' | 'type_changed' | 'unmerged' | 'untracked'
+
 export interface FileEntry {
   project: string
   path: string
+  old_path: string | null
+  status: FileStatus
   additions: number
   deletions: number
   binary: boolean
+  too_large: boolean
 }
 
 export interface DiffPayload {
   files: FileEntry[]
   errors: [string, string][]
   untracked: number
+  staged: number
+  bases: ProjectBaseInfo[]
 }
 
 export interface PatchPayload {
   text: string
+  truncated: boolean
+  escaped: boolean
+  bytes: number
+  limit: number
 }
 
 export interface ProcessUsage {

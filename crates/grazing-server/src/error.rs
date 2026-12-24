@@ -26,6 +26,47 @@ impl From<serde_json::Error> for ApiError {
     }
 }
 
+impl ApiError {
+    pub fn invalid_mode() -> Self {
+        Self(CoreError::bad_request(
+            "invalid_mode",
+            "mode must be working, staged, or base",
+        ))
+    }
+
+    pub fn from_cli(error: anyhow::Error) -> Self {
+        let message = format!("{error:#}");
+        let lower = message.to_lowercase();
+        if lower.contains("unknown diff mode") || lower.contains("mode must be") {
+            return Self(CoreError::bad_request("invalid_mode", message));
+        }
+        if lower.contains("is not in the workspace")
+            || lower.contains("project") && lower.contains("does not exist")
+        {
+            return Self(CoreError::not_found("project_not_found", message));
+        }
+        if lower.contains("no recorded base branch")
+            || lower.contains("base branch")
+            || lower.contains("common ancestor")
+            || lower.contains("merge base")
+        {
+            return Self(CoreError::bad_request("base_unavailable", message));
+        }
+        if lower.contains("workspace") && lower.contains("is ambiguous") {
+            return Self(CoreError::bad_request("workspace_ambiguous", message));
+        }
+        if lower.contains("workspace")
+            && (lower.contains("does not exist") || lower.contains("not found"))
+        {
+            return Self(CoreError::not_found("workspace_not_found", message));
+        }
+        if lower.contains("has no projects") {
+            return Self(CoreError::bad_request("workspace_empty", message));
+        }
+        Self(CoreError::internal(message))
+    }
+}
+
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let status =

@@ -1,4 +1,4 @@
-use crate::registry::{self, ProjectRecord, Registry, WorkspaceRecord};
+use crate::registry::{self, ProjectRecord, WorkspaceRecord};
 use crate::report;
 use crate::show;
 use crate::util;
@@ -6,6 +6,7 @@ use anyhow::{Result, anyhow, bail};
 use console::colors_enabled;
 use dialoguer::theme::ColorfulTheme;
 use grazing_domain::diff::{Options as DomainOptions, ProjectDiff, collect};
+use grazing_schema::ResolvedBase;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::Path;
@@ -67,19 +68,28 @@ struct ProjectOutput {
     present: bool,
     files: Vec<FileOutput>,
     patch: Option<String>,
-    #[serde(skip)]
+    patch_truncated: bool,
+    patch_escaped: bool,
+    patch_bytes: usize,
+    patch_limit: usize,
     stat: Option<String>,
     error: Option<String>,
     untracked: usize,
+    untracked_truncated: bool,
+    staged: usize,
+    resolved_base: Option<ResolvedBase>,
     warnings: Vec<String>,
 }
 
 #[derive(Serialize)]
 struct FileOutput {
     path: String,
+    old_path: Option<String>,
+    status: grazing_schema::FileStatus,
     additions: usize,
     deletions: usize,
     binary: bool,
+    too_large: bool,
 }
 
 #[derive(Serialize, Default)]
@@ -89,13 +99,59 @@ struct Totals {
     additions: usize,
     deletions: usize,
     untracked: usize,
+    untracked_truncated: bool,
+    staged: usize,
 }
 
-pub fn run(args: DiffArgs, registry: &mut Registry) -> Result<()> {
+pub fn run(args: DiffArgs) -> Result<()> {
+    let json = args.json;
+    let output = match load_workspace(&args).and_then(|record| prepare(&args, &record)) {
+        Ok(output) => output,
+        Err(error) => return fail(json, error),
+    };
+    if args.json {
+        println!("{}", serde_json::to_string_pretty(&output)?);
+    } else {
+        print_human(&output);
+    }
+    let failures = output
+        .projects
+        .iter()
+        .filter(|project| project.error.is_some())
+        .count();
+    if failures > 0 {
+        bail!(
+            "{failures} project{} could not be diffed",
+            if failures == 1 { "" } else { "s" }
+        );
+    }
+    Ok(())
+}
+
+fn fail(json: bool, error: anyhow::Error) -> Result<()> {
+    if !json {
+        return Err(error);
+    }
+    let payload = serde_json::json!({
+        "error": {
+            "code": "diff_failed",
+            "message": format!("{error:#}")
+        }
+    });
+    println!("{}", serde_json::to_string_pretty(&payload)?);
+    Err(report::SilentFailure.into())
+}
+
+fn load_workspace(args: &DiffArgs) -> Result<WorkspaceRecord> {
+    let _lock = registry::lock()?;
+    let mut registry = registry::ensure()?;
+    registry::reconcile(&mut registry)?;
     let theme = ColorfulTheme::default();
-    registry::reconcile(registry)?;
-    let record = show::resolve(args.target.as_deref(), registry, &theme)?.clone();
-    let selected = select_projects(&record, &args.projects)?;
+    Ok(show::resolve(args.target.as_deref(), &registry, &theme)?.clone())
+}
+
+fn prepare(args: &DiffArgs, record: &WorkspaceRecord) -> Result<Output> {
+    let selected = select_projects(record, &args.projects)?;
     if selected.is_empty() {
         bail!("workspace {} has no projects", record.reference());
     }
@@ -112,7 +168,6 @@ pub fn run(args: DiffArgs, registry: &mut Registry) -> Result<()> {
             );
         }
     }
-
     let color = !args.json && colors_enabled();
     let options = DomainOptions {
         staged: args.staged,
@@ -131,24 +186,7 @@ pub fn run(args: DiffArgs, registry: &mut Registry) -> Result<()> {
             report::warning(&format!("{}: {warning}", report.name));
         }
     }
-    let output = build_output(&record, &args, reports);
-    if args.json {
-        println!("{}", serde_json::to_string_pretty(&output)?);
-    } else {
-        print_human(&output);
-    }
-    let failures = output
-        .projects
-        .iter()
-        .filter(|project| project.error.is_some())
-        .count();
-    if failures > 0 {
-        bail!(
-            "{failures} project{} could not be diffed",
-            if failures == 1 { "" } else { "s" }
-        );
-    }
-    Ok(())
+    Ok(build_output(record, args, reports))
 }
 
 fn select_projects<'a>(
@@ -195,6 +233,8 @@ fn build_output(record: &WorkspaceRecord, args: &DiffArgs, reports: Vec<ProjectD
             }
             totals.files += report.files.len();
             totals.untracked += report.untracked;
+            totals.untracked_truncated |= report.untracked_truncated;
+            totals.staged += report.staged;
             for file in &report.files {
                 totals.additions += file.additions;
                 totals.deletions += file.deletions;
@@ -210,15 +250,25 @@ fn build_output(record: &WorkspaceRecord, args: &DiffArgs, reports: Vec<ProjectD
                     .into_iter()
                     .map(|file| FileOutput {
                         path: file.path,
+                        old_path: file.old_path,
+                        status: file.status,
                         additions: file.additions,
                         deletions: file.deletions,
                         binary: file.binary,
+                        too_large: file.too_large,
                     })
                     .collect(),
                 patch: report.patch,
+                patch_truncated: report.patch_truncated,
+                patch_escaped: report.patch_escaped,
+                patch_bytes: report.patch_bytes,
+                patch_limit: report.patch_limit,
                 stat: report.stat,
                 error: report.error,
                 untracked: report.untracked,
+                untracked_truncated: report.untracked_truncated,
+                staged: report.staged,
+                resolved_base: report.resolved_base,
                 warnings: report.warnings,
             }
         })
@@ -264,7 +314,7 @@ fn print_human(output: &Output) {
         }
         any = true;
         let base = if output.mode == "base" {
-            format!("  base {}", base_label(project.base.as_deref()))
+            format!("  base {}", base_label(project))
         } else {
             String::new()
         };
@@ -282,26 +332,32 @@ fn print_human(output: &Output) {
             println!("{stat}");
         } else {
             for file in &project.files {
-                println!("{}", file.path);
+                if let Some(old) = &file.old_path {
+                    println!("{old} → {}", file.path);
+                } else {
+                    println!("{}", file.path);
+                }
             }
         }
         println!();
     }
     if !any {
-        println!("No changes.");
+        if output.mode == "working" && output.totals.staged > 0 {
+            println!("No unstaged changes.");
+        } else {
+            println!("No changes.");
+        }
     } else {
         println!("{}", totals_line(&output.totals));
     }
-    if output.mode != "base" && output.totals.untracked > 0 {
+    if output.totals.untracked_truncated {
+        println!("note: untracked file lists are truncated; see warnings for total counts");
+    }
+    if output.mode == "working" && output.totals.staged > 0 {
         println!(
-            "note: {} untracked file{} not included in the {} diff; use --base to include new files",
-            output.totals.untracked,
-            if output.totals.untracked == 1 {
-                ""
-            } else {
-                "s"
-            },
-            output.mode
+            "note: {} staged file{} not included in the working diff; use --staged to view them",
+            output.totals.staged,
+            if output.totals.staged == 1 { "" } else { "s" }
         );
     }
 }
@@ -329,8 +385,20 @@ fn branch_label(branch: Option<&str>, present: bool) -> String {
     branch.unwrap_or("detached").to_string()
 }
 
-fn base_label(base: Option<&str>) -> String {
-    base.unwrap_or("-").to_string()
+fn base_label(project: &ProjectOutput) -> String {
+    let Some(resolved) = &project.resolved_base else {
+        return project.base.clone().unwrap_or_else(|| "-".to_string());
+    };
+    let mut label = resolved.recorded.clone();
+    if let Some(name) = &resolved.ref_name
+        && name != &resolved.recorded
+    {
+        label.push_str(" → ");
+        label.push_str(name);
+    }
+    let short = &resolved.merge_base[..resolved.merge_base.len().min(12)];
+    label.push_str(&format!(" @{short}"));
+    label
 }
 
 #[cfg(test)]
@@ -345,6 +413,8 @@ mod tests {
             additions: 12,
             deletions: 4,
             untracked: 0,
+            untracked_truncated: false,
+            staged: 0,
         };
         assert_eq!(totals_line(&totals), "2 projects, 3 files, +12 -4");
     }
@@ -357,6 +427,8 @@ mod tests {
             additions: 1,
             deletions: 0,
             untracked: 0,
+            untracked_truncated: false,
+            staged: 0,
         };
         assert_eq!(totals_line(&totals), "1 project, 1 file, +1 -0");
     }

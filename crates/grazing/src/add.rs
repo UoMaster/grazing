@@ -1,4 +1,5 @@
 use crate::base;
+use crate::git;
 use crate::project::{self, Project};
 use crate::registry::{self, ProjectRecord, Registry, WorkspaceRecord};
 use crate::util;
@@ -128,11 +129,16 @@ pub fn run(args: AddArgs, registry: &mut Registry) -> Result<()> {
 
     let projects: Vec<ProjectRecord> = entries
         .iter()
-        .map(|entry| ProjectRecord {
-            name: entry.name.clone(),
-            path: entry.project.clone(),
-            worktree: entry.dest.clone(),
-            base: Some(entry.base.clone()),
+        .map(|entry| {
+            let metadata = git::base_metadata(&entry.project, &entry.base);
+            ProjectRecord {
+                name: entry.name.clone(),
+                path: entry.project.clone(),
+                worktree: entry.dest.clone(),
+                base: Some(entry.base.clone()),
+                base_oid: metadata.base_oid,
+                base_upstream: metadata.base_upstream,
+            }
         })
         .collect();
     let original = registry.workspaces[index].clone();

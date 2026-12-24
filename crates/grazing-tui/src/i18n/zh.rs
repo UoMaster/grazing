@@ -460,6 +460,21 @@ pub fn lookup(en: &str) -> Option<&'static str> {
         "✓ {title} · {elapsed}" => Some("✓ {title} · {elapsed}"),
         "✕ {title} · {code} · {elapsed}" => Some("✕ {title} · {code} · {elapsed}"),
         "1 project · {selected} selected" => Some("1 个项目 · 已选 {selected} 个"),
+        "1 staged change not shown · S Staged" => Some("有 1 个已暂存改动未显示 · 按 S 查看"),
+        "{count} staged changes not shown · S Staged" => {
+            Some("有 {count} 个已暂存改动未显示 · 按 S 查看")
+        }
+        "base {base}" => Some("基准 {base}"),
+        "No unstaged changes" => Some("没有未暂存改动"),
+        "Large" => Some("过大"),
+        "Patch truncated" => Some("patch 已截断"),
+        "{count} untracked files total · list truncated" => {
+            Some("{count} 个未跟踪文件 · 列表已截断")
+        }
+        "Non-UTF-8 bytes escaped as \\xNN" => Some("非 UTF-8 字节已转义为 \\xNN"),
+        "Patch truncated · non-UTF-8 bytes escaped as \\xNN" => {
+            Some("patch 已截断 · 非 UTF-8 字节已转义为 \\xNN")
+        }
         "1 untracked file not shown · b Base diff includes new files" => {
             Some("有 1 个未跟踪文件未显示 · 按 b 查看包含新文件的基准 diff")
         }

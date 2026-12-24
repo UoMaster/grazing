@@ -38,6 +38,13 @@ pub fn run(args: StatusArgs, registry: &mut Registry) -> Result<()> {
         if let Some(error) = &project.base_error {
             report::warning(&format!("{}: {error}", project.name));
         }
+        if let Some(warning) = project
+            .resolved_base
+            .as_ref()
+            .and_then(|resolved| resolved.warning.as_deref())
+        {
+            report::warning(&format!("{}: {warning}", project.name));
+        }
     }
     let summary = summarize(&projects);
     if summary.missing > 0 {

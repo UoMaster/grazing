@@ -92,11 +92,25 @@ pub struct DiffPayload {
     pub errors: Vec<(String, String)>,
     #[serde(default)]
     pub untracked: usize,
+    #[serde(default)]
+    pub untracked_truncated: bool,
+    #[serde(default)]
+    pub staged: usize,
+    #[serde(default)]
+    pub bases: Vec<grazing_schema::ProjectBaseInfo>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct PatchPayload {
     pub text: String,
+    #[serde(default)]
+    pub truncated: bool,
+    #[serde(default)]
+    pub escaped: bool,
+    #[serde(default)]
+    pub bytes: usize,
+    #[serde(default)]
+    pub limit: usize,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

@@ -360,7 +360,7 @@ fn snapshots_keep_terminal_width_and_reviewed_composition() {
     let grid = snapshots::render_grid(&mut app, 120, 36);
     assert!(main_blank(&buffer, 2, 22, 120));
     assert!(grid[3].contains("Working") && grid[3].contains("Diff just now"));
-    assert!(grid[4].contains("untracked files not shown"));
+    assert!(grid[4].contains("staged changes not shown"));
     assert!(main_blank(&buffer, 5, 22, 120));
     assert_eq!(display_index(&grid[6], "─"), Some(24));
     assert!(grid[7].contains("Files"));
@@ -370,7 +370,7 @@ fn snapshots_keep_terminal_width_and_reviewed_composition() {
     zh_app.set_language(Language::SimplifiedChinese);
     let zh = snapshots::render_grid(&mut zh_app, 100, 30);
     let notice = &zh[4];
-    assert!(notice.contains("有 2 个未跟踪文件未显示"), "{notice}");
+    assert!(notice.contains("有 2 个已暂存改动未显示"), "{notice}");
     assert!(!notice.contains('…'), "{notice}");
 
     let rows = snapshots::render_grid(

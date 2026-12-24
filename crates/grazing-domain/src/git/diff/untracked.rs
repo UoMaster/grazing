@@ -1,7 +1,18 @@
-use super::{BINARY_PROBE, MAX_UNTRACKED_BYTES, MAX_UNTRACKED_FILES};
+use super::{DiffFile, MAX_UNTRACKED_FILES};
 use anyhow::{Context, Result, bail};
+use grazing_schema::FileStatus;
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
+use std::time::SystemTime;
+
+mod inspect;
+mod render;
+#[cfg(test)]
+mod tests;
+
+use inspect::inspect_untracked;
+use render::render_patch;
 
 #[derive(Clone, Debug)]
 pub struct UntrackedEntry {
@@ -9,17 +20,47 @@ pub struct UntrackedEntry {
     pub additions: usize,
     pub deletions: usize,
     pub binary: bool,
+    pub too_large: bool,
     pub bytes: u64,
     pub mode: u32,
+    pub directory: bool,
+    pub(crate) modified: Option<SystemTime>,
 }
 
 pub struct UntrackedScan {
     pub entries: Vec<UntrackedEntry>,
     pub warnings: Vec<String>,
+    pub total: usize,
+    pub truncated: bool,
+}
+
+pub struct UntrackedPatch {
+    pub text: String,
+    pub escaped: bool,
+    pub truncated: bool,
 }
 
 pub fn untracked_files(dir: &Path) -> Result<Vec<String>> {
-    let output = crate::git::run_read(dir, &["ls-files", "--others", "--exclude-standard", "-z"])?;
+    list_files(dir, &["ls-files", "--others", "--exclude-standard", "-z"])
+}
+
+fn untracked_files_scoped(dir: &Path, path: &str) -> Result<Vec<String>> {
+    list_files(
+        dir,
+        &[
+            "--literal-pathspecs",
+            "ls-files",
+            "--others",
+            "--exclude-standard",
+            "-z",
+            "--",
+            path,
+        ],
+    )
+}
+
+fn list_files(dir: &Path, args: &[&str]) -> Result<Vec<String>> {
+    let output = crate::git::run_read(dir, args)?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         let message = stderr.trim();
@@ -38,265 +79,106 @@ pub fn untracked_files(dir: &Path) -> Result<Vec<String>> {
     Ok(files)
 }
 
+pub fn untracked_count(dir: &Path) -> Result<usize> {
+    untracked_files(dir).map(|files| files.len())
+}
+
+pub fn merge_untracked_files(
+    files: &mut Vec<DiffFile>,
+    entries: &[UntrackedEntry],
+) -> Vec<UntrackedEntry> {
+    let mut existing = files
+        .iter()
+        .map(|file| file.path.clone())
+        .collect::<HashSet<_>>();
+    let mut added = Vec::new();
+    for entry in entries {
+        if !existing.insert(entry.path.clone()) {
+            continue;
+        }
+        files.push(DiffFile {
+            path: entry.path.clone(),
+            old_path: None,
+            status: FileStatus::Untracked,
+            additions: entry.additions,
+            deletions: entry.deletions,
+            binary: entry.binary,
+            too_large: entry.too_large,
+        });
+        added.push(entry.clone());
+    }
+    added
+}
+
 pub fn untracked_scan(dir: &Path) -> Result<UntrackedScan> {
     let files = untracked_files(dir)?;
+    let total = files.len();
+    let truncated = total > MAX_UNTRACKED_FILES;
     let mut entries = Vec::new();
     let mut warnings = Vec::new();
-    for (index, path) in files.into_iter().enumerate() {
-        if index >= MAX_UNTRACKED_FILES {
-            warnings.push(format!(
-                "more than {MAX_UNTRACKED_FILES} untracked files; only the first {MAX_UNTRACKED_FILES} are shown"
-            ));
-            break;
-        }
+    for path in files.into_iter().take(MAX_UNTRACKED_FILES) {
         match inspect_untracked(dir, &path) {
-            Ok(Some(entry)) => entries.push(entry),
-            Ok(None) => {}
+            Ok(Some(entry)) => {
+                if entry.directory {
+                    warnings.push(format!(
+                        "{path}: nested Git repository or directory cannot be expanded"
+                    ));
+                }
+                entries.push(entry);
+            }
+            Ok(None) => warnings.push(format!("{path}: unsupported untracked entry")),
             Err(error) => warnings.push(format!("{path}: {error:#}")),
         }
     }
-    Ok(UntrackedScan { entries, warnings })
+    if truncated {
+        warnings.push(format!(
+            "more than {MAX_UNTRACKED_FILES} untracked files ({total} total); only the first {MAX_UNTRACKED_FILES} are shown"
+        ));
+    }
+    Ok(UntrackedScan {
+        entries,
+        warnings,
+        total,
+        truncated,
+    })
 }
 
-pub fn untracked_patch(dir: &Path, path: &str) -> Result<Option<String>> {
-    let files = untracked_files(dir)?;
+pub fn untracked_patch(dir: &Path, path: &str, limit: usize) -> Result<Option<UntrackedPatch>> {
+    let files = untracked_files_scoped(dir, path)?;
     if !files.iter().any(|candidate| candidate == path) {
         return Ok(None);
     }
-    untracked_patch_known(dir, path)
-}
-
-pub fn untracked_patch_known(dir: &Path, path: &str) -> Result<Option<String>> {
     let entry = match inspect_untracked(dir, path)? {
         Some(entry) => entry,
         None => return Ok(None),
     };
-    let full = dir.join(path);
-    let content = read_content(&full, entry.mode)?;
-    Ok(Some(render_patch(&entry, content.as_deref())))
+    render_patch(dir, &entry, limit)
 }
 
-fn inspect_untracked(dir: &Path, path: &str) -> Result<Option<UntrackedEntry>> {
-    let full = dir.join(path);
-    let metadata =
-        fs::symlink_metadata(&full).with_context(|| format!("cannot read {}", full.display()))?;
-    let file_type = metadata.file_type();
-    if file_type.is_symlink() {
-        let target =
-            fs::read_link(&full).with_context(|| format!("cannot read {}", full.display()))?;
-        let bytes = target.to_string_lossy().into_owned();
-        let len = bytes.len() as u64;
-        return Ok(Some(UntrackedEntry {
-            path: path.to_string(),
-            additions: 1,
-            deletions: 0,
-            binary: false,
-            bytes: len,
-            mode: 0o120000,
-        }));
-    }
-    if !file_type.is_file() {
-        return Ok(None);
-    }
-    let bytes = metadata.len();
-    let mode = file_mode(&metadata);
-    if bytes > MAX_UNTRACKED_BYTES {
-        return Ok(Some(UntrackedEntry {
-            path: path.to_string(),
-            additions: 0,
-            deletions: 0,
-            binary: true,
-            bytes,
-            mode,
-        }));
-    }
-    let content = fs::read(&full).with_context(|| format!("cannot read {}", full.display()))?;
-    let binary = is_binary(&content);
-    let additions = if binary { 0 } else { count_lines(&content) };
-    Ok(Some(UntrackedEntry {
-        path: path.to_string(),
-        additions,
-        deletions: 0,
-        binary,
-        bytes,
-        mode,
-    }))
-}
-
-fn read_content(full: &Path, mode: u32) -> Result<Option<Vec<u8>>> {
-    if mode == 0o120000 {
-        let target =
-            fs::read_link(full).with_context(|| format!("cannot read {}", full.display()))?;
-        return Ok(Some(target.to_string_lossy().as_bytes().to_vec()));
-    }
-    let metadata =
-        fs::symlink_metadata(full).with_context(|| format!("cannot read {}", full.display()))?;
-    if metadata.len() > MAX_UNTRACKED_BYTES {
-        return Ok(None);
-    }
-    let content = fs::read(full).with_context(|| format!("cannot read {}", full.display()))?;
-    if is_binary(&content) {
-        return Ok(None);
-    }
-    Ok(Some(content))
-}
-
-fn is_binary(content: &[u8]) -> bool {
-    content.iter().take(BINARY_PROBE).any(|byte| *byte == 0)
-}
-
-fn count_lines(content: &[u8]) -> usize {
-    if content.is_empty() {
-        return 0;
-    }
-    let newlines = content.iter().filter(|byte| **byte == b'\n').count();
-    if content.ends_with(b"\n") {
-        newlines
-    } else {
-        newlines + 1
-    }
-}
-
-fn render_patch(entry: &UntrackedEntry, content: Option<&[u8]>) -> String {
-    let mut out = String::new();
-    out.push_str(&format!(
-        "diff --git a/{0} b/{0}\nnew file mode {1:06o}\n",
-        entry.path, entry.mode
-    ));
-    match content {
-        Some(bytes) if !entry.binary => {
-            out.push_str(&format!("--- /dev/null\n+++ b/{}\n", entry.path));
-            if entry.additions > 0 {
-                out.push_str(&format!("@@ -0,0 +1,{} @@\n", entry.additions));
-                let text = String::from_utf8_lossy(bytes);
-                let mut parts = text.split('\n').collect::<Vec<_>>();
-                if text.ends_with('\n') {
-                    parts.pop();
+pub fn untracked_patch_from_entry(
+    dir: &Path,
+    entry: &UntrackedEntry,
+    limit: usize,
+) -> Result<Option<UntrackedPatch>> {
+    let full = dir.join(&entry.path);
+    let fresh = match fs::symlink_metadata(&full) {
+        Ok(metadata) => {
+            let changed =
+                metadata.len() != entry.bytes || metadata.modified().ok() != entry.modified;
+            if changed {
+                match inspect_untracked(dir, &entry.path)? {
+                    Some(entry) => Some(entry),
+                    None => return Ok(None),
                 }
-                let missing_newline = !text.ends_with('\n') && !text.is_empty();
-                for part in &parts {
-                    out.push('+');
-                    out.push_str(part);
-                    out.push('\n');
-                }
-                if missing_newline {
-                    out.push_str("\\ No newline at end of file\n");
-                }
+            } else {
+                None
             }
         }
-        _ => {
-            out.push_str(&format!(
-                "Binary files /dev/null and b/{} differ\n",
-                entry.path
-            ));
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            return Err(error).with_context(|| format!("cannot read {}", full.display()));
         }
-    }
-    out
-}
-
-#[cfg(unix)]
-fn file_mode(metadata: &fs::Metadata) -> u32 {
-    use std::os::unix::fs::PermissionsExt;
-    if metadata.permissions().mode() & 0o111 != 0 {
-        0o100755
-    } else {
-        0o100644
-    }
-}
-
-#[cfg(not(unix))]
-fn file_mode(_metadata: &fs::Metadata) -> u32 {
-    0o100644
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{untracked_patch, untracked_scan};
-    use std::fs;
-    use std::process::Command;
-    use tempfile::TempDir;
-
-    fn repo() -> TempDir {
-        let dir = TempDir::new().unwrap();
-        let status = Command::new("git")
-            .args(["init", "-q", "-b", "main"])
-            .arg(dir.path())
-            .status()
-            .unwrap();
-        assert!(status.success());
-        dir
-    }
-
-    #[test]
-    fn scans_text_binary_and_large_untracked_files() {
-        let dir = repo();
-        fs::write(dir.path().join("new.txt"), "line one\nline two\n").unwrap();
-        fs::write(dir.path().join("no-newline.txt"), "tail").unwrap();
-        fs::write(dir.path().join("bin.dat"), [0u8, 1, 2]).unwrap();
-        fs::write(dir.path().join("large.txt"), vec![b'a'; 1_048_577]).unwrap();
-        let scan = untracked_scan(dir.path()).unwrap();
-        assert!(scan.warnings.is_empty(), "{:?}", scan.warnings);
-        let find = |path: &str| {
-            scan.entries
-                .iter()
-                .find(|entry| entry.path == path)
-                .unwrap_or_else(|| panic!("missing {path}"))
-        };
-        assert_eq!(find("new.txt").additions, 2);
-        assert!(!find("new.txt").binary);
-        assert_eq!(find("no-newline.txt").additions, 1);
-        assert!(find("bin.dat").binary);
-        assert_eq!(find("bin.dat").additions, 0);
-        assert!(find("large.txt").binary);
-        assert_eq!(find("large.txt").additions, 0);
-    }
-
-    #[test]
-    fn renders_patches_for_untracked_files() {
-        let dir = repo();
-        fs::write(dir.path().join("new.txt"), "line one\nline two\n").unwrap();
-        fs::write(dir.path().join("bin.dat"), [0u8, 1]).unwrap();
-        let patch = untracked_patch(dir.path(), "new.txt").unwrap().unwrap();
-        assert!(patch.contains("diff --git a/new.txt b/new.txt"), "{patch}");
-        assert!(patch.contains("new file mode 100644"), "{patch}");
-        assert!(patch.contains("+line one"), "{patch}");
-        let binary = untracked_patch(dir.path(), "bin.dat").unwrap().unwrap();
-        assert!(
-            binary.contains("Binary files /dev/null and b/bin.dat differ"),
-            "{binary}"
-        );
-        assert!(
-            untracked_patch(dir.path(), "missing.txt")
-                .unwrap()
-                .is_none()
-        );
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn preserves_symlink_and_executable_modes() {
-        use std::os::unix::fs::PermissionsExt;
-        let dir = repo();
-        fs::write(dir.path().join("run.sh"), "#!/bin/sh\necho hi\n").unwrap();
-        let script = dir.path().join("run.sh");
-        let mut permissions = fs::metadata(&script).unwrap().permissions();
-        permissions.set_mode(0o755);
-        fs::set_permissions(&script, permissions).unwrap();
-        std::os::unix::fs::symlink("run.sh", dir.path().join("link")).unwrap();
-        let scan = untracked_scan(dir.path()).unwrap();
-        let find = |path: &str| {
-            scan.entries
-                .iter()
-                .find(|entry| entry.path == path)
-                .unwrap()
-        };
-        assert_eq!(find("run.sh").mode, 0o100755);
-        assert_eq!(find("link").mode, 0o120000);
-        assert_eq!(find("link").additions, 1);
-        let patch = untracked_patch(dir.path(), "run.sh").unwrap().unwrap();
-        assert!(patch.contains("new file mode 100755"), "{patch}");
-        let link = untracked_patch(dir.path(), "link").unwrap().unwrap();
-        assert!(link.contains("new file mode 120000"), "{link}");
-        assert!(link.contains("+run.sh"), "{link}");
-    }
+    };
+    let active = fresh.as_ref().unwrap_or(entry);
+    render_patch(dir, active, limit)
 }

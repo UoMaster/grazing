@@ -48,7 +48,7 @@ export function SettingsSide(): React.JSX.Element {
   const statusResult = useStatusQueries(previewWorkspace ? [previewWorkspace.id] : [])[0]
   const files = diffQuery.data?.files ?? []
   const firstFile = files.find((file) => !file.binary) ?? null
-  const patchQuery = usePatchQuery(previewWorkspace && firstFile ? { id: previewWorkspace.id, project: firstFile.project, path: firstFile.path, mode: 'working' } : null, Boolean(firstFile))
+  const patchQuery = usePatchQuery(previewWorkspace && firstFile ? { id: previewWorkspace.id, project: firstFile.project, path: firstFile.path, mode: 'working', oldPath: firstFile.old_path } : null, Boolean(firstFile))
   const lines = miniLines(patchQuery.data?.parsed)
   const summary = statusResult?.data?.summary
   const changes = summary ? summary.dirty : previewWorkspace ? previewWorkspace.projects.reduce((sum, project) => sum + project.changes, 0) : 0

@@ -1,8 +1,7 @@
 use crate::git;
 use crate::registry::ProjectRecord;
+use grazing_schema::ResolvedBase;
 use std::path::PathBuf;
-
-const UNTRACKED_PATCH_LIMIT: usize = 512 * 1024;
 
 pub struct Options {
     pub staged: bool,
@@ -24,6 +23,13 @@ pub struct ProjectDiff {
     pub stat: Option<String>,
     pub error: Option<String>,
     pub untracked: usize,
+    pub untracked_truncated: bool,
+    pub staged: usize,
+    pub resolved_base: Option<ResolvedBase>,
+    pub patch_truncated: bool,
+    pub patch_escaped: bool,
+    pub patch_bytes: usize,
+    pub patch_limit: usize,
     pub warnings: Vec<String>,
 }
 
@@ -68,6 +74,13 @@ fn inspect_project(project: &ProjectRecord, options: &Options) -> ProjectDiff {
         stat: None,
         error: None,
         untracked: 0,
+        untracked_truncated: false,
+        staged: 0,
+        resolved_base: None,
+        patch_truncated: false,
+        patch_escaped: false,
+        patch_bytes: 0,
+        patch_limit: git::PATCH_LIMIT_BYTES,
         warnings: Vec::new(),
     };
     if !present {
@@ -75,23 +88,33 @@ fn inspect_project(project: &ProjectRecord, options: &Options) -> ProjectDiff {
         return report;
     }
     report.branch = git::current_branch(&project.worktree);
-    let extra = if options.staged {
-        vec!["--cached".to_string()]
+    let mut extra = Vec::new();
+    if options.staged {
+        extra.push("--cached".to_string());
     } else if options.base {
         let Some(base) = project.base.as_deref() else {
             report.error = Some("no recorded base branch".to_string());
             return report;
         };
-        match git::merge_base(&project.worktree, base) {
-            Ok(hash) => vec![hash],
+        match git::resolve_base(
+            &project.worktree,
+            base,
+            project.base_oid.as_deref(),
+            project.base_upstream.as_deref(),
+        ) {
+            Ok(resolved) => {
+                if let Some(warning) = &resolved.warning {
+                    report.warnings.push(warning.clone());
+                }
+                extra.push(resolved.merge_base.clone());
+                report.resolved_base = Some(resolved);
+            }
             Err(error) => {
                 report.error = Some(format!("{error:#}"));
                 return report;
             }
         }
-    } else {
-        Vec::new()
-    };
+    }
     let extra_refs = extra.iter().map(String::as_str).collect::<Vec<_>>();
     match git::diff_numstat(&project.worktree, &extra_refs) {
         Ok(files) => report.files = files,
@@ -100,64 +123,88 @@ fn inspect_project(project: &ProjectRecord, options: &Options) -> ProjectDiff {
             return report;
         }
     }
-    let scan = match git::untracked_scan(&project.worktree) {
-        Ok(scan) => scan,
-        Err(error) => {
-            report
-                .warnings
-                .push(format!("cannot list untracked files: {error:#}"));
-            git::UntrackedScan {
-                entries: Vec::new(),
-                warnings: Vec::new(),
+    let mut included = Vec::new();
+    if !options.staged {
+        let scan = match git::untracked_scan(&project.worktree) {
+            Ok(scan) => scan,
+            Err(error) => {
+                report
+                    .warnings
+                    .push(format!("cannot list untracked files: {error:#}"));
+                git::UntrackedScan {
+                    entries: Vec::new(),
+                    warnings: Vec::new(),
+                    total: 0,
+                    truncated: false,
+                }
+            }
+        };
+        report.warnings.extend(scan.warnings);
+        if !options.base {
+            match git::staged_count(&project.worktree) {
+                Ok(count) => report.staged = count,
+                Err(error) => report
+                    .warnings
+                    .push(format!("cannot count staged changes: {error:#}")),
             }
         }
-    };
-    report.untracked = scan.entries.len();
-    report.warnings.extend(scan.warnings);
-    if options.base {
-        for entry in &scan.entries {
-            report.files.push(git::DiffFile {
-                path: entry.path.clone(),
-                additions: entry.additions,
-                deletions: entry.deletions,
-                binary: entry.binary,
-            });
-        }
+        included = git::merge_untracked_files(&mut report.files, &scan.entries);
+        report.untracked = scan.total;
+        report.untracked_truncated = scan.truncated;
         report
             .files
             .sort_by(|left, right| left.path.cmp(&right.path));
     }
     if options.stat {
-        if !options.json {
-            match git::diff_stat(&project.worktree, &extra_refs, options.color) {
-                Ok(text) => {
-                    if options.base && !scan.entries.is_empty() {
-                        report.stat = Some(combined_stat(
-                            &text,
-                            &report.files,
-                            &scan.entries,
-                            options.color,
-                        ));
-                    } else if !text.is_empty() {
-                        report.stat = Some(text);
-                    }
+        match git::diff_stat(&project.worktree, &extra_refs, options.color) {
+            Ok(stat) => {
+                let tracked = stat.text;
+                let text = if !included.is_empty() {
+                    combined_stat(&tracked, &report.files, &included, options.color)
+                } else {
+                    tracked
+                };
+                if !text.is_empty() {
+                    report.stat = Some(text);
                 }
-                Err(error) => report.error = Some(format!("{error:#}")),
             }
+            Err(error) => report.error = Some(format!("{error:#}")),
         }
     } else if !options.name_only {
-        match git::diff_text(&project.worktree, &extra_refs, options.color) {
-            Ok(mut text) => {
-                if options.base && !scan.entries.is_empty() {
+        match git::diff_text_detailed(&project.worktree, &extra_refs, options.color) {
+            Ok(diff) => {
+                let mut text = diff.text;
+                let mut escaped = diff.escaped;
+                let git_truncated = diff.truncated;
+                let untracked = if included.is_empty() {
+                    (false, false)
+                } else {
                     append_untracked_patches(
                         &mut text,
                         &project.worktree,
-                        &scan.entries,
+                        &included,
+                        git::PATCH_LIMIT_BYTES,
                         &mut report.warnings,
-                    );
+                    )
+                };
+                escaped |= untracked.1;
+                let limited = git::limit_text(text, escaped, git::PATCH_LIMIT_BYTES);
+                report.patch_truncated = limited.truncated || untracked.0 || git_truncated;
+                report.patch_escaped = limited.escaped;
+                report.patch_bytes = limited.bytes;
+                report.patch_limit = limited.limit;
+                if report.patch_truncated {
+                    report
+                        .warnings
+                        .push(format!("patch truncated after {} bytes", limited.limit));
                 }
-                if !text.is_empty() {
-                    report.patch = Some(text);
+                if report.patch_escaped {
+                    report
+                        .warnings
+                        .push("patch contains non-UTF-8 bytes escaped as \\xNN".to_string());
+                }
+                if !limited.text.is_empty() {
+                    report.patch = Some(limited.text);
                 }
             }
             Err(error) => report.error = Some(format!("{error:#}")),
@@ -170,31 +217,38 @@ fn append_untracked_patches(
     text: &mut String,
     worktree: &std::path::Path,
     entries: &[git::UntrackedEntry],
+    limit: usize,
     warnings: &mut Vec<String>,
-) {
-    let mut added = 0usize;
+) -> (bool, bool) {
     let mut truncated = false;
+    let mut escaped = false;
     for entry in entries {
-        match git::untracked_patch_known(worktree, &entry.path) {
+        if text.len() >= limit {
+            truncated = true;
+            break;
+        }
+        if !text.is_empty() && !text.ends_with('\n') {
+            if text.len() >= limit {
+                truncated = true;
+                break;
+            }
+            text.push('\n');
+        }
+        let remaining = limit.saturating_sub(text.len());
+        match git::untracked_patch_from_entry(worktree, entry, remaining) {
             Ok(Some(patch)) => {
-                if added + patch.len() > UNTRACKED_PATCH_LIMIT {
+                text.push_str(&patch.text);
+                escaped |= patch.escaped;
+                if patch.truncated {
                     truncated = true;
                     break;
                 }
-                if !text.is_empty() && !text.ends_with('\n') {
-                    text.push('\n');
-                }
-                text.push_str(&patch);
-                added += patch.len();
             }
             Ok(None) => {}
             Err(error) => warnings.push(format!("{}: {error:#}", entry.path)),
         }
     }
-    if truncated {
-        text.push_str("\n… untracked patches truncated\n");
-        warnings.push("untracked patches truncated after 512 KB".to_string());
-    }
+    (truncated, escaped)
 }
 
 fn combined_stat(

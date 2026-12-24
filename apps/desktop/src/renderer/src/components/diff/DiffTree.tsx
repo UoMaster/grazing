@@ -8,6 +8,7 @@ import { IconButton, Spinner } from '../ui'
 interface DiffTreeProps {
   workspace: WorkspaceDetails
   modeFiles: FileEntry[] | undefined
+  errors: [string, string][]
   filesLoading: boolean
   filesError: { code: string; message: string } | null
   onRetryFiles: () => void
@@ -24,7 +25,7 @@ interface DiffTreeProps {
 
 export function DiffTree(props: DiffTreeProps): React.JSX.Element {
   const { t } = useTranslation()
-  const { workspace, modeFiles, filterQuery, collapsed, rangeProject } = props
+  const { workspace, modeFiles, errors, filterQuery, collapsed, rangeProject } = props
   const [focusKey, setFocusKey] = useState<string | null>(null)
   const refs = useRef(new Map<string, HTMLDivElement>())
   const projectNames = useMemo(() => workspace.projects.map((project) => project.name), [workspace.projects])
@@ -163,6 +164,18 @@ export function DiffTree(props: DiffTreeProps): React.JSX.Element {
         ) : null}
       </div>
       <div className="ft-scroll">
+        {!props.filesLoading && !props.filesError && errors.length > 0 ? (
+          <div className="tree-errors" role="alert">
+            {errors.slice(0, 4).map(([project, message], index) => (
+              <div className="tree-error-row" key={`${project}-${index}`}>
+                <AlertTriangle size={12} aria-hidden="true" />
+                <span><b>{project}</b>: {message}</span>
+              </div>
+            ))}
+            {errors.length > 4 ? <div className="tree-error-row">{t('diff.moreErrors', { n: errors.length - 4 })}</div> : null}
+            <button type="button" className="link-btn" onClick={props.onRetryFiles}>{t('diff.filesRetry')}</button>
+          </div>
+        ) : null}
         {props.filesLoading ? (
           <div className="tree-scroll-inner" aria-label={t('diff.loadingFiles')}>
             {[0, 1, 2, 3, 4].map((index) => (
@@ -181,7 +194,7 @@ export function DiffTree(props: DiffTreeProps): React.JSX.Element {
             <button type="button" className="link-btn" onClick={props.onRetryFiles} style={{ marginTop: 4 }}>{t('diff.filesRetry')}</button>
           </div>
         ) : treeIsEmpty ? (
-          <div className="tree-empty">
+          errors.length > 0 ? null : <div className="tree-empty">
             <span className="t">{t('diff.noFiles')}</span>
             <span>{t('diff.noFilesHint')}</span>
           </div>
@@ -262,9 +275,23 @@ export function DiffTree(props: DiffTreeProps): React.JSX.Element {
                     </span>
                   )}
                   {isFile ? (
-                    <span className="m-badge" aria-hidden="true" title={t('diff.changedBadge')}>M</span>
+                    <span className="m-badge" aria-hidden="true" title={t(`diff.status_${node.entry.status}`)}>
+                      {node.entry.status === 'added' || node.entry.status === 'untracked'
+                        ? 'A'
+                        : node.entry.status === 'deleted'
+                          ? 'D'
+                          : node.entry.status === 'renamed'
+                            ? 'R'
+                            : node.entry.status === 'unmerged'
+                              ? '!'
+                              : node.entry.status === 'type_changed'
+                                ? 'T'
+                                : 'M'}
+                    </span>
                   ) : null}
-                  <span className="name" title={isFile ? node.path : node.name}>{isFile ? node.name : node.name}</span>
+                  <span className="name" title={isFile ? (node.entry.old_path ? `${node.entry.old_path} → ${node.path}` : node.path) : node.name}>
+                    {isFile ? (node.entry.old_path ? `${node.entry.old_path} → ${node.name}` : node.name) : node.name}
+                  </span>
                   {stat}
                 </div>
               )

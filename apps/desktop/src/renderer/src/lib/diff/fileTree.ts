@@ -36,6 +36,19 @@ export function fileKey(project: string, path: string): string {
   return `${project}:${path}`
 }
 
+function compareText(left: string, right: string): number {
+  const leftIterator = left[Symbol.iterator]()
+  const rightIterator = right[Symbol.iterator]()
+  for (;;) {
+    const a = leftIterator.next()
+    const b = rightIterator.next()
+    if (a.done || b.done) return Number(a.done) - Number(b.done)
+    const ac = a.value.codePointAt(0) ?? 0
+    const bc = b.value.codePointAt(0) ?? 0
+    if (ac !== bc) return ac - bc
+  }
+}
+
 function buildDirChildren(files: FileEntry[], project: string): TreeNode[] {
   interface DirAccumulator {
     name: string
@@ -70,7 +83,7 @@ function buildDirChildren(files: FileEntry[], project: string): TreeNode[] {
     let additions = 0
     let deletions = 0
     const dirNodes: TreeDir[] = []
-    const dirNames = [...accumulator.dirs.keys()].sort((a, b) => a.localeCompare(b))
+    const dirNames = [...accumulator.dirs.keys()].sort(compareText)
     for (const name of dirNames) {
       const child = accumulator.dirs.get(name) as DirAccumulator
       const converted = convert(child, false)
@@ -87,7 +100,7 @@ function buildDirChildren(files: FileEntry[], project: string): TreeNode[] {
         children: converted.nodes
       })
     }
-    const fileNodes = [...accumulator.files].sort((a, b) => a.name.localeCompare(b.name))
+    const fileNodes = [...accumulator.files].sort((a, b) => compareText(a.name, b.name))
     for (const file of fileNodes) {
       additions += file.entry.additions
       deletions += file.entry.deletions

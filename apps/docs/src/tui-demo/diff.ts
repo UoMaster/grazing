@@ -44,6 +44,10 @@ export function diffFiles(workspace: Workspace, mode: 'working' | 'staged' | 'ba
     }
     const count = Math.min(item.dirty, entries.length);
     for (const entry of entries.slice(0, count)) result.push({ project: item.name, ...entry });
+    if (item.untracked > 0) {
+      const added = untrackedFiles[item.name] ?? { path: `src/${item.name}.new.ts`, additions: 6 };
+      result.push({ project: item.name, path: added.path, additions: added.additions, deletions: 0 });
+    }
   }
   return result;
 }

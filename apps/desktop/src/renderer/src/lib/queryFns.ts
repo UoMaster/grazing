@@ -5,9 +5,6 @@ import { parsePatchAsync } from './diff/workerClient'
 import { parseUnifiedPatchDetailed } from './diff/parsePatch'
 import { formatBytes } from './format'
 
-export const MAX_PATCH_BYTES = 2 * 1024 * 1024
-export const MAX_PATCH_LINES = 60000
-
 export const queryKeys = {
   snapshot: ['core', 'snapshot'] as const,
   info: ['core', 'info'] as const,
@@ -18,7 +15,7 @@ export const queryKeys = {
   updateStatus: ['core', 'updateStatus'] as const,
   status: (id: string) => ['core', 'status', id] as const,
   diffFiles: (id: string, mode: DiffMode) => ['core', 'diffFiles', id, mode] as const,
-  patch: (id: string, project: string, path: string, mode: DiffMode) => ['core', 'patch', id, project, path, mode] as const,
+  patch: (id: string, project: string, path: string, mode: DiffMode, oldPath: string | null = null) => ['core', 'patch', id, project, path, mode, oldPath] as const,
   removalPlan: (id: string) => ['core', 'removalPlan', id] as const,
   job: (id: string) => ['core', 'job', id] as const,
   jobLog: (id: string) => ['core', 'jobLog', id] as const
@@ -89,6 +86,9 @@ export interface PatchQueryResult {
   language: LanguageInfo
   bytes: number
   lines: number
+  truncated: boolean
+  escaped: boolean
+  limit: number
   parseMs: number
   highlightMs: number
   progressive?: boolean
@@ -96,7 +96,7 @@ export interface PatchQueryResult {
 }
 
 export async function loadParsedPatch(
-  params: { id: string; project: string; path: string; mode: DiffMode },
+  params: { id: string; project: string; path: string; mode: DiffMode; oldPath?: string | null },
   signal?: AbortSignal
 ): Promise<PatchQueryResult> {
   const language = languageFromPath(params.path)
@@ -105,9 +105,7 @@ export async function loadParsedPatch(
   const fetchedAt = performance.now()
   if (signal?.aborted) throw new ApiError('request_cancelled', '请求已被新的请求取代')
   const metrics = countTextMetrics(patch.text)
-  if (metrics.bytes > MAX_PATCH_BYTES || metrics.lines > MAX_PATCH_LINES) {
-    throw new ApiError('patch_too_large', `${metrics.bytes}|${metrics.lines}`)
-  }
+  const bytes = patch.bytes > 0 ? patch.bytes : metrics.bytes
   const parseStart = performance.now()
   const core = parseUnifiedPatchDetailed(patch.text)
   const parsedAt = performance.now()
@@ -131,7 +129,7 @@ export async function loadParsedPatch(
           }
         })
       }
-      return { parsed: parsed.parsed, language, bytes: metrics.bytes, lines: metrics.lines, parseMs: parsed.parseMs, highlightMs: parsed.highlightMs }
+      return { parsed: parsed.parsed, language, bytes, lines: metrics.lines, truncated: patch.truncated, escaped: patch.escaped, limit: patch.limit, parseMs: parsed.parseMs, highlightMs: parsed.highlightMs }
     } catch (error) {
       if (error && typeof error === 'object' && 'code' in error && (error as { code?: string }).code === 'request_cancelled') {
         throw new ApiError('request_cancelled', '请求已被新的请求取代')
@@ -153,7 +151,7 @@ export async function loadParsedPatch(
       }
     })
   }
-  return { parsed: core.parsed, language, bytes: metrics.bytes, lines: metrics.lines, parseMs, highlightMs: 0, progressive: true, highlightPromise }
+  return { parsed: core.parsed, language, bytes, lines: metrics.lines, truncated: patch.truncated, escaped: patch.escaped, limit: patch.limit, parseMs, highlightMs: 0, progressive: true, highlightPromise }
 }
 
 export function patchTooLargeMessage(error: unknown): { bytes: number; lines: number } | null {

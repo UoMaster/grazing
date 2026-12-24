@@ -86,8 +86,15 @@ fn diff_base_uses_merge_base_after_base_advances() {
         .unwrap();
     assert_success(&output);
     let json: Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(json["untracked"], 0);
+    assert_eq!(json["untracked"], 1);
     assert_eq!(json["errors"].as_array().unwrap().len(), 0);
+    assert_eq!(json["bases"][0]["project"], "A");
+    assert_eq!(json["bases"][0]["resolved"]["recorded"], "main");
+    assert!(
+        json["bases"][0]["resolved"]["merge_base"]
+            .as_str()
+            .is_some()
+    );
     let files = json["files"].as_array().unwrap();
     let paths = files
         .iter()
@@ -195,7 +202,7 @@ fn diff_base_is_empty_when_only_base_advances() {
 }
 
 #[test]
-fn diff_base_reports_missing_base_branch() {
+fn diff_base_falls_back_to_stored_oid_when_base_branch_missing() {
     let fixture = Fixture::new();
     let repo = fixture.repo("A");
     assert_success(&run_create(
@@ -203,6 +210,10 @@ fn diff_base_reports_missing_base_branch() {
         "missing",
         &["--project", "A", "--base", "main"],
     ));
+    let stored = read_registry(&fixture)["workspaces"][0]["projects"][0]["base_oid"]
+        .as_str()
+        .expect("base_oid missing")
+        .to_string();
     let worktree = fixture.workspace("parent/missing").join("A");
     fs::write(worktree.join("untracked.txt"), "untracked\n").unwrap();
     git(&repo, &["checkout", "--detach"]);
@@ -212,16 +223,30 @@ fn diff_base_reports_missing_base_branch() {
         .args(["diff", "parent/missing", "--base", "--json"])
         .output()
         .unwrap();
-    assert!(!output.status.success());
+    assert_success(&output);
     let json: Value = serde_json::from_slice(&output.stdout).unwrap();
     let project = &json["projects"][0];
-    let error = project["error"].as_str().unwrap();
-    assert!(error.contains("main"), "{error}");
-    assert!(error.contains("not found"), "{error}");
-    assert!(project["files"].as_array().unwrap().is_empty());
-    assert!(project["patch"].is_null());
+    assert!(project["error"].is_null(), "{}", project["error"]);
+    let paths = project["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| file["path"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(paths, vec!["untracked.txt"]);
+    assert_eq!(project["resolved_base"]["fallback"], "base_oid");
+    assert_eq!(project["resolved_base"]["merge_base"], stored);
+    let warnings = project["warnings"].as_array().unwrap();
+    assert!(
+        warnings
+            .iter()
+            .any(|warning| warning.as_str().unwrap().contains("not found")),
+        "{warnings:?}"
+    );
+    let patch = project["patch"].as_str().unwrap();
+    assert!(patch.contains("+untracked"), "{patch}");
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("not found"), "{stderr}");
+    assert!(stderr.contains("stored base commit"), "{stderr}");
 
     let output = grazing(&fixture.home)
         .args(["api", "diff", "parent/missing", "--mode", "base"])
@@ -229,13 +254,14 @@ fn diff_base_reports_missing_base_branch() {
         .unwrap();
     assert_success(&output);
     let json: Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert!(json["files"].as_array().unwrap().is_empty());
-    let errors = json["errors"].as_array().unwrap();
-    assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0][0], "A");
-    let error = errors[0][1].as_str().unwrap();
-    assert!(error.contains("main"), "{error}");
-    assert!(error.contains("not found"), "{error}");
+    assert_eq!(json["files"][0]["path"], "untracked.txt");
+    assert_eq!(json["bases"][0]["resolved"]["fallback"], "base_oid");
+    assert!(
+        json["bases"][0]["resolved"]["warning"]
+            .as_str()
+            .unwrap()
+            .contains("stored base commit")
+    );
 
     let output = grazing(&fixture.home)
         .args([
@@ -251,11 +277,9 @@ fn diff_base_reports_missing_base_branch() {
         ])
         .output()
         .unwrap();
-    assert!(!output.status.success());
-    assert!(output.stdout.is_empty());
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("main"), "{stderr}");
-    assert!(stderr.contains("not found"), "{stderr}");
+    assert_success(&output);
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(json["text"].as_str().unwrap().contains("+untracked"));
 }
 
 #[test]

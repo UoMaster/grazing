@@ -169,7 +169,7 @@ test('shows binary, oversize, patch error and file list error states with retry 
   await mock!.control({ action: 'set', key: 'binaryPath', value: null })
   await mock!.control({ action: 'set', key: 'oversizePath', value: 'nuxt.config.ts' })
   await mock!.control({ action: 'emit', type: 'workspace.updated', data: { id: WS2_ID } })
-  await expect(page.locator('.diff-state')).toContainText('文件改动过大', { timeout: 12000 })
+  await expect(page.locator('.df-patch-notice')).toContainText('截断', { timeout: 12000 })
   await mock!.control({ action: 'set', key: 'oversizePath', value: null })
   await mock!.control({ action: 'set', key: 'patchError', value: { path: 'nuxt.config.ts' } })
   await mock!.control({ action: 'emit', type: 'workspace.updated', data: { id: WS2_ID } })

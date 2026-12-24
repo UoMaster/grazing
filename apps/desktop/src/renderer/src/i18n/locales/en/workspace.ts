@@ -33,6 +33,8 @@ export default {
   projectBaseError: 'Base unavailable: {{message}}',
   pendingTitle: 'Pending changes',
   pendingNote: '{{files}} unstaged files · +{{add}} −{{del}} · {{untracked}} untracked',
+  pendingStaged: '{{n}} staged not shown',
+  pendingOnlyStaged: '{{n}} staged changes are not shown in the unstaged view',
   pendingEmpty: 'No pending changes',
   pendingLoading: 'Loading pending changes…',
   pendingError: 'Changed files unavailable',

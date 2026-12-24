@@ -11,8 +11,17 @@ pub struct PatchRow {
     pub new: Option<usize>,
 }
 
+pub fn patch_lines(text: &str) -> Vec<&str> {
+    let mut lines = text.split('\n').collect::<Vec<_>>();
+    if lines.last() == Some(&"") {
+        lines.pop();
+    }
+    lines
+}
+
 pub fn patch_width(text: &str) -> usize {
-    text.lines()
+    patch_lines(text)
+        .into_iter()
         .map(|line| {
             if line.contains('\t') {
                 console::measure_text_width(&line.replace('\t', "    "))
@@ -26,7 +35,7 @@ pub fn patch_width(text: &str) -> usize {
 
 pub fn build_patch_rows(text: &str, numbers: &[LineNumber], width: usize) -> Vec<PatchRow> {
     let mut rows = Vec::new();
-    for (line_index, line) in text.lines().enumerate() {
+    for (line_index, line) in patch_lines(text).into_iter().enumerate() {
         let (old, new) = numbers.get(line_index).copied().unwrap_or((None, None));
         if width == 0 {
             rows.push(PatchRow {
@@ -95,10 +104,24 @@ pub(super) fn build_line_numbers(text: &str) -> (Vec<LineNumber>, usize) {
     let mut old_next = 0usize;
     let mut new_next = 0usize;
     let mut active = false;
+    let mut combined = false;
     let mut max_number = 0usize;
-    for line in text.lines() {
-        if line.starts_with("diff --git") {
+    for line in patch_lines(text) {
+        if line.starts_with("diff --git") || line.starts_with("diff --cc") {
             active = false;
+            combined = false;
+            numbers.push((None, None));
+            continue;
+        }
+        if line.starts_with("@@@") {
+            if let Some((old, new)) = parse_combined_hunk_start(line) {
+                old_next = old;
+                new_next = new;
+                active = true;
+                combined = true;
+            } else {
+                active = false;
+            }
             numbers.push((None, None));
             continue;
         }
@@ -107,6 +130,7 @@ pub(super) fn build_line_numbers(text: &str) -> (Vec<LineNumber>, usize) {
                 old_next = old;
                 new_next = new;
                 active = true;
+                combined = false;
             } else {
                 active = false;
             }
@@ -115,6 +139,37 @@ pub(super) fn build_line_numbers(text: &str) -> (Vec<LineNumber>, usize) {
         }
         if !active || line.starts_with('\\') {
             numbers.push((None, None));
+            continue;
+        }
+        if combined {
+            let prefix = line.chars().take(2).collect::<Vec<_>>();
+            if prefix.is_empty() {
+                numbers.push((None, None));
+                continue;
+            }
+            let has_plus = prefix.contains(&'+');
+            let has_minus = prefix.contains(&'-');
+            if has_plus && has_minus {
+                numbers.push((Some(old_next), Some(new_next)));
+                max_number = max_number.max(old_next).max(new_next);
+                old_next += 1;
+                new_next += 1;
+            } else if has_plus {
+                numbers.push((None, Some(new_next)));
+                max_number = max_number.max(new_next);
+                new_next += 1;
+            } else if has_minus {
+                numbers.push((Some(old_next), None));
+                max_number = max_number.max(old_next);
+                old_next += 1;
+            } else if prefix.iter().all(|ch| *ch == ' ') {
+                numbers.push((Some(old_next), Some(new_next)));
+                max_number = max_number.max(old_next).max(new_next);
+                old_next += 1;
+                new_next += 1;
+            } else {
+                numbers.push((None, None));
+            }
             continue;
         }
         if line.starts_with('-') {
@@ -155,6 +210,31 @@ fn parse_hunk_start(line: &str) -> Option<(usize, usize)> {
         .parse()
         .ok()?;
     Some((old, new))
+}
+
+fn parse_range(token: &str) -> Option<usize> {
+    token.split(',').next()?.parse().ok()
+}
+
+fn parse_combined_hunk_start(line: &str) -> Option<(usize, usize)> {
+    let rest = line.trim_start_matches('@').trim();
+    let mut old = None;
+    let mut new = None;
+    for token in rest.split_whitespace() {
+        if token.starts_with("@@") {
+            break;
+        }
+        if old.is_none()
+            && let Some(value) = token.strip_prefix('-')
+        {
+            old = parse_range(value);
+        } else if new.is_none()
+            && let Some(value) = token.strip_prefix('+')
+        {
+            new = parse_range(value);
+        }
+    }
+    Some((old?, new?))
 }
 
 fn digits(mut value: usize) -> usize {

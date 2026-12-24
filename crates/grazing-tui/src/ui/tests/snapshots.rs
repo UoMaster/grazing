@@ -26,7 +26,10 @@ fn changes_empty() -> App {
     app.changes.snapshot = Some(DiffSnapshot {
         files: Vec::new(),
         errors: Vec::new(),
+        staged: 0,
+        bases: Vec::new(),
         untracked: 0,
+        untracked_truncated: false,
         loaded_at: Instant::now(),
     });
     app.changes.rebuild();

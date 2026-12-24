@@ -1,24 +1,67 @@
 use super::*;
 
-pub(super) fn untracked_notice(app: &App) -> Option<String> {
-    if app.changes.mode == DiffMode::Base {
-        return None;
-    }
+pub(super) fn diff_notice(app: &App) -> Option<String> {
     let snapshot = app.changes.snapshot.as_ref()?;
-    if snapshot.untracked == 0 {
-        return None;
+    let mut parts = Vec::new();
+    match app.changes.mode {
+        DiffMode::Working => {
+            if snapshot.staged > 0 {
+                let count = snapshot.staged.to_string();
+                if snapshot.staged == 1 {
+                    parts
+                        .push(app.tr("1 staged change not shown · S Staged", &[("count", &count)]));
+                } else {
+                    parts.push(app.tr(
+                        "{count} staged changes not shown · S Staged",
+                        &[("count", &count)],
+                    ));
+                }
+            }
+        }
+        DiffMode::Base => {
+            if !snapshot.bases.is_empty() {
+                let mut labels = Vec::new();
+                for item in &snapshot.bases {
+                    let resolved = &item.resolved;
+                    let mut label = resolved.recorded.clone();
+                    if let Some(name) = &resolved.ref_name
+                        && name != &resolved.recorded
+                    {
+                        label.push('→');
+                        label.push_str(name);
+                    }
+                    let short = &resolved.merge_base[..resolved.merge_base.len().min(12)];
+                    label.push('@');
+                    label.push_str(short);
+                    if !labels.contains(&label) {
+                        labels.push(label);
+                    }
+                }
+                let mut base = labels.join(" · ");
+                if let Some(warning) = snapshot
+                    .bases
+                    .iter()
+                    .find_map(|item| item.resolved.warning.as_deref())
+                {
+                    base.push_str(" · ");
+                    base.push_str(warning);
+                }
+                parts.push(app.tr("base {base}", &[("base", &base)]));
+            }
+        }
+        DiffMode::Staged => {}
     }
-    let count = snapshot.untracked.to_string();
-    if snapshot.untracked == 1 {
-        Some(app.tr(
-            "1 untracked file not shown · b Base diff includes new files",
+    if snapshot.untracked_truncated {
+        let count = snapshot.untracked.to_string();
+        parts.push(app.tr(
+            "{count} untracked files total · list truncated",
             &[("count", &count)],
-        ))
+        ));
+    }
+    if parts.is_empty() {
+        None
     } else {
-        Some(app.tr(
-            "{count} untracked files not shown · b Base diff includes new files",
-            &[("count", &count)],
-        ))
+        Some(parts.join(" · "))
     }
 }
 

@@ -19,7 +19,7 @@ pub fn render(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>) 
     if area.height < 2 {
         return;
     }
-    let notice = header::untracked_notice(app);
+    let notice = header::diff_notice(app);
     let header_height = if notice.is_some() { 4 } else { 3 };
     if area.height <= header_height {
         return;
@@ -136,13 +136,15 @@ fn render_empty(
         return false;
     }
     hits.push(Hit::new(body, HitAction::Scroll(ScrollArea::Files)));
+    let empty = if snapshot.staged > 0 {
+        app.t("No unstaged changes")
+    } else {
+        app.t("No changes · working tree clean")
+    };
     widgets::center_lines(
         buf,
         body,
-        &[(
-            app.t("No changes · working tree clean"),
-            Style::new().fg(theme.text_muted()).bg(theme.page()),
-        )],
+        &[(empty, Style::new().fg(theme.text_muted()).bg(theme.page()))],
     );
     if body.height >= 4 {
         let key = "w/S/b";
@@ -323,6 +325,8 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
             TreeRow::File(file) => {
                 let stats = if file.binary {
                     app.t("Binary").to_string()
+                } else if file.too_large {
+                    app.t("Large").to_string()
                 } else {
                     format!("+{} −{}", file.additions, file.deletions)
                 };
@@ -333,7 +337,14 @@ fn render_list(app: &mut App, area: Rect, buf: &mut Buffer, hits: &mut Vec<Hit>,
                 };
                 let label_x = area.x + base + 2;
                 let path_width = area.width.saturating_sub(base + 2 + stats_width).max(1);
-                let label = widgets::elide_start(&file.label, path_width as usize);
+                let display = if let Some(old) = &file.old_path {
+                    format!("{old} → {}", file.label)
+                } else if file.status == grazing_schema::FileStatus::Unmerged {
+                    format!("! {}", file.label)
+                } else {
+                    file.label.clone()
+                };
+                let label = widgets::elide_start(&display, path_width as usize);
                 widgets::put(
                     buf,
                     label_x,
