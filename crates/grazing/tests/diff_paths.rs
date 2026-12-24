@@ -254,16 +254,20 @@ fn diff_and_patch_report_renames_across_modes() {
 fn diff_handles_special_paths_and_literal_pathspecs() {
     let fixture = Fixture::new();
     let repo = fixture.repo("A");
-    let names = [
-        "space name.txt",
-        "中文 文件.txt",
-        "quote\"file.txt",
-        "back\\slash.txt",
-        "tab\tfile.txt",
-        "line\nbreak.txt",
-        "a[1].txt",
-        "a1.txt",
-    ];
+    let names: &[&str] = if cfg!(unix) {
+        &[
+            "space name.txt",
+            "中文 文件.txt",
+            "quote\"file.txt",
+            "back\\slash.txt",
+            "tab\tfile.txt",
+            "line\nbreak.txt",
+            "a[1].txt",
+            "a1.txt",
+        ]
+    } else {
+        &["space name.txt", "中文 文件.txt", "a[1].txt", "a1.txt"]
+    };
     for (index, name) in names.iter().enumerate() {
         fs::write(repo.join(name), format!("base {index}\n")).unwrap();
     }
@@ -292,7 +296,11 @@ fn diff_handles_special_paths_and_literal_pathspecs() {
         fs::write(worktree.join("star*.txt"), "base star\nchanged star\n").unwrap();
         fs::write(worktree.join("star1.txt"), "base star1\nchanged star1\n").unwrap();
     }
-    let untracked = "untracked\nname.txt";
+    let untracked = if cfg!(unix) {
+        "untracked\nname.txt"
+    } else {
+        "untracked name.txt"
+    };
     fs::write(worktree.join(untracked), "untracked token\n").unwrap();
 
     let output = grazing(&fixture.home)
@@ -398,11 +406,19 @@ fn diff_handles_special_paths_and_literal_pathspecs() {
     assert_success(&output);
     let json: Value = serde_json::from_slice(&output.stdout).unwrap();
     let text = json["text"].as_str().unwrap();
+    #[cfg(unix)]
+    {
+        assert!(
+            text.starts_with("diff --git \"a/untracked\\nname.txt\""),
+            "{text}"
+        );
+        assert!(text.contains("+++ \"b/untracked\\nname.txt\""), "{text}");
+    }
+    #[cfg(not(unix))]
     assert!(
-        text.starts_with("diff --git \"a/untracked\\nname.txt\""),
+        text.contains("diff --git a/untracked name.txt b/untracked name.txt"),
         "{text}"
     );
-    assert!(text.contains("+++ \"b/untracked\\nname.txt\""), "{text}");
     assert!(text.contains("+untracked token"), "{text}");
 
     #[cfg(unix)]

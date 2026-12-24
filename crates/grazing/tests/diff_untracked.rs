@@ -189,14 +189,18 @@ fn quoted_untracked_patches_apply_cleanly() {
     fixture.repo("A");
     assert_success(&run_create(&fixture, "apply", &["--project", "A"]));
     let worktree = fixture.workspace("parent/apply").join("A");
-    let names = [
-        "tab\tname.txt",
-        "quote\"file.txt",
-        "back\\slash.txt",
-        "new\nline.txt",
-        "space name.txt",
-        "中文 文件.txt",
-    ];
+    let names: &[&str] = if cfg!(unix) {
+        &[
+            "tab\tname.txt",
+            "quote\"file.txt",
+            "back\\slash.txt",
+            "new\nline.txt",
+            "space name.txt",
+            "中文 文件.txt",
+        ]
+    } else {
+        &["space name.txt", "中文 文件.txt", "bracket[1].txt"]
+    };
     for (index, name) in names.iter().enumerate() {
         fs::write(
             worktree.join(name),
